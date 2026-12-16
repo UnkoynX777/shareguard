@@ -2,6 +2,7 @@
 
 #include "audio/capture/ProcessCapturePool.hpp"
 #include "audio/engine/AudioPolicyEngine.hpp"
+#include "audio/engine/EngineStats.hpp"
 #include "audio/engine/PolicyMailbox.hpp"
 #include "audio/format/AudioFrame.hpp"
 #include "policy/AudioPolicy.hpp"
@@ -37,6 +38,7 @@ class AudioEngine {
   using FrameHandler = std::function<void(const AudioFrame&)>;
   using ErrorHandler = std::function<void(const std::string& code, const std::string& message)>;
   using AppliedHandler = std::function<void(std::uint64_t revision, CaptureStrategy strategy, int blockedCount)>;
+  using StatsHandler = std::function<void(const EngineStats& stats)>;
 
   ~AudioEngine();
 
@@ -47,6 +49,7 @@ class AudioEngine {
   void noteSnapshot();
   void noteAudioSession(std::uint32_t pid);
   void setAppliedHandler(AppliedHandler handler);
+  void setStatsHandler(StatsHandler handler);
   bool capturing() const { return capturing_.load(); }
   std::string failureCode() const;
   CaptureStrategy strategy() const;
@@ -82,6 +85,7 @@ class AudioEngine {
   FrameHandler onFrame_;
   ErrorHandler onError_;
   AppliedHandler onApplied_;
+  StatsHandler onStats_;
   mutable std::mutex mutex_;
   std::mutex startMutex_;
   std::condition_variable startCv_;

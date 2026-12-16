@@ -9,7 +9,7 @@ import {
 import type { ExtensionPort } from "../platform/browser/BrowserAdapter";
 import { browserAdapter } from "../platform/browser/adapters";
 import { detectCapabilities } from "../platform/capabilities/detectCapabilities";
-import type { ExtensionRules, PopupSnapshot, ShareStatus } from "../shared/types";
+import type { ExtensionRules, PlaybackStats, PopupSnapshot, ShareStatus } from "../shared/types";
 import { helloMessage, policyMessage, protocolOverlaps, snapshotRequest } from "../protocol/native-protocol";
 import { loadRules, saveRules } from "../storage/rules-store";
 import { retryWithin } from "../shared/retry";
@@ -87,6 +87,25 @@ native.addListener((message) => {
     status.lastError = message.message;
     if (session.sharing()) notify(message.message);
     publish();
+  } else if (message.type === "STATS") {
+    status.helperStats = {
+      captureStrategy: message.captureStrategy,
+      sources: message.sources,
+      capturedFramesPerSecond: message.capturedFramesPerSecond,
+      sentFramesPerSecond: message.sentFramesPerSecond,
+      queueMs: message.queueMs,
+      underruns: message.underruns,
+      jitterDrops: message.jitterDrops,
+      transportDrops: message.transportDrops,
+      discontinuities: message.discontinuities,
+      timerResyncs: message.timerResyncs,
+      gateCloses: message.gateCloses,
+    };
+    publish();
+  } else if (message.type === "CAPTURE_STOPPED") {
+    status.helperStats = null;
+    status.playbackStats = null;
+    publish();
   } else if (message.type === "CAPTURE_STARTED") {
     status.captureStrategy = message.captureStrategy;
     status.capturing = true;
@@ -150,6 +169,32 @@ function disconnectNative(): void {
   native.disconnect();
   session.nativeLost();
   status.nativeConnected = false;
+}
+
+function readPlaybackStats(value: unknown, origin: string): PlaybackStats | null {
+  if (!value || typeof value !== "object") return null;
+  const record = value as Record<string, unknown>;
+  const number = (key: string, limit: number): number | null => {
+    const field = record[key];
+    return typeof field === "number" && Number.isFinite(field) && Math.abs(field) <= limit ? field : null;
+  };
+  const bufferedMs = number("bufferedMs", 60000);
+  const underruns = number("underruns", 1e9);
+  const overruns = number("overruns", 1e9);
+  const sequenceGaps = number("sequenceGaps", 1e9);
+  const jitterMs = number("jitterMs", 60000);
+  const ratePpm = number("ratePpm", 1e6);
+  if (
+    bufferedMs === null ||
+    underruns === null ||
+    overruns === null ||
+    sequenceGaps === null ||
+    jitterMs === null ||
+    ratePpm === null
+  ) {
+    return null;
+  }
+  return { origin, bufferedMs, underruns, overruns, sequenceGaps, jitterMs, ratePpm };
 }
 
 function snapshot(): PopupSnapshot {
@@ -302,9 +347,24 @@ export function startBackground(): void {
     const client = session.addClient(port);
     port.onMessage.addListener((message: unknown) => {
       if (!message || typeof message !== "object") return;
-      const contentMessage = message as { type?: string; requestId?: number; message?: string; sessions?: number };
+      const contentMessage = message as {
+        type?: string;
+        requestId?: number;
+        message?: string;
+        sessions?: number;
+        stats?: unknown;
+      };
       client.lastSeen = Date.now();
       if (contentMessage.type === "heartbeat") return;
+      if (contentMessage.type === "stats") {
+        if (client.sessions === 0) return;
+        const stats = readPlaybackStats(contentMessage.stats, client.origin);
+        if (stats) {
+          status.playbackStats = stats;
+          publish();
+        }
+        return;
+      }
       if (contentMessage.type === "begin-share") {
         void (async () => {
           try {

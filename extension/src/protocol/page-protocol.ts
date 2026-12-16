@@ -3,6 +3,7 @@ export const PAGE_REQUEST = {
   endShare: "end-share",
   protectFailed: "protect-failed",
   heartbeat: "heartbeat",
+  stats: "stats",
 } as const;
 
 const PAGE_REQUESTS = new Set<string>(Object.values(PAGE_REQUEST));

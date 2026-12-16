@@ -1,8 +1,20 @@
-import type { HelperMessage, ProcessInfo } from "../protocol/generated";
+import type { HelperMessage, ProcessInfo, StatsMessage } from "../protocol/generated";
 
 export type { ProcessDiffMessage } from "../protocol/generated";
 export type ProcessView = ProcessInfo;
 export type NativeMessage = HelperMessage;
+
+export type HelperStats = Omit<StatsMessage, "type">;
+
+export interface PlaybackStats {
+  origin: string;
+  bufferedMs: number;
+  underruns: number;
+  overruns: number;
+  sequenceGaps: number;
+  jitterMs: number;
+  ratePpm: number;
+}
 
 export interface ExtensionRules {
   readonly protectionEnabled: boolean;
@@ -28,6 +40,8 @@ export interface ShareStatus {
   notice: string;
   nativeVersion: string;
   shares: ActiveShare[];
+  helperStats: HelperStats | null;
+  playbackStats: PlaybackStats | null;
 }
 
 export interface PopupSnapshot {

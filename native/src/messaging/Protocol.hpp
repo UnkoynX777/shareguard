@@ -1,5 +1,6 @@
 #pragma once
 
+#include "audio/engine/EngineStats.hpp"
 #include "audio/format/AudioFrame.hpp"
 #include "messaging/generated/ProtocolMessages.hpp"
 #include "process/ProcessModel.hpp"
@@ -12,20 +13,6 @@
 namespace shareguard {
 
 constexpr const char* kNativeVersion = "0.3.2";
-
-struct EngineStats {
-  const char* strategy = "SystemLoopback";
-  std::uint64_t sources = 0;
-  std::uint64_t capturedFramesPerSecond = 0;
-  std::uint64_t sentFramesPerSecond = 0;
-  std::uint64_t queueMs = 0;
-  std::uint64_t underruns = 0;
-  std::uint64_t jitterDrops = 0;
-  std::uint64_t transportDrops = 0;
-  std::uint64_t discontinuities = 0;
-  std::uint64_t timerResyncs = 0;
-  std::uint64_t gateCloses = 0;
-};
 
 std::string normalizeIdentity(std::string identity);
 

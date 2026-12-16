@@ -17,6 +17,9 @@ interface Share {
 const SHARE_CHECK_MS = 1000;
 
 const runtime = new PageAudioRuntime();
+runtime.onStats = (stats) => {
+  if (shares.size > 0) post(PAGE_REQUEST.stats, { stats });
+};
 const pending = new Map<number, (message: ExtensionMessage) => void>();
 const shares = new Set<Share>();
 const managed = new WeakMap<MediaStreamTrack, Share>();

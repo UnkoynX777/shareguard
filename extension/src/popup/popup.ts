@@ -1,4 +1,4 @@
-import type { ActiveShare, ExtensionRules, PopupSnapshot, ProcessView } from "../shared/types";
+import type { ActiveShare, ExtensionRules, PopupSnapshot, ProcessView, ShareStatus } from "../shared/types";
 import { browserAdapter } from "../platform/browser/adapters";
 
 const protection = document.querySelector<HTMLElement>("#protection");
@@ -7,6 +7,7 @@ const nativeLabel = document.querySelector<HTMLElement>("#native");
 const sharingLabel = document.querySelector<HTMLElement>("#sharing");
 const blockedLabel = document.querySelector<HTMLElement>("#blocked");
 const message = document.querySelector<HTMLElement>("#message");
+const diagnostics = document.querySelector<HTMLElement>("#diagnostics");
 const list = document.querySelector<HTMLElement>("#list");
 const search = document.querySelector<HTMLInputElement>("#search");
 const protectionToggle = document.querySelector<HTMLInputElement>("#protection-toggle");
@@ -78,6 +79,20 @@ function renderShares(shares: ActiveShare[], filtered: boolean): void {
   }
 }
 
+function renderDiagnostics(status: ShareStatus): void {
+  if (!diagnostics) return;
+  const helper = status.helperStats;
+  const playback = status.playbackStats;
+  diagnostics.hidden = !status.sharing || (!helper && !playback);
+  const parts: string[] = [];
+  if (helper)
+    parts.push(`Helper queue ${helper.queueMs} ms, ${helper.sources} source${helper.sources === 1 ? "" : "s"}`);
+  if (playback) parts.push(`page buffer ${playback.bufferedMs} ms`);
+  const underruns = (helper?.underruns ?? 0) + (playback?.underruns ?? 0);
+  parts.push(`${underruns} underrun${underruns === 1 ? "" : "s"}`);
+  diagnostics.textContent = parts.join(" · ");
+}
+
 function render(): void {
   if (!current?.rules || !current.processes || !current.status) return;
   if (!list || !protection || !dot || !nativeLabel || !sharingLabel || !blockedLabel || !message) return;
@@ -113,6 +128,7 @@ function render(): void {
   message.textContent = current.status.lastError || current.status.notice;
   if (guide) guide.hidden = current.status.nativeConnected;
   renderShares(status.shares, rules.protectionEnabled);
+  renderDiagnostics(status);
   if (protectionToggle) protectionToggle.checked = rules.protectionEnabled;
   if (showAll) showAll.checked = rules.showAllProcesses;
   list.replaceChildren();

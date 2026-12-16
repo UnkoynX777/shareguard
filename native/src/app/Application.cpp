@@ -279,6 +279,7 @@ int serve() {
     }
     host.send(policyAppliedJson(captureStrategyName(strategy), blockedCount, revision, true));
   });
+  engine.setStatsHandler([&](const EngineStats& stats) { host.send(statsJson(stats)); });
 
   auto currentSnapshot = [&] {
     std::lock_guard<std::mutex> lock(snapshotMutex);

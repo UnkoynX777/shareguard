@@ -145,4 +145,43 @@ describe("background", () => {
     expect(replies(page, "share-resumed")).toHaveLength(1);
     expect(browser.helper().types()).toContain("START_CAPTURE");
   });
+
+  it("shows helper and page playback stats while sharing and drops malformed ones", async () => {
+    await start();
+    const popup = browser.open("popup");
+    const page = content();
+    await beginShare(page);
+
+    browser.helper().pair.send({
+      type: "STATS",
+      captureStrategy: "SingleProcessExclusion",
+      sources: 1,
+      capturedFramesPerSecond: 48000,
+      sentFramesPerSecond: 48000,
+      queueMs: 50,
+      underruns: 0,
+      jitterDrops: 0,
+      transportDrops: 0,
+      discontinuities: 0,
+      timerResyncs: 0,
+      gateCloses: 0,
+    });
+    page.send({ type: "stats", stats: { bufferedMs: "lots" } });
+    page.send({
+      type: "stats",
+      stats: { bufferedMs: 160, underruns: 0, overruns: 0, sequenceGaps: 0, jitterMs: 1.5, ratePpm: -120 },
+    });
+    await until(() => lastState(popup).status.playbackStats !== null && lastState(popup).status.helperStats !== null);
+
+    expect(lastState(popup).status.helperStats).toMatchObject({ queueMs: 50, sources: 1 });
+    expect(lastState(popup).status.playbackStats).toEqual({
+      origin: "https://meet.example",
+      bufferedMs: 160,
+      underruns: 0,
+      overruns: 0,
+      sequenceGaps: 0,
+      jitterMs: 1.5,
+      ratePpm: -120,
+    });
+  });
 });

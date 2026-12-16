@@ -163,6 +163,8 @@ void AudioEngine::noteSnapshot() {
 
 void AudioEngine::setAppliedHandler(AppliedHandler handler) { onApplied_ = std::move(handler); }
 
+void AudioEngine::setStatsHandler(StatsHandler handler) { onStats_ = std::move(handler); }
+
 std::string AudioEngine::failureCode() const {
   std::lock_guard<std::mutex> lock(failureMutex_);
   return failureCode_;
@@ -588,6 +590,21 @@ void AudioEngine::logDiagnostics(std::chrono::steady_clock::time_point& lastLog,
   const int mixedRate = perSecond(mixed, lastMixed);
   const int sentRate = perSecond(sentFrames_.load(), lastSent);
   const int queueMs = static_cast<int>((queued * 1000) / kCanonicalRate);
+  if (onStats_ && live_.load()) {
+    EngineStats stats;
+    stats.strategy = captureStrategyName(graph ? graph->strategy : strategy());
+    stats.sources = graph ? graph->sources.size() : 0;
+    stats.capturedFramesPerSecond = static_cast<std::uint64_t>(std::max(0, captureRate));
+    stats.sentFramesPerSecond = static_cast<std::uint64_t>(std::max(0, sentRate));
+    stats.queueMs = static_cast<std::uint64_t>(std::max(0, queueMs));
+    stats.underruns = starved_.load();
+    stats.jitterDrops = jitterDrops_.load();
+    stats.transportDrops = drops;
+    stats.discontinuities = breaks;
+    stats.timerResyncs = timerResyncs_.load();
+    stats.gateCloses = gateCloses_.load();
+    onStats_(stats);
+  }
   Logger::info(
       "audio capture=" + std::to_string(captureRate) + "/s mixed=" + std::to_string(mixedRate) +
       "/s sent=" + std::to_string(sentRate) + "/s queue=" + std::to_string(queueMs) +

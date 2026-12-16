@@ -14,5 +14,7 @@ export function createStatus(rules: ExtensionRules, nativeConnected: boolean, sh
     notice: "",
     nativeVersion: "",
     shares: [],
+    helperStats: null,
+    playbackStats: null,
   };
 }
