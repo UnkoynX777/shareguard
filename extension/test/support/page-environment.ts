@@ -1,149 +1,180 @@
-import { PAGE_CHANNEL } from "../../src/shared/constants";
-
-type Listener = (event: { source: unknown; data: unknown }) => void;
-
 export interface PageMessage {
-  channel?: string;
-  direction?: string;
   type?: string;
   requestId?: number;
+  enabled?: boolean;
+  pcm?: ArrayBuffer;
+  sequence?: number;
 }
 
-export class FakeTrack {
-  readyState: MediaStreamTrackState = "live";
-  contentHint = "";
-  private readonly listeners = new Map<string, (() => void)[]>();
-
-  constructor(
-    readonly kind: "audio" | "video",
-    private readonly settings: MediaTrackSettings = {},
-  ) {}
-
-  getSettings(): MediaTrackSettings {
-    return this.settings;
-  }
-
-  addEventListener(type: string, listener: () => void): void {
-    this.listeners.set(type, [...(this.listeners.get(type) ?? []), listener]);
-  }
-
-  stop(): void {
-    this.readyState = "ended";
-  }
-
-  endBySource(): void {
-    this.readyState = "ended";
-    for (const listener of this.listeners.get("ended") ?? []) listener();
-  }
+export interface FakeTrack extends MediaStreamTrack {
+  endBySource(): void;
 }
 
-export class FakeStream {
-  constructor(private tracks: FakeTrack[]) {}
-
-  getAudioTracks(): FakeTrack[] {
-    return this.tracks.filter((track) => track.kind === "audio");
-  }
-
-  getVideoTracks(): FakeTrack[] {
-    return this.tracks.filter((track) => track.kind === "video");
-  }
-
-  addTrack(track: FakeTrack): void {
-    this.tracks.push(track);
-  }
-
-  removeTrack(track: FakeTrack): void {
-    this.tracks = this.tracks.filter((item) => item !== track);
-  }
-}
-
-class FakeAudioContext {
-  state = "running";
-  sampleRate = 48000;
-  audioWorklet = { addModule: () => Promise.resolve() };
-
-  resume(): Promise<void> {
-    return Promise.resolve();
-  }
-
-  close(): Promise<void> {
-    this.state = "closed";
-    return Promise.resolve();
-  }
-
-  createMediaStreamDestination(): { stream: FakeStream; disconnect(): void } {
-    return { stream: new FakeStream([new FakeTrack("audio")]), disconnect: () => undefined };
-  }
-}
-
-class FakeAudioWorkletNode {
-  port = { onmessage: null as unknown, postMessage: () => undefined };
-  connect = (): undefined => undefined;
-  disconnect = (): undefined => undefined;
+export interface FakeStream extends MediaStream {
+  getAudioTracks(): FakeTrack[];
+  getVideoTracks(): FakeTrack[];
 }
 
 export interface PageEnvironment {
-  window: { postMessage(data: unknown): void; addEventListener(type: string, listener: Listener): void };
-  sent: PageMessage[];
-  displayMediaResult: FakeStream | null;
-  reply(message: Record<string, unknown>): void;
+  createTrack(kind: "audio" | "video", settings?: MediaTrackSettings): FakeTrack;
+  createStream(tracks: FakeTrack[]): FakeStream;
+  setDisplayMedia(result: FakeStream | Error): void;
+  displayMediaCalls: { receiver: unknown; constraints: unknown }[];
+  postWindowMessage(data: unknown): void;
 }
 
-export function installPageEnvironment(options: { answerExtension: boolean }): PageEnvironment {
-  const listeners: Listener[] = [];
-  const environment: PageEnvironment = {
-    sent: [],
-    displayMediaResult: null,
-    window: {
-      postMessage(data: unknown) {
-        setTimeout(() => {
-          for (const listener of listeners) listener({ source: environment.window, data });
-        }, 0);
-      },
-      addEventListener(type: string, listener: Listener) {
-        if (type === "message") listeners.push(listener);
-      },
-    },
-    reply(message) {
-      environment.window.postMessage({ channel: PAGE_CHANNEL, direction: "extension", ...message });
-    },
-  };
+export function installPageEnvironment(): PageEnvironment {
+  const windowTarget = new EventTarget();
+  const documentTarget = new EventTarget();
+  let displayMediaResult: FakeStream | Error = new Error("No display media result was set.");
+  const displayMediaCalls: PageEnvironment["displayMediaCalls"] = [];
 
-  if (options.answerExtension) {
-    listeners.push(({ data }) => {
-      const message = data as PageMessage;
-      if (message.channel !== PAGE_CHANNEL || message.direction !== "page") return;
-      environment.sent.push(message);
-      if (message.type === "get-enabled")
-        environment.reply({ type: "enabled", requestId: message.requestId, enabled: true });
-      if (message.type === "begin-share") environment.reply({ type: "share-ready", requestId: message.requestId });
-    });
-  }
+  class Track extends EventTarget {
+    readyState: MediaStreamTrackState = "live";
+    contentHint = "";
 
-  class FakeMediaDevices {
-    getDisplayMedia(): Promise<FakeStream> {
-      return environment.displayMediaResult
-        ? Promise.resolve(environment.displayMediaResult)
-        : Promise.reject(new Error("No display media result was set."));
+    constructor(
+      readonly kind: "audio" | "video",
+      private readonly settings: MediaTrackSettings = {},
+    ) {
+      super();
+    }
+
+    getSettings(): MediaTrackSettings {
+      return this.settings;
+    }
+
+    stop(): void {
+      this.readyState = "ended";
+    }
+
+    clone(): Track {
+      return new Track(this.kind, this.settings);
+    }
+
+    endBySource(): void {
+      this.readyState = "ended";
+      this.dispatchEvent(new Event("ended"));
     }
   }
 
+  class Stream {
+    constructor(private tracks: Track[]) {}
+
+    getAudioTracks(): Track[] {
+      return this.tracks.filter((track) => track.kind === "audio");
+    }
+
+    getVideoTracks(): Track[] {
+      return this.tracks.filter((track) => track.kind === "video");
+    }
+
+    addTrack(track: Track): void {
+      this.tracks.push(track);
+    }
+
+    removeTrack(track: Track): void {
+      this.tracks = this.tracks.filter((item) => item !== track);
+    }
+  }
+
+  class FakeAudioContext {
+    state = "running";
+    sampleRate = 48000;
+    audioWorklet = { addModule: () => Promise.resolve() };
+
+    resume(): Promise<void> {
+      return Promise.resolve();
+    }
+
+    close(): Promise<void> {
+      this.state = "closed";
+      return Promise.resolve();
+    }
+
+    createMediaStreamDestination(): { stream: Stream; disconnect(): void } {
+      return { stream: new Stream([new Track("audio")]), disconnect: () => undefined };
+    }
+  }
+
+  class FakeAudioWorkletNode {
+    port = { onmessage: null as unknown, postMessage: () => undefined };
+    connect = (): undefined => undefined;
+    disconnect = (): undefined => undefined;
+  }
+
+  class FakeMediaDevices {
+    getDisplayMedia(constraints?: unknown): Promise<FakeStream> {
+      displayMediaCalls.push({ receiver: this, constraints });
+      return displayMediaResult instanceof Error
+        ? Promise.reject(displayMediaResult)
+        : Promise.resolve(displayMediaResult);
+    }
+  }
+
+  const fakeWindow = Object.assign(windowTarget, {
+    MediaDevices: FakeMediaDevices,
+    setTimeout,
+    clearTimeout,
+    setInterval,
+    clearInterval,
+    postMessage(data: unknown) {
+      setTimeout(() => windowTarget.dispatchEvent(new MessageEvent("message", { data, source: null })), 0);
+    },
+  });
+
   const globals: Record<string, unknown> = {
-    window: Object.assign(environment.window, {
-      MediaDevices: FakeMediaDevices,
-      setTimeout,
-      clearTimeout,
-    }),
+    window: fakeWindow,
+    document: documentTarget,
     navigator: { mediaDevices: new FakeMediaDevices() },
+    MediaStream: Stream,
+    MediaStreamTrack: Track,
     AudioContext: FakeAudioContext,
     AudioWorkletNode: FakeAudioWorkletNode,
   };
   for (const [name, value] of Object.entries(globals)) {
     Object.defineProperty(globalThis, name, { value, configurable: true, writable: true });
   }
-  return environment;
+
+  return {
+    createTrack: (kind, settings) => new Track(kind, settings) as unknown as FakeTrack,
+    createStream: (tracks) => new Stream(tracks as unknown as Track[]) as unknown as FakeStream,
+    setDisplayMedia(result) {
+      displayMediaResult = result;
+    },
+    displayMediaCalls,
+    postWindowMessage: (data) => {
+      fakeWindow.postMessage(data);
+    },
+  };
+}
+
+export interface FakeContentScript {
+  received: PageMessage[];
+  send(message: PageMessage): void;
+}
+
+export function acceptAsContentScript(): FakeContentScript {
+  const content: FakeContentScript = { received: [], send: () => undefined };
+  document.addEventListener("shareguard:connect", (event) => {
+    const port = (event as MessageEvent).ports[0];
+    if (!port) return;
+    content.send = (message) => {
+      port.postMessage(message);
+    };
+    port.onmessage = (message: MessageEvent<PageMessage>) => {
+      content.received.push(message.data);
+      if (message.data.type === "get-enabled") {
+        port.postMessage({ type: "enabled", requestId: message.data.requestId, enabled: true });
+      }
+      if (message.data.type === "begin-share") {
+        port.postMessage({ type: "share-ready", requestId: message.data.requestId });
+      }
+    };
+  });
+  return content;
 }
 
 export function flush(): Promise<void> {
-  return new Promise((resolve) => setTimeout(resolve, 10));
+  return new Promise((resolve) => setTimeout(resolve, 20));
 }

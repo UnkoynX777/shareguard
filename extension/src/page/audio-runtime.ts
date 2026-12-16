@@ -80,12 +80,9 @@ class StereoRing {
   }
 }
 
-export function decodeS16Le(base64: string): Float32Array {
-  const binary = atob(base64);
-  const bytes = new Uint8Array(binary.length);
-  for (let index = 0; index < binary.length; index++) bytes[index] = binary.charCodeAt(index);
-  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
-  const samples = Math.floor(bytes.length / 2);
+export function decodeS16Le(pcm: ArrayBuffer): Float32Array {
+  const view = new DataView(pcm);
+  const samples = Math.floor(pcm.byteLength / 2);
   const output = new Float32Array(samples);
   for (let index = 0; index < samples; index++) output[index] = view.getInt16(index * 2, true) / 32768;
   return output;
@@ -178,7 +175,7 @@ export class PageAudioRuntime implements AudioRuntime {
     return track;
   }
 
-  pushBase64(base64: string, sequence = 0): void {
+  pushPcm(pcm: ArrayBuffer, sequence = 0): void {
     if (!this.source || this.tracks === 0) return;
     const now = performance.now();
     if (sequence > 0) {
@@ -196,7 +193,7 @@ export class PageAudioRuntime implements AudioRuntime {
       if (jitter > this.jitterMax) this.jitterMax = jitter;
     }
     this.lastArrival = now;
-    const samples = this.resample(decodeS16Le(base64));
+    const samples = this.resample(decodeS16Le(pcm));
     if (samples.length < 2) return;
     this.receivedFrames += samples.length >> 1;
     if (this.worklet) this.worklet.port.postMessage(samples);

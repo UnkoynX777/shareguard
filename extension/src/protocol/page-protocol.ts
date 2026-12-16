@@ -17,4 +17,5 @@ export const PAGE_EVENT = {
   shareFailed: "share-failed",
   audio: "audio",
   captureError: "capture-error",
+  stopShare: "stop-share",
 } as const;
