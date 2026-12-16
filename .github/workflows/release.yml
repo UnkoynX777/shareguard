@@ -12,6 +12,8 @@ jobs:
   release:
     if: github.repository == 'UnkoynX777/shareguard' && github.ref_type == 'tag'
     runs-on: windows-latest
+    env:
+      VCPKG_ROOT: C:\vcpkg
     steps:
       - name: Checkout
         uses: actions/checkout@v4

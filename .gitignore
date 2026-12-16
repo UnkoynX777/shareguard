@@ -1,4 +1,5 @@
 native/build/
+native/out/
 extension/node_modules/
 extension/dist/
 extension/web-ext-artifacts/
@@ -33,6 +34,7 @@ npm-debug.log*
 .env.*
 !.env.example
 
+.vscode/
 .DS_Store
 Thumbs.db
 Desktop.ini

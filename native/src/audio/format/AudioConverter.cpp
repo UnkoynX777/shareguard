@@ -100,8 +100,7 @@ void AudioConverter::appendSourceFrame(float left, float right, std::vector<floa
     const size_t index = static_cast<size_t>(position_);
     const float fraction = static_cast<float>(position_ - static_cast<double>(index));
     const float leftSample = fifo_[index * 2] + (fifo_[(index + 1) * 2] - fifo_[index * 2]) * fraction;
-    const float rightSample =
-        fifo_[index * 2 + 1] + (fifo_[(index + 1) * 2 + 1] - fifo_[index * 2 + 1]) * fraction;
+    const float rightSample = fifo_[index * 2 + 1] + (fifo_[(index + 1) * 2 + 1] - fifo_[index * 2 + 1]) * fraction;
     output.push_back(leftSample);
     output.push_back(rightSample);
     position_ += step;

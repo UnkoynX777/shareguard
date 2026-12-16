@@ -18,8 +18,7 @@ void AudioRingBuffer::push(const float* interleavedStereo, size_t frames) {
     readFrame_ = 0;
     availableFrames_ = 0;
   }
-  const size_t overflow =
-      availableFrames_ + frames > capacityFrames_ ? availableFrames_ + frames - capacityFrames_ : 0;
+  const size_t overflow = availableFrames_ + frames > capacityFrames_ ? availableFrames_ + frames - capacityFrames_ : 0;
   if (overflow > 0) {
     readFrame_ = (readFrame_ + overflow) % capacityFrames_;
     availableFrames_ -= overflow;

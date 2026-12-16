@@ -49,8 +49,8 @@ std::string wideToUtf8(const std::wstring& value) {
   if (value.empty()) {
     return {};
   }
-  const int length = WideCharToMultiByte(CP_UTF8, 0, value.c_str(), static_cast<int>(value.size()), nullptr, 0,
-                                         nullptr, nullptr);
+  const int length =
+      WideCharToMultiByte(CP_UTF8, 0, value.c_str(), static_cast<int>(value.size()), nullptr, 0, nullptr, nullptr);
   std::string output(static_cast<size_t>(length), '\0');
   WideCharToMultiByte(CP_UTF8, 0, value.c_str(), static_cast<int>(value.size()), output.data(), length, nullptr,
                       nullptr);

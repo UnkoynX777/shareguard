@@ -1,6 +1,6 @@
 $ErrorActionPreference = "Stop"
 $root = Split-Path -Parent $PSScriptRoot
-$exe = Join-Path $root "native\build\Release\shareguard-native.exe"
+$exe = Join-Path $root "native\build\x64\Release\shareguard-native.exe"
 if (-not (Test-Path $exe)) {
   throw "Build the native helper first: scripts\build-native.ps1"
 }

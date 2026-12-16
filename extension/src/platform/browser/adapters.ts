@@ -12,7 +12,10 @@ interface ActionApi {
 }
 
 interface NotificationApi {
-  create(id: string, options: { type: "basic"; iconUrl: string; title: string; message: string; priority: number }): Promise<string> | void;
+  create(
+    id: string,
+    options: { type: "basic"; iconUrl: string; title: string; message: string; priority: number },
+  ): Promise<string> | undefined;
 }
 
 interface RuntimeApi {
@@ -120,6 +123,6 @@ export class FirefoxAdapter extends WebExtensionAdapter {
 let adapter: BrowserAdapter | null = null;
 
 export function browserAdapter(): BrowserAdapter {
-  if (!adapter) adapter = browserFamily() === "firefox" ? new FirefoxAdapter() : new ChromiumAdapter();
+  adapter ??= browserFamily() === "firefox" ? new FirefoxAdapter() : new ChromiumAdapter();
   return adapter;
 }

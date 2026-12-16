@@ -25,7 +25,9 @@ export class SessionController {
     private readonly native: NativeConnection,
     private readonly onChange: () => void,
   ) {
-    native.addListener((message) => this.onNative(message));
+    native.addListener((message) => {
+      this.onNative(message);
+    });
   }
 
   clientCount(): number {
@@ -112,20 +114,15 @@ export class SessionController {
 
   private ensureCapture(): Promise<void> {
     if (this.capturing) return Promise.resolve();
-    if (!this.starting) {
-      this.starting = this.startCapture().finally(() => {
-        this.starting = null;
-      });
-    }
+    this.starting ??= this.startCapture().finally(() => {
+      this.starting = null;
+    });
     return this.starting;
   }
 
   private async startCapture(): Promise<void> {
     this.native.send({ type: "START_CAPTURE" });
-    const message = await this.waitFor(
-      (item) => item.type === "CAPTURE_STARTED" || item.type === "ERROR",
-      15000,
-    );
+    const message = await this.waitFor((item) => item.type === "CAPTURE_STARTED" || item.type === "ERROR", 15000);
     if (message.type === "ERROR") {
       this.lastError = message.message || FAILURE_MESSAGE;
       throw new Error(this.lastError);

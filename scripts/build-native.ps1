@@ -1,3 +1,9 @@
+param(
+  [ValidateSet("x64", "x64-asan", "arm64")]
+  [string]$Preset = "x64",
+  [switch]$Test
+)
+
 $ErrorActionPreference = "Stop"
 $root = Split-Path -Parent $PSScriptRoot
 $vswhere = Join-Path ${env:ProgramFiles(x86)} "Microsoft Visual Studio\Installer\vswhere.exe"
@@ -8,19 +14,42 @@ $install = & $vswhere -latest -products * -requires Microsoft.VisualStudio.Compo
 if (-not $install) {
   throw "Visual Studio with the Desktop development with C++ workload was not found."
 }
-$vcvars = Join-Path $install "VC\Auxiliary\Build\vcvars64.bat"
-$cmake = Join-Path $install "Common7\IDE\CommonExtensions\Microsoft\CMake\CMake\bin\cmake.exe"
-if (-not (Test-Path $cmake)) {
-  $cmakeCmd = Get-Command cmake -ErrorAction SilentlyContinue
-  if (-not $cmakeCmd) {
-    throw "CMake was not found. Install CMake or the CMake tools that ship with Visual Studio."
+
+if (-not $env:VCPKG_ROOT) {
+  $bundled = Join-Path $install "VC\vcpkg"
+  if ($env:VCPKG_INSTALLATION_ROOT) {
+    $env:VCPKG_ROOT = $env:VCPKG_INSTALLATION_ROOT
+  } elseif (Test-Path (Join-Path $bundled "scripts\buildsystems\vcpkg.cmake")) {
+    $env:VCPKG_ROOT = $bundled
+  } else {
+    throw "vcpkg was not found. Install vcpkg and set VCPKG_ROOT."
   }
-  $cmake = $cmakeCmd.Source
 }
-$source = Join-Path $root "native"
-$build = Join-Path $root "native\build"
-$command = "call `"$vcvars`" && `"$cmake`" -S `"$source`" -B `"$build`" -A x64 && `"$cmake`" --build `"$build`" --config Release"
-cmd /c $command
-if ($LASTEXITCODE -ne 0) {
-  exit $LASTEXITCODE
+
+$vcvars = if ($Preset -eq "arm64") { "vcvarsamd64_arm64.bat" } else { "vcvars64.bat" }
+$vcvarsPath = Join-Path $install "VC\Auxiliary\Build\$vcvars"
+$buildPreset = switch ($Preset) {
+  "x64" { "x64-release" }
+  "x64-asan" { "x64-asan" }
+  "arm64" { "arm64-release" }
+}
+$testPreset = if ($Preset -eq "x64") { "x64-release" } else { $Preset }
+$env:PATH = "$(Split-Path -Parent $vswhere);$env:PATH"
+
+$commands = @("cmake --preset $Preset", "cmake --build --preset $buildPreset")
+if ($Test) {
+  if ($Preset -eq "arm64") {
+    throw "ARM64 tests cannot run on this host."
+  }
+  $commands += "ctest --preset $testPreset"
+}
+
+Push-Location (Join-Path $root "native")
+try {
+  cmd /c "call `"$vcvarsPath`" >nul && $($commands -join ' && ')"
+  if ($LASTEXITCODE -ne 0) {
+    exit $LASTEXITCODE
+  }
+} finally {
+  Pop-Location
 }

@@ -14,8 +14,8 @@ std::string base64Encode(const uint8_t* data, size_t size) {
   out.reserve(((size + 2) / 3) * 4);
   size_t index = 0;
   while (index + 3 <= size) {
-    const unsigned value = (static_cast<unsigned>(data[index]) << 16) |
-                           (static_cast<unsigned>(data[index + 1]) << 8) | data[index + 2];
+    const unsigned value =
+        (static_cast<unsigned>(data[index]) << 16) | (static_cast<unsigned>(data[index + 1]) << 8) | data[index + 2];
     out.push_back(kAlphabet[(value >> 18) & 63]);
     out.push_back(kAlphabet[(value >> 12) & 63]);
     out.push_back(kAlphabet[(value >> 6) & 63]);
@@ -184,8 +184,8 @@ std::string normalizeIdentity(std::string identity) {
 
 std::string helloAckJson() {
   return std::string("{\"type\":\"HELLO_ACK\",\"protocolVersion\":") + std::to_string(kProtocolVersion) +
-         ",\"nativeVersion\":\"" + kNativeVersion + "\",\"processLoopbackSupported\":" +
-         (windowsMaySupportProcessLoopback() ? "true" : "false") + "}";
+         ",\"nativeVersion\":\"" + kNativeVersion +
+         "\",\"processLoopbackSupported\":" + (windowsMaySupportProcessLoopback() ? "true" : "false") + "}";
 }
 
 std::string processSnapshotJson(const std::vector<ApplicationGroup>& groups) {
