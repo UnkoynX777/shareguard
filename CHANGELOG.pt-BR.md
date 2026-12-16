@@ -8,11 +8,13 @@ A versão em inglês é canônica. Esta página acompanha as mesmas releases.
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-16
+
 ### Alterado
 
 - A extensão e o helper nativo não precisam mais ser da mesma versão. Eles combinam uma faixa de versões do protocolo, e o popup avisa quando as versões diferem. Esta versão precisa de um helper com protocolo versão 3; um helper mais antigo recebe o pedido de atualização.
 - Compartilhamentos de tela e de janela sempre passam pelo helper. Com a proteção desligada o compartilhamento leva todos os aplicativos, e ligar a proteção durante um compartilhamento aplica os bloqueios na hora.
-- Regras novas são enviadas ao helper antes de serem salvas, e o popup mostra `Applying rules...` até o helper confirmar.
+- Regras novas são enviadas ao helper antes de serem salvas, e o popup mostra `Aplicando regras…` até o helper confirmar.
 - O setup é um arquivo só, `ShareGuard-Setup-vX.Y.Z.exe`, para Windows x64 e ARM64. Ele instala o helper correspondente, registra só os navegadores que encontra e, na desinstalação, remove só os registros que criou. Windows de 32 bits é recusado.
 - O ShareGuard sai só pelas Releases do GitHub. Assinatura de código e páginas nas lojas dos navegadores não estão nos planos, e as docs deixaram de prometê-las.
 
@@ -66,7 +68,8 @@ A versão em inglês é canônica. Esta página acompanha as mesmas releases.
 - Um instalador por usuário que registra o host nativo para Chrome, Edge e Firefox e copia a extensão Chromium para `%LOCALAPPDATA%\ShareGuard\Extension\Chromium`.
 - Pacotes de GitHub Release `ShareGuard-Setup-vX.Y.Z-x64.exe`, `ShareGuard-Chromium-vX.Y.Z.zip` e, quando a assinatura unlisted da Mozilla está configurada, `ShareGuard-Firefox-vX.Y.Z.xpi`.
 
-[Unreleased]: https://github.com/UnkoynX777/shareguard/compare/v0.3.2...HEAD
+[Unreleased]: https://github.com/UnkoynX777/shareguard/compare/v0.4.0...HEAD
+[0.4.0]: https://github.com/UnkoynX777/shareguard/releases/tag/v0.4.0
 [0.3.2]: https://github.com/UnkoynX777/shareguard/releases/tag/v0.3.2
 [0.3.1]: https://github.com/UnkoynX777/shareguard/releases/tag/v0.3.1
 [0.3.0]: https://github.com/UnkoynX777/shareguard/releases/tag/v0.3.0

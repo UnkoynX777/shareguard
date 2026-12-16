@@ -14,7 +14,7 @@
 
 namespace shareguard {
 
-constexpr const char* kNativeVersion = "0.3.2";
+constexpr const char* kNativeVersion = "0.4.0";
 
 std::string normalizeIdentity(std::string identity);
 

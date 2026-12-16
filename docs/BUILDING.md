@@ -21,7 +21,7 @@ Commands below are run from the repository root unless a step says otherwise.
 powershell -ExecutionPolicy Bypass -File .\scripts\check-version.ps1
 ```
 
-This prints the shared version, currently `0.3.2`, or fails when these disagree with `VERSION`:
+This prints the shared version, currently `0.4.0`, or fails when these disagree with `VERSION`:
 
 - `VERSION`
 - `extension/manifests/manifest.base.json`
@@ -127,7 +127,7 @@ powershell -ExecutionPolicy Bypass -File .\scripts\package-release.ps1
 powershell -ExecutionPolicy Bypass -File .\scripts\validate-packages.ps1
 ```
 
-That writes `release/ShareGuard-Chromium-v0.3.2.zip`. Inside it, `ShareGuard-Chromium/manifest.json` is the extension root. `extension/dist/firefox` stays the unsigned development build. It is not named `ShareGuard-Firefox-vX.Y.Z.xpi`.
+That writes `release/ShareGuard-Chromium-v0.4.0.zip`. Inside it, `ShareGuard-Chromium/manifest.json` is the extension root. `extension/dist/firefox` stays the unsigned development build. It is not named `ShareGuard-Firefox-vX.Y.Z.xpi`.
 
 Also available: `npm run build:chromium`, `npm run build:firefox`, `npm run dev:chromium`, and `npm run dev:firefox`.
 
@@ -145,7 +145,7 @@ Build the extension and both native helpers first, `build-native.ps1` and `build
 powershell -ExecutionPolicy Bypass -File .\scripts\compile-installer.ps1
 ```
 
-The result is `installer\Output\ShareGuard-Setup-v0.3.2.exe`. The version in the file name comes from `AppVersion` in `installer/shareguard.iss`. `scripts\compile-installer.ps1` calls `scripts\install-inno-setup.ps1`, which installs the pinned Inno Setup version after checking its SHA-256 when it is missing.
+The result is `installer\Output\ShareGuard-Setup-v0.4.0.exe`. The version in the file name comes from `AppVersion` in `installer/shareguard.iss`. `scripts\compile-installer.ps1` calls `scripts\install-inno-setup.ps1`, which installs the pinned Inno Setup version after checking its SHA-256 when it is missing.
 
 CI runs `scripts\test-installer.ps1` on each runner. It installs the setup silently, checks the helper architecture, the manifests, the registry keys for the browsers it finds, and a `HELLO` answer from the installed helper, then uninstalls and checks that nothing of ShareGuard is left. It changes the current user's registration, so it refuses to run outside CI.
 
@@ -167,13 +167,13 @@ To check a published release, check out its tag and build it with the tools its 
 
 ## Release build
 
-The release workflow, on a tag such as `v0.3.2`, checks the version, builds the extension, packages the Chromium zip, validates IDs, signs Firefox when `AMO_JWT_ISSUER` and `AMO_JWT_SECRET` are set, builds the native helper, then compiles the setup. A tag such as `v0.3.2-beta.1` is published as a pre-release and still has to match `VERSION` `0.3.2`.
+The release workflow, on a tag such as `v0.4.0`, checks the version, builds the extension, packages the Chromium zip, validates IDs, signs Firefox when `AMO_JWT_ISSUER` and `AMO_JWT_SECRET` are set, builds the native helper, then compiles the setup. A tag such as `v0.4.0-beta.1` is published as a pre-release and still has to match `VERSION` `0.4.0`.
 
 Published names:
 
-- `ShareGuard-Setup-v0.3.2.exe`
-- `ShareGuard-Chromium-v0.3.2.zip`
-- `ShareGuard-Firefox-v0.3.2.xpi` only when Mozilla signing succeeded
+- `ShareGuard-Setup-v0.4.0.exe`
+- `ShareGuard-Chromium-v0.4.0.zip`
+- `ShareGuard-Firefox-v0.4.0.xpi` only when Mozilla signing succeeded
 - `SHA256SUMS.txt`
 
 The release notes also list the SHA-256 of both helpers inside the setup and the tools used, so the build can be repeated.
