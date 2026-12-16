@@ -16,11 +16,11 @@ Quem compila a partir do código registra o helper com `scripts/install-native-h
 
 ## Extensão e helper nativo não combinam
 
-A mensagem é **ShareGuard extension and native helper do not match. Install the same release for both.**
+A extensão e o helper funcionam juntos entre versões diferentes desde que compartilhem uma versão de protocolo. Quando as versões diferem, o popup avisa e continua funcionando; instale a mais recente dos dois quando puder.
 
-O setup e a extensão precisam ser a mesma versão do ShareGuard. Baixe os dois de uma única Release do GitHub, rode o setup, recarregue a extensão e reinicie o navegador.
+**The ShareGuard native helper is older than this extension. Install the latest ShareGuard for Windows.** significa que o helper instalado é anterior ao protocolo versão 3. Baixe o setup da Release mais recente do GitHub, rode e reinicie o navegador.
 
-`PROTOCOL_VERSION_MISMATCH` é a mesma situação quando o helper recusa a conexão. Não é uma instalação faltando.
+**The ShareGuard extension and native helper do not share a protocol version. Update the older one.** (`PROTOCOL_UNSUPPORTED`) significa que os dois estão distantes demais. Instale ambos a partir da Release mais recente do GitHub. Nenhuma das mensagens é uma instalação faltando.
 
 ## Extensão não aparece
 

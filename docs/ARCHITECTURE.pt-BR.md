@@ -46,7 +46,7 @@ A página cria a faixa de áudio protegida. Um `MediaStreamTrack` criado no serv
 | `SourceJitter` | Buffer por fonte no mixer: espera 20 ms mais um pacote, faz fade out quando a fonte seca, corta um acúmulo e absorve o drift de clock esticando ou encolhendo um pacote em um frame |
 | `AudioConverter` | Faz o downmix pela máscara de canais (centro a -3 dB nos dois lados, LFE descartado, canais surround no seu lado) e reamostra com um filtro sinc janelado |
 | `NativeMessagingHost` | Transporte stdin/stdout, uma conexão |
-| `InboundMessage` | Lê cada mensagem com nlohmann/json e confere os tipos e tamanhos dos campos |
+| `generated/ProtocolMessages` | Structs, parser e serializador gerados a partir de `protocol/messages.json`. Confere tipos dos campos, valores de enum e tamanhos |
 | `MessageDispatcher` | Encaminha as mensagens do protocolo |
 
 Estratégias:
@@ -91,12 +91,14 @@ Com a proteção desligada, quando o stream não tem faixa de áudio ou quando a
 
 ## Protocolo
 
-Versão 2. O handshake é `HELLO` / `HELLO_ACK` com `protocolVersion`. `HELLO` pode incluir `client.browser` e `client.extensionVersion` para diagnóstico. O helper não muda a captura por causa desse campo. Uma versão diferente devolve `PROTOCOL_VERSION_MISMATCH`.
+`protocol/messages.json` é a única definição das mensagens. `scripts/generate-protocol.mjs` escreve os tipos e validadores TypeScript em `extension/src/protocol/generated.ts` e os structs C++ em `native/src/messaging/generated/`. A CI roda o script com `--check` e falha quando os arquivos gerados estão desatualizados. Os dois lados validam contra ele toda mensagem que recebem. O helper corta nomes e mensagens de saída nos limites do esquema, então um nome longo não faz a extensão rejeitar um snapshot inteiro.
 
-Mensagens: `GET_PROCESS_SNAPSHOT`, `PROCESS_SNAPSHOT`, `PROCESS_DIFF`, `SET_AUDIO_POLICY`, `AUDIO_POLICY_APPLIED`, `START_CAPTURE`, `CAPTURE_STARTED`, `STOP_CAPTURE`, `CAPTURE_STOPPED`, `AUDIO_FRAME`, `GET_STATUS`, `STATUS`, `ERROR`, `PING`, `PONG`.
+Versão 3. Cada lado envia a faixa que suporta: `HELLO` leva `protocolVersion` e `minProtocolVersion`, e `HELLO_ACK` responde com a faixa do helper, `nativeVersion` e `capabilities` (`processLoopback`, `deviceIndependentCapture`, `privacyGate`, `architecture`, `windowsBuild`). Qualquer sobreposição funciona. As versões da extensão e do helper não precisam mais ser idênticas; quando diferem, o popup mostra um aviso. Sem sobreposição o helper devolve `PROTOCOL_UNSUPPORTED`. Um helper anterior à versão 3 devolve `PROTOCOL_VERSION_MISMATCH`, e a extensão pede o ShareGuard para Windows mais recente.
+
+Mensagens: `GET_PROCESS_SNAPSHOT`, `PROCESS_SNAPSHOT`, `PROCESS_DIFF`, `SET_AUDIO_POLICY`, `AUDIO_POLICY_APPLIED`, `START_CAPTURE`, `CAPTURE_STARTED`, `STOP_CAPTURE`, `CAPTURE_STOPPED`, `AUDIO_FRAME`, `GET_STATUS`, `STATUS`, `STATS`, `ERROR`, `PING`, `PONG`.
 
 Um snapshot lista aplicativos agrupados: `id`, `rootPid`, `name`, `executable`, `audioActive`, `processCount`. `id` é o executável em minúsculas. PIDs não são gravados como regras.
 
-Códigos de erro do helper: `UNSUPPORTED_WINDOWS`, `AUDIO_INITIALIZATION_FAILED`, `PROCESS_CAPTURE_FAILED`, `PROTOCOL_VERSION_MISMATCH`, `CAPTURE_STOPPED_UNEXPECTEDLY`, `INVALID_MESSAGE`. `INVALID_MESSAGE` responde a uma mensagem que não é um objeto JSON, não tem `type` em texto ou tem um campo do tipo errado; a conexão continua aberta. Se o host não estiver registrado, o popup mostra `Native helper unavailable`. O processo do helper não está em execução, então ele não pode enviar essa frase.
+Códigos de erro do helper: `UNSUPPORTED_WINDOWS`, `AUDIO_INITIALIZATION_FAILED`, `PROCESS_CAPTURE_FAILED`, `PROTOCOL_UNSUPPORTED`, `CAPTURE_STOPPED_UNEXPECTEDLY`, `INVALID_MESSAGE`. `INVALID_MESSAGE` responde a uma mensagem que não é um objeto JSON, tem `type` desconhecido ou ausente, não tem um campo obrigatório ou tem um campo do tipo errado; a conexão continua aberta. Se o host não estiver registrado, o popup mostra `Native helper unavailable`. O processo do helper não está em execução, então ele não pode enviar essa frase.
 
 `UNSUPPORTED_WINDOWS` é usado quando a ativação do process loopback falha e a build do Windows é inferior a 20348. A mensagem é `ShareGuard requires a newer version of Windows.` O helper ainda tenta a ativação a partir da build 19041. A Microsoft documenta a API a partir da build 20348.

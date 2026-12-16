@@ -1,69 +1,75 @@
 #include "messaging/MessageDispatcher.hpp"
 
 #include "logging/Logger.hpp"
-#include "messaging/InboundMessage.hpp"
 #include "messaging/Protocol.hpp"
 #include "process/ProcessModel.hpp"
 
+#include <type_traits>
+#include <variant>
+
 namespace shareguard {
+
+AudioPolicy policyFromMessage(const protocol::SetAudioPolicyMessage& message) {
+  AudioPolicy policy;
+  policy.protectionEnabled = message.protectionEnabled;
+  policy.clientRevision = message.revision;
+  policy.blockedIds.reserve(message.blocked.size());
+  for (const std::string& identity : message.blocked) {
+    policy.blockedIds.push_back(normalizeIdentity(identity));
+  }
+  return policy;
+}
 
 void MessageDispatcher::handle(const std::string& json, const std::function<void(const std::string&)>& send,
                                Actions& actions) {
   std::string parseError;
-  const std::optional<InboundMessage> message = parseInboundMessage(json, parseError);
+  const std::optional<protocol::ClientMessage> message = protocol::parseClientMessage(json, parseError);
   if (!message) {
     send(errorJson("INVALID_MESSAGE", parseError));
     return;
   }
-  const std::string& type = message->type;
 
-  if (type == "HELLO") {
-    if (message->protocolVersion != kProtocolVersion) {
-      send(errorJson("PROTOCOL_VERSION_MISMATCH",
-                     "ShareGuard extension and native helper do not match. Install the same release for both."));
-      return;
-    }
-    if (!message->browser.empty()) Logger::info("client browser: " + message->browser);
-    send(helloAckJson());
-    send(processSnapshotJson(actions.snapshot(false).groups));
-    return;
-  }
-  if (type == "PING") {
-    send("{\"type\":\"PONG\"}");
-    return;
-  }
-  if (type == "GET_STATUS") {
-    send(actions.status());
-    return;
-  }
-  if (type == "GET_PROCESS_SNAPSHOT") {
-    actions.setIncludeBackground(message->includeBackground);
-    send(processSnapshotJson(actions.snapshot(message->includeBackground).groups));
-    return;
-  }
-  if (type == "SET_AUDIO_POLICY") {
-    const std::uint64_t revision = actions.applyPolicy(message->policy);
-    const bool live = actions.capturing && actions.capturing();
-    const char* strategy = actions.strategyName();
-    send(policyAppliedJson(strategy, actions.blockedCount(), revision, !live));
-    return;
-  }
-  if (type == "START_CAPTURE") {
-    std::string code;
-    std::string error;
-    if (!actions.startCapture(code, error)) {
-      send(errorJson(code.empty() ? "AUDIO_INITIALIZATION_FAILED" : code, error));
-      return;
-    }
-    send(captureStateJson("CAPTURE_STARTED", actions.strategyName()));
-    return;
-  }
-  if (type == "STOP_CAPTURE") {
-    actions.stopCapture();
-    send(captureStateJson("CAPTURE_STOPPED", actions.strategyName()));
-    return;
-  }
-  send(errorJson("PROTOCOL_VERSION_MISMATCH", "Unknown message type."));
+  std::visit(
+      [&](const auto& request) {
+        using Request = std::decay_t<decltype(request)>;
+        if constexpr (std::is_same_v<Request, protocol::HelloMessage>) {
+          const std::optional<std::uint64_t> version = negotiateProtocol(request);
+          if (!version) {
+            send(errorJson("PROTOCOL_UNSUPPORTED",
+                           "The ShareGuard extension and native helper do not share a protocol version. Update the "
+                           "older one."));
+            return;
+          }
+          Logger::info("client browser=" + request.client.browser + " extension=" +
+                       request.client.extensionVersion.value_or("unknown") + " protocol=" + std::to_string(*version));
+          send(helloAckJson());
+          send(processSnapshotJson(actions.snapshot(false).groups));
+        } else if constexpr (std::is_same_v<Request, protocol::PingMessage>) {
+          send(pongJson());
+        } else if constexpr (std::is_same_v<Request, protocol::GetStatusMessage>) {
+          send(actions.status());
+        } else if constexpr (std::is_same_v<Request, protocol::GetProcessSnapshotMessage>) {
+          const bool includeBackground = request.includeBackground.value_or(false);
+          actions.setIncludeBackground(includeBackground);
+          send(processSnapshotJson(actions.snapshot(includeBackground).groups));
+        } else if constexpr (std::is_same_v<Request, protocol::SetAudioPolicyMessage>) {
+          const std::uint64_t revision = actions.applyPolicy(policyFromMessage(request));
+          const bool live = actions.capturing && actions.capturing();
+          send(policyAppliedJson(actions.strategyName(), actions.blockedCount(), revision, !live));
+        } else if constexpr (std::is_same_v<Request, protocol::StartCaptureMessage>) {
+          std::string code;
+          std::string error;
+          if (!actions.startCapture(code, error)) {
+            send(errorJson(code.empty() ? "AUDIO_INITIALIZATION_FAILED" : code, error));
+            return;
+          }
+          send(captureStartedJson(actions.strategyName()));
+        } else if constexpr (std::is_same_v<Request, protocol::StopCaptureMessage>) {
+          actions.stopCapture();
+          send(captureStoppedJson(actions.strategyName()));
+        }
+      },
+      *message);
 }
 
 }

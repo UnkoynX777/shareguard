@@ -1,8 +1,8 @@
 #include "messaging/Protocol.hpp"
 
-#include "platform/windows/WinHandle.hpp"
 #include "platform/windows/WindowsVersion.hpp"
 
+#include <algorithm>
 #include <cctype>
 
 namespace shareguard {
@@ -39,15 +39,36 @@ std::string base64Encode(const uint8_t* data, size_t size) {
   return out;
 }
 
-std::string groupJson(const ApplicationGroup& group) {
-  std::string json = "{\"id\":\"" + jsonEscape(group.id) + "\"";
-  json += ",\"rootPid\":" + std::to_string(group.rootPids.empty() ? 0 : group.rootPids.front());
-  json += ",\"name\":\"" + jsonEscape(group.displayName) + "\"";
-  json += ",\"executable\":\"" + jsonEscape(group.executableName) + "\"";
-  json += ",\"audioActive\":";
-  json += group.audioActive ? "true" : "false";
-  json += ",\"processCount\":" + std::to_string(group.pids.size()) + "}";
-  return json;
+std::string clipUtf8(const std::string& text, std::size_t maxBytes) {
+  if (text.size() <= maxBytes) return text;
+  std::size_t end = maxBytes;
+  while (end > 0 && (static_cast<unsigned char>(text[end]) & 0xC0) == 0x80) --end;
+  return text.substr(0, end);
+}
+
+constexpr std::size_t kMaxNameBytes = 512;
+constexpr std::size_t kMaxMessageBytes = 1024;
+constexpr std::size_t kMaxCodeBytes = 64;
+
+protocol::ProcessInfo processInfo(const ApplicationGroup& group) {
+  protocol::ProcessInfo info;
+  info.id = clipUtf8(group.id, kMaxNameBytes);
+  info.rootPid = group.rootPids.empty() ? 0 : group.rootPids.front();
+  info.name = clipUtf8(group.displayName, kMaxNameBytes);
+  info.executable = clipUtf8(group.executableName, kMaxNameBytes);
+  info.audioActive = group.audioActive;
+  info.processCount = group.pids.size();
+  return info;
+}
+
+constexpr const char* architectureName() {
+#if defined(_M_ARM64)
+  return "arm64";
+#elif defined(_M_X64)
+  return "x64";
+#else
+  return "unknown";
+#endif
 }
 
 const ApplicationGroup* findGroup(const std::vector<ApplicationGroup>& groups, const std::string& id) {
@@ -75,102 +96,125 @@ std::string normalizeIdentity(std::string identity) {
   return identity;
 }
 
+std::optional<std::uint64_t> negotiateProtocol(const protocol::HelloMessage& hello) {
+  const std::uint64_t clientMax = hello.protocolVersion;
+  const std::uint64_t clientMin = std::min(hello.minProtocolVersion.value_or(clientMax), clientMax);
+  if (clientMin > protocol::kProtocolVersion || protocol::kMinProtocolVersion > clientMax) {
+    return std::nullopt;
+  }
+  return std::min(clientMax, protocol::kProtocolVersion);
+}
+
 std::string helloAckJson() {
-  return std::string("{\"type\":\"HELLO_ACK\",\"protocolVersion\":") + std::to_string(kProtocolVersion) +
-         ",\"nativeVersion\":\"" + kNativeVersion +
-         "\",\"processLoopbackSupported\":" + (windowsMaySupportProcessLoopback() ? "true" : "false") + "}";
+  protocol::HelloAckMessage ack;
+  ack.protocolVersion = protocol::kProtocolVersion;
+  ack.minProtocolVersion = protocol::kMinProtocolVersion;
+  ack.nativeVersion = kNativeVersion;
+  ack.capabilities.processLoopback = windowsMaySupportProcessLoopback();
+  ack.capabilities.deviceIndependentCapture = ack.capabilities.processLoopback;
+  ack.capabilities.privacyGate = true;
+  ack.capabilities.architecture = architectureName();
+  ack.capabilities.windowsBuild = currentWindowsVersion().build;
+  return protocol::toJson(ack);
 }
 
 std::string processSnapshotJson(const std::vector<ApplicationGroup>& groups) {
-  std::string json = "{\"type\":\"PROCESS_SNAPSHOT\",\"processes\":[";
-  for (size_t index = 0; index < groups.size(); ++index) {
-    if (index > 0) {
-      json += ',';
-    }
-    json += groupJson(groups[index]);
+  protocol::ProcessSnapshotMessage message;
+  message.processes.reserve(groups.size());
+  for (const ApplicationGroup& group : groups) {
+    message.processes.push_back(processInfo(group));
   }
-  json += "]}";
-  return json;
+  return protocol::toJson(message);
 }
 
 std::string processDiffJson(const std::vector<ApplicationGroup>& previous, const std::vector<ApplicationGroup>& next) {
-  std::string added;
-  std::string updated;
-  std::string removed;
+  protocol::ProcessDiffMessage message;
   for (const ApplicationGroup& group : next) {
     const ApplicationGroup* old = findGroup(previous, group.id);
     if (old == nullptr) {
-      if (!added.empty()) {
-        added += ',';
-      }
-      added += groupJson(group);
+      message.added.push_back(processInfo(group));
     } else if (!sameGroup(*old, group)) {
-      if (!updated.empty()) {
-        updated += ',';
-      }
-      updated += groupJson(group);
+      message.updated.push_back(processInfo(group));
     }
   }
   for (const ApplicationGroup& group : previous) {
     if (findGroup(next, group.id) == nullptr) {
-      if (!removed.empty()) {
-        removed += ',';
-      }
-      removed += "\"" + jsonEscape(group.id) + "\"";
+      message.removed.push_back(clipUtf8(group.id, kMaxNameBytes));
     }
   }
-  if (added.empty() && updated.empty() && removed.empty()) {
+  if (message.added.empty() && message.updated.empty() && message.removed.empty()) {
     return {};
   }
-  return "{\"type\":\"PROCESS_DIFF\",\"added\":[" + added + "],\"removed\":[" + removed + "],\"updated\":[" + updated +
-         "]}";
+  return protocol::toJson(message);
 }
 
 std::string audioFrameJson(const AudioFrame& frame) {
-  const std::string payload = base64Encode(frame.pcm.data(), frame.pcm.size());
-  std::string json;
-  json.reserve(payload.size() + 128);
-  json += "{\"type\":\"AUDIO_FRAME\",\"sequence\":";
-  json += std::to_string(frame.sequence);
-  json += ",\"sampleRate\":";
-  json += std::to_string(frame.sampleRate);
-  json += ",\"channels\":";
-  json += std::to_string(frame.channels);
-  json += ",\"format\":\"s16le\",\"data\":\"";
-  json += payload;
-  json += "\"}";
-  return json;
+  protocol::AudioFrameMessage message;
+  message.sequence = frame.sequence;
+  message.sampleRate = static_cast<std::uint64_t>(frame.sampleRate);
+  message.channels = static_cast<std::uint64_t>(frame.channels);
+  message.format = "s16le";
+  message.data = base64Encode(frame.pcm.data(), frame.pcm.size());
+  return protocol::toJson(message);
 }
 
 std::string errorJson(const std::string& code, const std::string& message) {
-  return "{\"type\":\"ERROR\",\"code\":\"" + jsonEscape(code) + "\",\"message\":\"" + jsonEscape(message) + "\"}";
+  protocol::ErrorMessage error;
+  error.code = clipUtf8(code, kMaxCodeBytes);
+  error.message = clipUtf8(message, kMaxMessageBytes);
+  return protocol::toJson(error);
 }
 
 std::string policyAppliedJson(const char* strategy, int blockedCount, std::uint64_t revision, bool settled) {
-  return std::string("{\"type\":\"AUDIO_POLICY_APPLIED\",\"captureStrategy\":\"") + strategy +
-         "\",\"blockedCount\":" + std::to_string(blockedCount) + ",\"revision\":" + std::to_string(revision) +
-         ",\"settled\":" + (settled ? "true" : "false") + "}";
+  protocol::AudioPolicyAppliedMessage message;
+  message.captureStrategy = strategy;
+  message.blockedCount = static_cast<std::uint64_t>(std::max(0, blockedCount));
+  message.revision = revision;
+  message.settled = settled;
+  return protocol::toJson(message);
 }
 
-std::string captureStateJson(const char* type, const char* strategy) {
-  return std::string("{\"type\":\"") + type + "\",\"captureStrategy\":\"" + strategy + "\"}";
+std::string captureStartedJson(const char* strategy) {
+  protocol::CaptureStartedMessage message;
+  message.captureStrategy = strategy;
+  return protocol::toJson(message);
+}
+
+std::string captureStoppedJson(const char* strategy) {
+  protocol::CaptureStoppedMessage message;
+  message.captureStrategy = strategy;
+  return protocol::toJson(message);
 }
 
 std::string statusJson(bool capturing, bool sharing, bool protectionEnabled, const char* strategy, int blockedCount,
                        int activeSourceCount, const std::string& lastError) {
-  std::string json = "{\"type\":\"STATUS\",\"capturing\":";
-  json += capturing ? "true" : "false";
-  json += ",\"sharing\":";
-  json += sharing ? "true" : "false";
-  json += ",\"protectionEnabled\":";
-  json += protectionEnabled ? "true" : "false";
-  json += ",\"captureStrategy\":\"" + std::string(strategy) + "\"";
-  json += ",\"blockedCount\":" + std::to_string(blockedCount);
-  json += ",\"activeSourceCount\":" + std::to_string(activeSourceCount);
-  json += ",\"processLoopbackSupported\":";
-  json += windowsMaySupportProcessLoopback() ? "true" : "false";
-  json += ",\"lastError\":\"" + jsonEscape(lastError) + "\"}";
-  return json;
+  protocol::StatusMessage message;
+  message.capturing = capturing;
+  message.sharing = sharing;
+  message.protectionEnabled = protectionEnabled;
+  message.captureStrategy = strategy;
+  message.blockedCount = static_cast<std::uint64_t>(std::max(0, blockedCount));
+  message.activeSourceCount = static_cast<std::uint64_t>(std::max(0, activeSourceCount));
+  message.lastError = clipUtf8(lastError, kMaxMessageBytes);
+  return protocol::toJson(message);
 }
+
+std::string statsJson(const EngineStats& stats) {
+  protocol::StatsMessage message;
+  message.captureStrategy = stats.strategy;
+  message.sources = stats.sources;
+  message.capturedFramesPerSecond = stats.capturedFramesPerSecond;
+  message.sentFramesPerSecond = stats.sentFramesPerSecond;
+  message.queueMs = stats.queueMs;
+  message.underruns = stats.underruns;
+  message.jitterDrops = stats.jitterDrops;
+  message.transportDrops = stats.transportDrops;
+  message.discontinuities = stats.discontinuities;
+  message.timerResyncs = stats.timerResyncs;
+  message.gateCloses = stats.gateCloses;
+  return protocol::toJson(message);
+}
+
+std::string pongJson() { return protocol::toJson(protocol::PongMessage{}); }
 
 }

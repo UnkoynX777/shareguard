@@ -97,7 +97,7 @@ function render(): void {
   nativeLabel.textContent = current.status.nativeConnected ? "Connected" : "Unavailable";
   sharingLabel.textContent = current.status.sharing ? "Active" : "Not sharing";
   blockedLabel.textContent = String(rules.blockedApplications.length);
-  message.textContent = current.status.lastError;
+  message.textContent = current.status.lastError || current.status.notice;
   if (guide) guide.hidden = current.status.nativeConnected;
   renderShares(current.status.shares);
   if (protectionToggle) protectionToggle.checked = rules.protectionEnabled;

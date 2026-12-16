@@ -8,7 +8,7 @@ add_executable(shareguard-tests
   AudioFormatTests.cpp
   SourceJitterTests.cpp
   PrivacyGateTests.cpp
-  InboundMessageTests.cpp
+  ProtocolMessageTests.cpp
   ProcessTreeTests.cpp
 )
 shareguard_configure(shareguard-tests)

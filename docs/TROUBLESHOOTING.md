@@ -16,11 +16,11 @@ Developers who build from source register the helper with `scripts/install-nativ
 
 ## Extension and native helper do not match
 
-The message is **ShareGuard extension and native helper do not match. Install the same release for both.**
+The extension and the helper work together across releases as long as they share a protocol version. When their releases differ, the popup says so and keeps working; install the latest of both when convenient.
 
-The setup and the extension have to be the same ShareGuard version. Download both from one GitHub Release, run the setup, reload the extension, and restart the browser.
+**The ShareGuard native helper is older than this extension. Install the latest ShareGuard for Windows.** means the installed helper predates protocol version 3. Download the setup from the latest GitHub Release, run it, and restart the browser.
 
-`PROTOCOL_VERSION_MISMATCH` is the same situation when the helper rejects the connection. It is not a missing install.
+**The ShareGuard extension and native helper do not share a protocol version. Update the older one.** (`PROTOCOL_UNSUPPORTED`) means the two are too far apart. Install both from the latest GitHub Release. Neither message is a missing install.
 
 ## Extension not visible
 

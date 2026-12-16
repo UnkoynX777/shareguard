@@ -1,6 +1,7 @@
 #pragma once
 
 #include "messaging/NativeMessagingHost.hpp"
+#include "messaging/generated/ProtocolMessages.hpp"
 #include "policy/AudioPolicy.hpp"
 #include "process/ProcessModel.hpp"
 
@@ -8,6 +9,8 @@
 #include <string>
 
 namespace shareguard {
+
+AudioPolicy policyFromMessage(const protocol::SetAudioPolicyMessage& message);
 
 class MessageDispatcher {
  public:

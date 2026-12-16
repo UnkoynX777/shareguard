@@ -46,7 +46,7 @@ The page creates the protected audio track. A `MediaStreamTrack` created in the 
 | `SourceJitter` | Per-source buffer in the mixer: waits for 20 ms plus one packet, fades out when a source runs dry, trims a backlog, and absorbs clock drift by stretching or squeezing a packet by one frame |
 | `AudioConverter` | Downmixes by channel mask (center at -3 dB to both sides, LFE dropped, surround channels to their side) and resamples with a windowed-sinc filter |
 | `NativeMessagingHost` | stdin/stdout transport, one connection |
-| `InboundMessage` | Parses each message with nlohmann/json and checks field types and sizes |
+| `generated/ProtocolMessages` | Structs, parser, and serializer generated from `protocol/messages.json`. Checks field types, enum values, and sizes |
 | `MessageDispatcher` | Routes protocol messages |
 
 Strategies:
@@ -91,12 +91,14 @@ When protection is off, the stream has no audio track, or the user shared a brow
 
 ## Protocol
 
-Version 2. The handshake is `HELLO` / `HELLO_ACK` with `protocolVersion`. `HELLO` may include `client.browser` and `client.extensionVersion` for diagnostics. The helper does not change the capture because of that field. A different version returns `PROTOCOL_VERSION_MISMATCH`.
+`protocol/messages.json` is the only definition of the messages. `scripts/generate-protocol.mjs` writes the TypeScript types and validators in `extension/src/protocol/generated.ts` and the C++ structs in `native/src/messaging/generated/`. CI runs it with `--check` and fails when the generated files are out of date. Both sides validate every message they receive against it. The helper clips outgoing names and messages to the schema limits, so one long name cannot make the extension reject a whole snapshot.
 
-Messages: `GET_PROCESS_SNAPSHOT`, `PROCESS_SNAPSHOT`, `PROCESS_DIFF`, `SET_AUDIO_POLICY`, `AUDIO_POLICY_APPLIED`, `START_CAPTURE`, `CAPTURE_STARTED`, `STOP_CAPTURE`, `CAPTURE_STOPPED`, `AUDIO_FRAME`, `GET_STATUS`, `STATUS`, `ERROR`, `PING`, `PONG`.
+Version 3. Each side sends the range it supports: `HELLO` carries `protocolVersion` and `minProtocolVersion`, and `HELLO_ACK` answers with the helper's range, `nativeVersion`, and `capabilities` (`processLoopback`, `deviceIndependentCapture`, `privacyGate`, `architecture`, `windowsBuild`). Any overlap works. Releases of the extension and the helper no longer need to match exactly; when they differ, the popup shows a notice. Without an overlap the helper returns `PROTOCOL_UNSUPPORTED`. A helper older than version 3 returns `PROTOCOL_VERSION_MISMATCH`, and the extension asks for the latest ShareGuard for Windows.
+
+Messages: `GET_PROCESS_SNAPSHOT`, `PROCESS_SNAPSHOT`, `PROCESS_DIFF`, `SET_AUDIO_POLICY`, `AUDIO_POLICY_APPLIED`, `START_CAPTURE`, `CAPTURE_STARTED`, `STOP_CAPTURE`, `CAPTURE_STOPPED`, `AUDIO_FRAME`, `GET_STATUS`, `STATUS`, `STATS`, `ERROR`, `PING`, `PONG`.
 
 A snapshot lists grouped applications: `id`, `rootPid`, `name`, `executable`, `audioActive`, `processCount`. `id` is the lowercase executable. PIDs are not saved as rules.
 
-Helper error codes: `UNSUPPORTED_WINDOWS`, `AUDIO_INITIALIZATION_FAILED`, `PROCESS_CAPTURE_FAILED`, `PROTOCOL_VERSION_MISMATCH`, `CAPTURE_STOPPED_UNEXPECTEDLY`, `INVALID_MESSAGE`. `INVALID_MESSAGE` answers a message that is not a JSON object, has no string `type`, or has a field of the wrong type; the connection stays open. If the host is not registered, the popup shows `Native helper unavailable`. The helper process is not running, so it cannot send that string itself.
+Helper error codes: `UNSUPPORTED_WINDOWS`, `AUDIO_INITIALIZATION_FAILED`, `PROCESS_CAPTURE_FAILED`, `PROTOCOL_UNSUPPORTED`, `CAPTURE_STOPPED_UNEXPECTEDLY`, `INVALID_MESSAGE`. `INVALID_MESSAGE` answers a message that is not a JSON object, has an unknown or missing `type`, lacks a required field, or has a field of the wrong type; the connection stays open. If the host is not registered, the popup shows `Native helper unavailable`. The helper process is not running, so it cannot send that string itself.
 
 `UNSUPPORTED_WINDOWS` is used when process-loopback activation fails and the Windows build is below 20348. The message is `ShareGuard requires a newer version of Windows.` The helper still attempts activation from build 19041 upward. Microsoft documents the API from build 20348.

@@ -1,9 +1,15 @@
-import { FAILURE_MESSAGE, NATIVE_NOT_INSTALLED_MESSAGE, UNSUPPORTED_BROWSER_MESSAGE } from "../shared/constants";
+import {
+  FAILURE_MESSAGE,
+  HELPER_OUTDATED_MESSAGE,
+  NATIVE_NOT_INSTALLED_MESSAGE,
+  PROTOCOL_UNSUPPORTED_MESSAGE,
+  UNSUPPORTED_BROWSER_MESSAGE,
+} from "../shared/constants";
 import type { ExtensionPort } from "../platform/browser/BrowserAdapter";
 import { browserAdapter } from "../platform/browser/adapters";
 import { detectCapabilities } from "../platform/capabilities/detectCapabilities";
 import type { ExtensionRules, PopupSnapshot, ShareStatus } from "../shared/types";
-import { helloMessage, policyMessage, snapshotRequest } from "../protocol/native-protocol";
+import { helloMessage, policyMessage, protocolOverlaps, snapshotRequest } from "../protocol/native-protocol";
 import { loadRules, saveRules } from "../storage/rules-store";
 import { createStatus } from "../state/extension-state";
 import { NativeConnection } from "./native-connection";
@@ -120,6 +126,17 @@ function clearBadge(): void {
   void browserAdapter().setBadge("");
 }
 
+function handshakeErrorMessage(code: string, message: string): string {
+  if (code === "PROTOCOL_VERSION_MISMATCH") return HELPER_OUTDATED_MESSAGE;
+  if (code === "PROTOCOL_UNSUPPORTED") return PROTOCOL_UNSUPPORTED_MESSAGE;
+  return message || FAILURE_MESSAGE;
+}
+
+function versionNotice(nativeVersion: string, extensionVersion: string): string {
+  if (nativeVersion === extensionVersion) return "";
+  return `Native helper ${nativeVersion} and extension ${extensionVersion} are different releases. They work together; install the latest of both when convenient.`;
+}
+
 async function handshake(): Promise<void> {
   snapshotSeen = false;
   native.connect();
@@ -127,16 +144,20 @@ async function handshake(): Promise<void> {
   native.send(helloMessage(adapter.family(), adapter.extensionVersion()));
   const ack = await session.waitFor((message) => message.type === "HELLO_ACK" || message.type === "ERROR", 8000);
   if (ack.type === "ERROR") {
-    status.lastError = ack.message;
-    hostMessage = ack.message;
-    throw new Error(ack.message || FAILURE_MESSAGE);
-  }
-  if (ack.type === "HELLO_ACK" && ack.nativeVersion !== adapter.extensionVersion()) {
-    hostMessage = "ShareGuard extension and native helper do not match. Install the same release for both.";
+    hostMessage = handshakeErrorMessage(ack.code, ack.message);
     status.lastError = hostMessage;
     native.disconnect();
     throw new Error(hostMessage);
   }
+  if (ack.type !== "HELLO_ACK") throw new Error(FAILURE_MESSAGE);
+  if (!protocolOverlaps(ack)) {
+    hostMessage = PROTOCOL_UNSUPPORTED_MESSAGE;
+    status.lastError = hostMessage;
+    native.disconnect();
+    throw new Error(hostMessage);
+  }
+  status.nativeVersion = ack.nativeVersion;
+  status.notice = versionNotice(ack.nativeVersion, adapter.extensionVersion());
   if (!snapshotSeen) {
     await session.waitFor((message) => message.type === "PROCESS_SNAPSHOT" || message.type === "ERROR", 8000);
   }
