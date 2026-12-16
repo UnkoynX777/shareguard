@@ -19,7 +19,8 @@ struct RawProcess {
 
 std::vector<ApplicationGroup> groupProcesses(const std::vector<RawProcess>& processes,
                                              const std::unordered_set<std::uint32_t>& audioPids,
-                                             const std::unordered_set<std::uint32_t>& windowPids);
+                                             const std::unordered_set<std::uint32_t>& windowPids,
+                                             const std::unordered_set<std::uint32_t>& sessionPids = {});
 
 std::vector<ApplicationGroup> visibleGroups(const std::vector<ApplicationGroup>& groups, bool includeBackground);
 

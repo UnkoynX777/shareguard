@@ -11,7 +11,12 @@ namespace shareguard {
 
 std::vector<RawProcess> enumerateProcesses();
 std::unordered_set<std::uint32_t> visibleWindowProcessIds();
-std::unordered_set<std::uint32_t> activeAudioProcessIds();
+struct AudioSessionProcesses {
+  std::unordered_set<std::uint32_t> active;
+  std::unordered_set<std::uint32_t> any;
+};
+
+AudioSessionProcesses audioSessionProcesses();
 std::wstring processExecutableName(std::uint32_t pid);
 bool processRunning(std::uint32_t pid);
 

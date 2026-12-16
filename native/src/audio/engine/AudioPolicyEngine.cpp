@@ -19,7 +19,7 @@ std::vector<std::uint32_t> allowedIncludeRoots(const ProcessSnapshot& snapshot, 
 
   std::vector<std::uint32_t> candidates;
   for (const ApplicationGroup& group : snapshot.groups) {
-    if (policy.blocks(group.id) || !group.audioActive) {
+    if (policy.blocks(group.id) || !(group.audioActive || group.hasAudioSession)) {
       continue;
     }
     for (const std::uint32_t root : group.rootPids) {

@@ -25,6 +25,7 @@ struct ApplicationGroup {
   std::vector<std::uint32_t> rootPids;
   std::vector<std::uint32_t> pids;
   bool audioActive = false;
+  bool hasAudioSession = false;
   bool hasWindow = false;
   bool interactive = false;
 };

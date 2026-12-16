@@ -1,5 +1,6 @@
 #pragma once
 
+#include "platform/windows/ProcessApi.hpp"
 #include "process/ProcessModel.hpp"
 
 #include <cstdint>
@@ -9,7 +10,7 @@ namespace shareguard {
 
 class AudioSessionCatalog {
  public:
-  std::unordered_set<std::uint32_t> activeProcessIds() const;
+  AudioSessionProcesses processes() const;
 };
 
 }
