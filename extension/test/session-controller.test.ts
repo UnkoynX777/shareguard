@@ -78,4 +78,22 @@ describe("session controller", () => {
     expect(page.posted).toContainEqual({ type: "stop-share" });
     expect(sent.map((message) => message.type)).toContain("STOP_CAPTURE");
   });
+
+  it("rejects waiting requests at once when the helper is lost, then resumes the same shares", async () => {
+    const { native, sent } = fakeNative();
+    const sessions = new SessionController(native, vi.fn());
+    const page = fakePort({ tab: { id: 4 }, origin: "https://meet.google.com" });
+    await sessions.begin(sessions.addClient(page.port));
+
+    const waiting = sessions.waitFor((message) => message.type === "PONG", 60000);
+    sessions.nativeLost();
+    await expect(waiting).rejects.toThrow();
+    expect(sessions.isCapturing()).toBe(false);
+    expect(sessions.sharing()).toBe(true);
+
+    await sessions.resume();
+    expect(sessions.isCapturing()).toBe(true);
+    expect(sent.filter((message) => message.type === "START_CAPTURE")).toHaveLength(2);
+    expect(page.posted).not.toContainEqual(expect.objectContaining({ type: "capture-error" }));
+  });
 });

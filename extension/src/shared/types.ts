@@ -17,6 +17,7 @@ export interface ActiveShare {
 
 export interface ShareStatus {
   nativeConnected: boolean;
+  reconnecting: boolean;
   protectionEnabled: boolean;
   sharing: boolean;
   capturing: boolean;

@@ -79,9 +79,21 @@ export class SessionController {
     return client;
   }
 
-  async begin(client: ContentClient): Promise<void> {
+  async begin(client: ContentClient, count = 1): Promise<void> {
     await this.ensureCapture();
-    client.sessions += 1;
+    client.sessions += count;
+    this.onChange();
+  }
+
+  nativeLost(): void {
+    this.capturing = false;
+    const waiting = this.pending.splice(0);
+    for (const waiter of waiting) waiter.reject(new Error(FAILURE_MESSAGE));
+  }
+
+  async resume(): Promise<void> {
+    if (!this.sharing()) return;
+    await this.ensureCapture();
     this.onChange();
   }
 
