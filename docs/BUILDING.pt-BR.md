@@ -65,6 +65,14 @@ Uma captura que não usa navegador:
 
 `--block` pode se repetir. `--seconds` fica limitado a 1..30. O WAV é PCM estéreo a 48 kHz. Os logs de debug vão para stderr e, com debug ligado, para `%LOCALAPPDATA%\ShareGuard\shareguard.log`. Amostras de áudio não entram no log. `SHAREGUARD_DEBUG` também liga o log de debug.
 
+Um relatório do que este computador suporta:
+
+```powershell
+.\native\build\x64\Release\shareguard-native.exe --probe
+```
+
+Ele imprime um objeto JSON: o build e a arquitetura do Windows, cada dispositivo de saída ativo com seu formato de mixagem e suas sessões de áudio, e um teste curto de três capturas (o mix do sistema, process loopback excluindo o próprio helper e process loopback incluindo só o helper). Cada captura informa a taxa de frames e o nível de pico. Nenhum áudio é salvo.
+
 ## Extensão
 
 ```powershell

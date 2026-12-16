@@ -3,6 +3,7 @@
 #include "audio/engine/AudioEngine.hpp"
 #include "audio/engine/AudioPolicyEngine.hpp"
 #include "audio/format/WavWriter.hpp"
+#include "diagnostics/Probe.hpp"
 #include "logging/Logger.hpp"
 #include "messaging/MessageDispatcher.hpp"
 #include "messaging/NativeMessagingHost.hpp"
@@ -325,6 +326,7 @@ int Application::run(int argc, wchar_t** argv) {
   bool capture = false;
   bool tone = false;
   bool toneOnly = false;
+  bool probe = false;
   std::wstring wavPath;
   int seconds = 5;
   std::vector<std::string> blocked;
@@ -336,6 +338,8 @@ int Application::run(int argc, wchar_t** argv) {
       tone = true;
     } else if (arg == L"--tone-only") {
       toneOnly = true;
+    } else if (arg == L"--probe") {
+      probe = true;
     } else if (arg == L"--capture-wav" && index + 1 < argc) {
       capture = true;
       wavPath = argv[++index];
@@ -352,6 +356,12 @@ int Application::run(int argc, wchar_t** argv) {
     seconds = 30;
   }
   Logger::setDebug(debug || capture || toneOnly);
+  if (probe) {
+    const std::string json = probeJson() + "\n";
+    DWORD written = 0;
+    WriteFile(GetStdHandle(STD_OUTPUT_HANDLE), json.data(), static_cast<DWORD>(json.size()), &written, nullptr);
+    return 0;
+  }
   if (toneOnly) {
     std::jthread toneThread([](std::stop_token stop) { renderTone(stop); });
     std::this_thread::sleep_for(std::chrono::seconds(seconds));

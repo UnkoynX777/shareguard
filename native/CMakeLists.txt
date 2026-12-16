@@ -33,6 +33,7 @@ endfunction()
 
 add_library(shareguard_core STATIC
   src/app/Application.cpp
+  src/diagnostics/Probe.cpp
   src/logging/Logger.cpp
   src/platform/windows/WinText.cpp
   src/platform/windows/ComRuntime.cpp

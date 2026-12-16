@@ -65,6 +65,14 @@ A capture that does not use a browser:
 
 `--block` repeats. `--seconds` is clamped to 1..30. The WAV is 48 kHz stereo PCM. Debug logs go to stderr and, when debug is on, to `%LOCALAPPDATA%\ShareGuard\shareguard.log`. Audio samples are not written to the log. `SHAREGUARD_DEBUG` also turns debug logging on.
 
+A report of what this computer supports:
+
+```powershell
+.\native\build\x64\Release\shareguard-native.exe --probe
+```
+
+It prints one JSON object: the Windows build and architecture, each active output device with its mix format and audio sessions, and a short test of three captures (the system mix, process loopback excluding the helper itself, and process loopback including only the helper). Each capture reports its frame rate and peak level. No audio is saved.
+
 ## Extension
 
 ```powershell
