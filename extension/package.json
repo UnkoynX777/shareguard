@@ -20,6 +20,7 @@
   },
   "devDependencies": {
     "@eslint/js": "^9.39.5",
+    "@resvg/resvg-js": "2.6.2",
     "@types/chrome": "^0.0.326",
     "esbuild": "^0.28.2",
     "eslint": "^9.39.5",

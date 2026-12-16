@@ -60,6 +60,7 @@ jobs:
         run: |
           npm ci
           node ../scripts/generate-protocol.mjs --check
+          node ../scripts/generate-brand.mjs --check
           npm run typecheck
           npm run lint
           npm run format:check
