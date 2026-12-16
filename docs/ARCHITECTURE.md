@@ -49,7 +49,7 @@ The page creates the protected audio track. A `MediaStreamTrack` created in the 
 
 Strategies:
 
-- `SystemLoopback` when protection is off, or when no blocked application is running. This is one capture of the Windows render mix.
+- `SystemLoopback` when protection is off, or when no blocked application is running. This is one process loopback capture that excludes only the helper, so it records every application on every output device and keeps working when the default device changes. Where process loopback cannot open, the helper falls back to loopback on the default output device.
 - `SingleProcessExclusion` when exactly one blocked identity has one process-tree root. The call is `PROCESS_LOOPBACK_MODE_EXCLUDE_TARGET_PROCESS_TREE` with that root as `TargetProcessId`. Child processes stay inside the excluded tree. The helper does not open a capture per allowed application for this case. An identity with more than one root does not use this path.
 - `AllowedProcessMix` when the block spans more than one process tree. It opens `PROCESS_LOOPBACK_MODE_INCLUDE_TARGET_PROCESS_TREE` only for allowed roots that are producing audio and are not descendants of another included root. A root that contains a blocked process is left out. Several exclusions are not mixed, because each exclusion still contains the allowed audio and summing them would duplicate it. After a share has entered this strategy, one later block does not switch it back.
 

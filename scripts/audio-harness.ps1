@@ -1,5 +1,5 @@
 param(
-  [ValidateSet("steady", "late-start", "mix")]
+  [ValidateSet("steady", "late-start", "mix", "device")]
   [string]$Scenario = "steady",
   [ValidateRange(2, 30)]
   [int]$Seconds = 6,
@@ -24,6 +24,9 @@ $tones = @(
   @{ Name = "sg-tone-blocked.exe"; Frequency = 1200; Blocked = $true },
   @{ Name = "sg-tone-allowed-b.exe"; Frequency = 2600; Blocked = $false }
 )
+if ($Scenario -eq "device") {
+  $tones[2].OtherDevice = $true
+}
 if ($Scenario -eq "mix") {
   $tones += @{ Name = "sg-tone-blocked-b.exe"; Frequency = 900; Blocked = $true }
 }
@@ -36,6 +39,7 @@ $culture = [System.Globalization.CultureInfo]::InvariantCulture
 function Start-Tone($tone, [int]$duration) {
   $arguments = @("--tone-only", "--frequency", $tone.Frequency.ToString($culture), "--amplitude",
     $Amplitude.ToString($culture), "--seconds", $duration.ToString($culture))
+  if ($tone.OtherDevice) { $arguments += "--other-device" }
   Start-Process -FilePath $tone.Path -ArgumentList $arguments -NoNewWindow -PassThru
 }
 
@@ -48,7 +52,11 @@ $toneDuration = [Math]::Min(30, $Seconds + 4)
 $running = @()
 
 try {
-  if ($Scenario -ne "late-start") {
+  if ($Scenario -eq "device") {
+    $running = $tones | Where-Object { -not $_.Blocked } | ForEach-Object { Start-Tone $_ $toneDuration }
+    Start-Sleep -Milliseconds 700
+    $capture = Start-Process -FilePath $Helper -ArgumentList $captureArguments -NoNewWindow -PassThru -Wait
+  } elseif ($Scenario -ne "late-start") {
     $running = $tones | ForEach-Object { Start-Tone $_ $toneDuration }
     Start-Sleep -Milliseconds 700
     $capture = Start-Process -FilePath $Helper -ArgumentList $captureArguments -NoNewWindow -PassThru -Wait

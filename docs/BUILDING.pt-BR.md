@@ -81,6 +81,7 @@ Ele imprime um objeto JSON: o build e a arquitetura do Windows, cada dispositivo
 powershell -ExecutionPolicy Bypass -File .\scripts\audio-harness.ps1 -Scenario steady
 powershell -ExecutionPolicy Bypass -File .\scripts\audio-harness.ps1 -Scenario late-start
 powershell -ExecutionPolicy Bypass -File .\scripts\audio-harness.ps1 -Scenario mix
+powershell -ExecutionPolicy Bypass -File .\scripts\audio-harness.ps1 -Scenario device
 ```
 
 | Cenário | O que faz |
@@ -88,6 +89,7 @@ powershell -ExecutionPolicy Bypass -File .\scripts\audio-harness.ps1 -Scenario m
 | `steady` | Os três tons tocam antes de a captura começar |
 | `late-start` | O tom bloqueado começa dois segundos depois do início da captura |
 | `mix` | Acrescenta um segundo tom bloqueado em 900 Hz, então duas árvores de processos ficam bloqueadas e o helper mistura cada aplicativo permitido separadamente |
+| `device` | O tom bloqueado fica em silêncio e o tom de 2600 Hz toca numa saída que não é a padrão, então a captura precisa gravar todos os dispositivos |
 
 Os tons tocam no dispositivo de saída padrão, então você os ouve. Pause outros áudios antes. O analisador compara cada tom bloqueado com duas frequências não usadas (1700 Hz e 3500 Hz), para que um trecho curto de outro som não seja apontado como vazamento. O relatório mostra, por tom, quando ele esteve presente, o nível e as quedas. O código de saída é 0 só quando nenhum tom bloqueado vazou, nenhum tom permitido faltou e não houve quedas.
 

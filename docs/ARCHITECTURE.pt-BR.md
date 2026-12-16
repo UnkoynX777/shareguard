@@ -49,7 +49,7 @@ A página cria a faixa de áudio protegida. Um `MediaStreamTrack` criado no serv
 
 Estratégias:
 
-- `SystemLoopback` quando a proteção está desligada, ou quando nenhum aplicativo bloqueado está em execução. É uma captura do mix de renderização do Windows.
+- `SystemLoopback` quando a proteção está desligada, ou quando nenhum aplicativo bloqueado está em execução. É uma captura por process loopback que exclui só o helper, então grava todos os aplicativos em todos os dispositivos de saída e continua funcionando quando o dispositivo padrão muda. Onde o process loopback não abre, o helper volta para o loopback do dispositivo de saída padrão.
 - `SingleProcessExclusion` quando exatamente uma identidade bloqueada tem uma raiz de árvore de processo. A chamada é `PROCESS_LOOPBACK_MODE_EXCLUDE_TARGET_PROCESS_TREE` com essa raiz em `TargetProcessId`. Os processos filhos continuam dentro da árvore excluída. Nesse caso o helper não abre uma captura por aplicativo permitido. Uma identidade com mais de uma raiz não usa esse caminho.
 - `AllowedProcessMix` quando o bloqueio cobre mais de uma árvore de processo. Abre `PROCESS_LOOPBACK_MODE_INCLUDE_TARGET_PROCESS_TREE` só para raízes permitidas que estão produzindo áudio e não são descendentes de outra raiz incluída. Uma raiz que contém um processo bloqueado fica de fora. Várias exclusões não são misturadas, porque cada exclusão ainda contém o áudio permitido e somá-las duplicaria esse áudio. Depois que um compartilhamento entrou nessa estratégia, um bloqueio só não a faz voltar.
 

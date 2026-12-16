@@ -218,7 +218,20 @@ void AudioEngine::publish(const std::shared_ptr<AudioGraph>& graph, const char* 
 
 bool AudioEngine::openDirect(bool exclude, std::uint32_t pid, std::string& error) {
   auto source = std::make_shared<CaptureSource>();
-  const bool opened = exclude ? source->startProcess(pid, true, error) : source->startSystem(error);
+  bool opened = false;
+  if (exclude) {
+    opened = source->startProcess(pid, true, error);
+  } else {
+    opened = source->startProcess(GetCurrentProcessId(), true, error);
+    if (opened) {
+      Logger::info(sessionText(sessionId_.load()) + " full mix captured from every process on every device");
+    } else {
+      Logger::info(sessionText(sessionId_.load()) +
+                   " process capture of the full mix failed, using the default device: " + error);
+      error.clear();
+      opened = source->startSystem(error);
+    }
+  }
   if (!opened) {
     if (exclude && !windowsDocumentsProcessLoopback()) {
       error = "ShareGuard requires a newer version of Windows.";

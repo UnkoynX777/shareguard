@@ -45,7 +45,32 @@ namespace {
 struct ToneSettings {
   double frequency = 440.0;
   double amplitude = 0.45;
+  bool otherDevice = false;
 };
+
+std::wstring endpointId(IMMDevice* device) {
+  LPWSTR id = nullptr;
+  if (device == nullptr || FAILED(device->GetId(&id)) || id == nullptr) return {};
+  std::wstring value(id);
+  CoTaskMemFree(id);
+  return value;
+}
+
+Microsoft::WRL::ComPtr<IMMDevice> toneDevice(IMMDeviceEnumerator* enumerator, bool otherDevice) {
+  Microsoft::WRL::ComPtr<IMMDevice> defaultDevice;
+  if (FAILED(enumerator->GetDefaultAudioEndpoint(eRender, eConsole, &defaultDevice))) return nullptr;
+  if (!otherDevice) return defaultDevice;
+  const std::wstring defaultId = endpointId(defaultDevice.Get());
+  Microsoft::WRL::ComPtr<IMMDeviceCollection> devices;
+  if (FAILED(enumerator->EnumAudioEndpoints(eRender, DEVICE_STATE_ACTIVE, &devices))) return nullptr;
+  UINT count = 0;
+  devices->GetCount(&count);
+  for (UINT index = 0; index < count; ++index) {
+    Microsoft::WRL::ComPtr<IMMDevice> device;
+    if (SUCCEEDED(devices->Item(index, &device)) && endpointId(device.Get()) != defaultId) return device;
+  }
+  return nullptr;
+}
 
 void renderTone(std::stop_token stop, ToneSettings tone) {
   ComRuntime com;
@@ -56,8 +81,9 @@ void renderTone(std::stop_token stop, ToneSettings tone) {
   if (FAILED(CoCreateInstance(__uuidof(MMDeviceEnumerator), nullptr, CLSCTX_ALL, IID_PPV_ARGS(&enumerator)))) {
     return;
   }
-  Microsoft::WRL::ComPtr<IMMDevice> device;
-  if (FAILED(enumerator->GetDefaultAudioEndpoint(eRender, eConsole, &device))) {
+  const Microsoft::WRL::ComPtr<IMMDevice> device = toneDevice(enumerator.Get(), tone.otherDevice);
+  if (!device) {
+    Logger::error("tone renderer found no output device");
     return;
   }
   Microsoft::WRL::ComPtr<IAudioClient> client;
@@ -71,7 +97,7 @@ void renderTone(std::stop_token stop, ToneSettings tone) {
   }
   const DWORD flags = AUDCLNT_STREAMFLAGS_EVENTCALLBACK;
   if (FAILED(client->Initialize(AUDCLNT_SHAREMODE_SHARED, flags, 0, 0, mix, nullptr))) {
-    Logger::error("tone renderer failed to open the default endpoint");
+    Logger::error("tone renderer failed to open the output device");
     CoTaskMemFree(mix);
     return;
   }
@@ -364,6 +390,8 @@ int Application::run(int argc, wchar_t** argv) {
       toneSettings.frequency = std::clamp(_wtof(argv[++index]), 20.0, 20000.0);
     } else if (arg == L"--amplitude" && index + 1 < argc) {
       toneSettings.amplitude = std::clamp(_wtof(argv[++index]), 0.0, 1.0);
+    } else if (arg == L"--other-device") {
+      toneSettings.otherDevice = true;
     } else if (arg == L"--capture-wav" && index + 1 < argc) {
       capture = true;
       wavPath = argv[++index];
