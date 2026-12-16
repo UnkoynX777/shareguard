@@ -1,13 +1,23 @@
 #include "audio/engine/AudioEngine.hpp"
 
+#include "audio/engine/PacketTimer.hpp"
+#include "audio/engine/SourceJitter.hpp"
 #include "logging/Logger.hpp"
 #include "platform/windows/ComRuntime.hpp"
+#include "platform/windows/ProcessApi.hpp"
 #include "platform/windows/WindowsVersion.hpp"
+#include "process/ProcessIdentity.hpp"
+#include "process/ProcessTree.hpp"
 
+#include <avrt.h>
 #include <algorithm>
+#include <array>
 #include <cstring>
+#include <unordered_map>
 
 namespace shareguard {
+
+constexpr size_t kGateDelayPackets = 3;
 namespace {
 
 std::string sessionText(std::uint64_t session) { return "session=" + std::to_string(session); }
@@ -19,7 +29,7 @@ AudioEngine::~AudioEngine() { stop(); }
 bool AudioEngine::start(const AudioPolicy& policy, SnapshotHandler snapshot, FrameHandler onFrame, ErrorHandler onError,
                         std::string& error) {
   stop();
-  failureCode_.clear();
+  setFailure({});
   sessionId_.fetch_add(1);
   generation_.store(0);
   appliedRevision_.store(0);
@@ -153,6 +163,21 @@ void AudioEngine::noteSnapshot() {
 
 void AudioEngine::setAppliedHandler(AppliedHandler handler) { onApplied_ = std::move(handler); }
 
+std::string AudioEngine::failureCode() const {
+  std::lock_guard<std::mutex> lock(failureMutex_);
+  return failureCode_;
+}
+
+void AudioEngine::setFailure(const std::string& code) {
+  std::lock_guard<std::mutex> lock(failureMutex_);
+  failureCode_ = code;
+}
+
+bool AudioEngine::hasFailure() const {
+  std::lock_guard<std::mutex> lock(failureMutex_);
+  return !failureCode_.empty();
+}
+
 CaptureStrategy AudioEngine::strategy() const {
   if (const auto graph = published_.load()) {
     return graph->strategy;
@@ -214,7 +239,20 @@ void AudioEngine::publish(const std::shared_ptr<AudioGraph>& graph, const char* 
 
 bool AudioEngine::openDirect(bool exclude, std::uint32_t pid, std::string& error) {
   auto source = std::make_shared<CaptureSource>();
-  const bool opened = exclude ? source->startProcess(pid, true, error) : source->startSystem(error);
+  bool opened = false;
+  if (exclude) {
+    opened = source->startProcess(pid, true, error);
+  } else {
+    opened = source->startProcess(GetCurrentProcessId(), true, error);
+    if (opened) {
+      Logger::info(sessionText(sessionId_.load()) + " full mix captured from every process on every device");
+    } else {
+      Logger::info(sessionText(sessionId_.load()) +
+                   " process capture of the full mix failed, using the default device: " + error);
+      error.clear();
+      opened = source->startSystem(error);
+    }
+  }
   if (!opened) {
     if (exclude && !windowsDocumentsProcessLoopback()) {
       error = "ShareGuard requires a newer version of Windows.";
@@ -236,6 +274,65 @@ bool AudioEngine::openMix(const std::vector<std::uint32_t>& rootPids, std::strin
   return true;
 }
 
+namespace {
+
+std::unordered_map<std::uint32_t, std::uint32_t> parentMap() {
+  std::unordered_map<std::uint32_t, std::uint32_t> parents;
+  for (const RawProcess& process : enumerateProcesses()) parents.emplace(process.pid, process.parentPid);
+  return parents;
+}
+
+bool reachesGraph(std::uint32_t pid, const AudioGraph* graph,
+                  const std::unordered_map<std::uint32_t, std::uint32_t>& parents) {
+  if (graph == nullptr || graph->sources.empty()) return false;
+  return planCaptures({graph->strategy, graph->excludeRootPid, graph->includeRootPids}, pid, parents);
+}
+
+}
+
+void AudioEngine::noteAudioSession(std::uint32_t pid) {
+  if (!capturing_.load()) return;
+  const AudioPolicy policy = mailbox_.peek();
+  if (!policy.protectionEnabled || policy.blockedIds.empty()) return;
+  const std::wstring executable = processExecutableName(pid);
+  if (executable.empty() || !policy.blocks(processIdentity(executable))) return;
+  const auto graph = published_.load();
+  const auto parents = graph && graph->strategy != CaptureStrategy::SystemLoopback
+                           ? parentMap()
+                           : std::unordered_map<std::uint32_t, std::uint32_t>{};
+  if (!reachesGraph(pid, graph.get(), parents)) return;
+  {
+    std::lock_guard<std::mutex> lock(gateMutex_);
+    gatePids_.insert(pid);
+    if (!gateClosed_.load()) {
+      gateClosedAt_ = std::chrono::steady_clock::now();
+      gateClosed_.store(true);
+    }
+    gateEpoch_.fetch_add(1);
+  }
+  gateCloses_.fetch_add(1);
+  Logger::info(sessionText(sessionId_.load()) + " privacy gate closed pid=" + std::to_string(pid) +
+               " strategy=" + captureStrategyName(graph ? graph->strategy : CaptureStrategy::SystemLoopback));
+  dirty_.store(true);
+  controlCv_.notify_all();
+}
+
+void AudioEngine::reviewGate() {
+  std::lock_guard<std::mutex> lock(gateMutex_);
+  if (gatePids_.empty()) return;
+  const AudioPolicy policy = mailbox_.peek();
+  const auto graph = published_.load();
+  const auto parents = parentMap();
+  std::erase_if(gatePids_, [&](std::uint32_t pid) {
+    return !policy.protectionEnabled || !processRunning(pid) || !reachesGraph(pid, graph.get(), parents);
+  });
+  if (!gatePids_.empty()) return;
+  gateClosed_.store(false);
+  const auto closedFor =
+      std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - gateClosedAt_);
+  Logger::info(sessionText(sessionId_.load()) + " privacy gate opened after ms=" + std::to_string(closedFor.count()));
+}
+
 void AudioEngine::checkHealth() {
   const auto graph = published_.load();
   if (!graph || graph->sources.empty()) {
@@ -247,8 +344,8 @@ void AudioEngine::checkHealth() {
       Logger::error(sessionText(sessionId_.load()) + " generation=" + std::to_string(graph->generation) +
                     " strategy=" + captureStrategyName(graph->strategy) + " reason=UnexpectedTermination");
       if (count >= 5 && capturing_.load()) {
-        failureCode_ = "CAPTURE_UNEXPECTED_TERMINATION";
-        if (onError_) onError_(failureCode_, "Capture stopped unexpectedly.");
+        setFailure("CAPTURE_UNEXPECTED_TERMINATION");
+        if (onError_) onError_("CAPTURE_UNEXPECTED_TERMINATION", "Capture stopped unexpectedly.");
         capturing_.store(false);
       } else {
         dirty_.store(true);
@@ -310,7 +407,9 @@ bool AudioEngine::reconcile(std::stop_token stop, std::string& error) {
   if (next.strategy == CaptureStrategy::AllowedProcessMix && current &&
       current->strategy == CaptureStrategy::AllowedProcessMix && pool_.dropMissing(next.includeRootPids)) {
     incremental_.fetch_add(1);
-    publish(makeGraph(CaptureStrategy::AllowedProcessMix, pool_.sharedSources()), "PolicyReconfiguration");
+    auto reduced = makeGraph(CaptureStrategy::AllowedProcessMix, pool_.sharedSources());
+    reduced->includeRootPids = next.includeRootPids;
+    publish(reduced, "PolicyReconfiguration");
   }
 
   const char* reason = "blocked policy spans multiple process trees";
@@ -346,7 +445,7 @@ bool AudioEngine::reconcile(std::stop_token stop, std::string& error) {
       error = openError.empty() ? "Audio capture failed." : openError;
       Logger::error(sessionText(sessionId_.load()) + " generation=" + std::to_string(candidate) +
                     " strategy=" + captureStrategyName(next.strategy) + " open failed " + error);
-      failureCode_ = windowsDocumentsProcessLoopback() ? "PROCESS_CAPTURE_FAILED" : "UNSUPPORTED_WINDOWS";
+      setFailure(windowsDocumentsProcessLoopback() ? "PROCESS_CAPTURE_FAILED" : "UNSUPPORTED_WINDOWS");
       return false;
     }
     if (!opened) {
@@ -373,9 +472,9 @@ bool AudioEngine::reconcile(std::stop_token stop, std::string& error) {
     Logger::error(sessionText(sessionId_.load()) + " generation=" + std::to_string(candidate) +
                   " strategy=" + captureStrategyName(next.strategy) + " open failed " + error);
     if (!live_.load()) {
-      failureCode_ = next.strategy == CaptureStrategy::SystemLoopback
-                         ? "AUDIO_INITIALIZATION_FAILED"
-                         : (windowsDocumentsProcessLoopback() ? "PROCESS_CAPTURE_FAILED" : "UNSUPPORTED_WINDOWS");
+      setFailure(next.strategy == CaptureStrategy::SystemLoopback
+                     ? "AUDIO_INITIALIZATION_FAILED"
+                     : (windowsDocumentsProcessLoopback() ? "PROCESS_CAPTURE_FAILED" : "UNSUPPORTED_WINDOWS"));
       return false;
     }
     return true;
@@ -390,6 +489,7 @@ bool AudioEngine::reconcile(std::stop_token stop, std::string& error) {
   auto graph = makeGraph(next.strategy, std::move(sources));
   graph->generation = candidate;
   graph->excludeRootPid = next.excludeRootPid;
+  graph->includeRootPids = next.includeRootPids;
   const bool incremental = current && current->strategy == CaptureStrategy::AllowedProcessMix &&
                            next.strategy == CaptureStrategy::AllowedProcessMix;
   if (incremental) {
@@ -439,14 +539,16 @@ void AudioEngine::controlLoop(std::stop_token stop) {
       std::string error;
       if (!reconcile(stop, error)) {
         capturing_.store(false);
-        if (failureCode_.empty()) failureCode_ = "AUDIO_INITIALIZATION_FAILED";
-        if (announced && onError_) onError_(failureCode_, error);
+        if (!hasFailure()) setFailure("AUDIO_INITIALIZATION_FAILED");
+        if (announced && onError_) onError_(failureCode(), error);
         announce(false, error);
         break;
       }
       if (live_.load()) announce(true, {});
+      reviewGate();
     } else {
       checkHealth();
+      reviewGate();
     }
   }
   announce(false, "Capture stopped.");
@@ -488,8 +590,10 @@ void AudioEngine::logDiagnostics(std::chrono::steady_clock::time_point& lastLog,
   const int queueMs = static_cast<int>((queued * 1000) / kCanonicalRate);
   Logger::info(
       "audio capture=" + std::to_string(captureRate) + "/s mixed=" + std::to_string(mixedRate) +
-      "/s sent=" + std::to_string(sentRate) + "/s queue=" + std::to_string(queueMs) + "ms discontinuities=" +
-      std::to_string(breaks) + " drops=" + std::to_string(drops) + " waits=" + std::to_string(starved_.load()) +
+      "/s sent=" + std::to_string(sentRate) + "/s queue=" + std::to_string(queueMs) +
+      "ms discontinuities=" + std::to_string(breaks) + " drops=" + std::to_string(drops) +
+      " underruns=" + std::to_string(starved_.load()) + " jitterDrops=" + std::to_string(jitterDrops_.load()) +
+      " resyncs=" + std::to_string(timerResyncs_.load()) + " gateCloses=" + std::to_string(gateCloses_.load()) +
       " rate=" + std::to_string(rate) + " session=" + std::to_string(sessionId_.load()) +
       " generation=" + std::to_string(generation_.load()) + " revision=" + std::to_string(appliedRevision_.load()) +
       "/" + std::to_string(mailbox_.revision()) + " received=" + std::to_string(mailbox_.received()) +
@@ -500,83 +604,67 @@ void AudioEngine::logDiagnostics(std::chrono::steady_clock::time_point& lastLog,
 }
 
 void AudioEngine::loop(std::stop_token stop) {
+  DWORD taskIndex = 0;
+  HANDLE mmcss = AvSetMmThreadCharacteristicsW(L"Pro Audio", &taskIndex);
   auto lastLog = std::chrono::steady_clock::now();
   std::uint64_t lastCaptured = 0;
   std::uint64_t lastMixed = 0;
   std::uint64_t lastSent = 0;
+  PacketTimer timer(std::chrono::milliseconds(kPacketFrames * 1000 / kCanonicalRate));
+  std::unordered_map<AudioRingBuffer*, SourceJitter> jitters;
+  std::shared_ptr<AudioGraph> mixedGraph;
+  float block[kPacketFrames * 2];
+  float source[kPacketFrames * 2];
+  std::deque<std::array<float, kPacketFrames * 2>> held;
+  std::uint64_t seenEpoch = gateEpoch_.load();
 
   while (!stop.stop_requested()) {
+    const int due = timer.waitForPackets(stop);
     const auto graph = published_.load();
     if (!live_.load() || !graph) {
-      std::this_thread::sleep_for(std::chrono::milliseconds(5));
       logDiagnostics(lastLog, lastCaptured, lastMixed, lastSent);
       continue;
     }
-    if (graph->inputs.empty()) {
-      float block[kPacketFrames * 2] = {};
-      AudioFrame frame;
-      frame.sequence = ++sequence_;
-      quantizeStereo(block, kPacketFrames, frame.pcm);
-      enqueue(std::move(frame));
-      std::this_thread::sleep_for(std::chrono::milliseconds(20));
-      logDiagnostics(lastLog, lastCaptured, lastMixed, lastSent);
-      continue;
+    if (graph != mixedGraph) {
+      std::erase_if(jitters, [&](const auto& entry) {
+        return std::find(graph->inputs.begin(), graph->inputs.end(), entry.first) == graph->inputs.end();
+      });
+      mixedGraph = graph;
     }
-
-    std::vector<AudioRingBuffer*> ready;
-    AudioRingBuffer* waiting = nullptr;
-    size_t least = static_cast<size_t>(-1);
-    int inputs = 0;
-    ready.reserve(graph->inputs.size());
-    for (AudioRingBuffer* input : graph->inputs) {
-      if (input == nullptr) continue;
-      ++inputs;
-      const size_t have = input->available();
-      if (have >= static_cast<size_t>(kPacketFrames)) {
-        ready.push_back(input);
-      } else if (have < least) {
-        least = have;
-        waiting = input;
-      }
-    }
-    const bool complete = inputs > 0 && static_cast<int>(ready.size()) == inputs;
-    if (!complete && ready.empty()) {
-      starved_.fetch_add(1);
-      if (waiting != nullptr) {
-        waiting->waitFor(static_cast<size_t>(kPacketFrames), stop, std::chrono::milliseconds(10));
-      } else {
-        std::this_thread::sleep_for(std::chrono::milliseconds(5));
-      }
-    } else if (!complete) {
-      starved_.fetch_add(1);
-      if (waiting != nullptr) {
-        waiting->waitFor(static_cast<size_t>(kPacketFrames), stop, std::chrono::milliseconds(20));
-      }
-      ready.clear();
+    for (int packet = 0; packet < due; ++packet) {
+      std::fill(std::begin(block), std::end(block), 0.0f);
       for (AudioRingBuffer* input : graph->inputs) {
-        if (input != nullptr && input->available() >= static_cast<size_t>(kPacketFrames)) {
-          ready.push_back(input);
-        }
+        if (input == nullptr) continue;
+        if (!jitters.try_emplace(input).first->second.read(*input, source)) continue;
+        for (size_t index = 0; index < std::size(block); ++index) block[index] += source[index];
       }
-      if (ready.empty()) {
-        continue;
+      for (float& sample : block) sample = std::clamp(sample, -1.0f, 1.0f);
+      const std::uint64_t epoch = gateEpoch_.load();
+      if (epoch != seenEpoch) {
+        for (auto& pending : held) pending.fill(0.0f);
+        seenEpoch = epoch;
       }
-      float block[kPacketFrames * 2];
-      mixer_.mix(ready, block, kPacketFrames);
+      auto& current = held.emplace_back();
+      if (!gateClosed_.load()) std::copy(std::begin(block), std::end(block), current.begin());
+      if (held.size() <= kGateDelayPackets) continue;
       AudioFrame frame;
       frame.sequence = ++sequence_;
-      quantizeStereo(block, kPacketFrames, frame.pcm);
-      enqueue(std::move(frame));
-    } else {
-      float block[kPacketFrames * 2];
-      mixer_.mix(ready, block, kPacketFrames);
-      AudioFrame frame;
-      frame.sequence = ++sequence_;
-      quantizeStereo(block, kPacketFrames, frame.pcm);
+      quantizeStereo(held.front().data(), kPacketFrames, frame.pcm);
+      held.pop_front();
       enqueue(std::move(frame));
     }
+    std::uint64_t underruns = 0;
+    std::uint64_t dropped = 0;
+    for (const auto& [input, jitter] : jitters) {
+      underruns += jitter.underruns();
+      dropped += jitter.droppedFrames();
+    }
+    starved_.store(underruns);
+    jitterDrops_.store(dropped);
+    timerResyncs_.store(timer.resyncs());
     logDiagnostics(lastLog, lastCaptured, lastMixed, lastSent);
   }
+  if (mmcss != nullptr) AvRevertMmThreadCharacteristics(mmcss);
 }
 
 }

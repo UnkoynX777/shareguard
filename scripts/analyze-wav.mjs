@@ -8,7 +8,7 @@ const DROPOUT_DB = 12;
 const NOISE_MARGIN_DB = 12;
 
 function usage() {
-  return "Usage: node scripts/analyze-wav.mjs <file.wav> --expect 500,2600 --forbid 1200 --control 1700,3500";
+  return "Usage: node scripts/analyze-wav.mjs <file.wav> --expect 500,2600 --forbid 1200 --control 1700,3500 [--switch-gap-ms 200]";
 }
 
 function frequencies(value) {
@@ -118,16 +118,31 @@ function span(indexes) {
   };
 }
 
-function expectedTone(frequency, levels) {
+function expectedTone(frequency, levels, switchGapMs) {
   const present = indexesWhere(levels, (level) => level > PRESENT_DBFS);
   const typical = median(present.map((index) => levels[index]));
-  let dropouts = 0;
+  const gaps = [];
   if (present.length > 0) {
-    for (let index = present[0]; index <= present[present.length - 1]; index++) {
-      if (levels[index] < typical - DROPOUT_DB) dropouts++;
+    let run = 0;
+    for (let index = present[0]; index <= present[present.length - 1] + 1; index++) {
+      if (index <= present[present.length - 1] && levels[index] < typical - DROPOUT_DB) {
+        run++;
+      } else if (run > 0) {
+        gaps.push(run);
+        run = 0;
+      }
     }
   }
-  return { frequency, present: span(present), typicalDbfs: round(typical), dropouts };
+  const longest = Math.max(0, ...gaps);
+  const tolerated = longest > 0 && longest * HOP_MS <= switchGapMs ? longest : 0;
+  const total = gaps.reduce((sum, run) => sum + run, 0);
+  return {
+    frequency,
+    present: span(present),
+    typicalDbfs: round(typical),
+    dropouts: total - tolerated,
+    switchGapMs: tolerated * HOP_MS,
+  };
 }
 
 function forbiddenTone(frequency, levels, noiseFloor) {
@@ -144,7 +159,12 @@ function forbiddenTone(frequency, levels, noiseFloor) {
 
 const { values, positionals } = parseArgs({
   allowPositionals: true,
-  options: { expect: { type: "string" }, forbid: { type: "string" }, control: { type: "string" } },
+  options: {
+    expect: { type: "string" },
+    forbid: { type: "string" },
+    control: { type: "string" },
+    "switch-gap-ms": { type: "string" },
+  },
 });
 if (positionals.length !== 1) {
   console.error(usage());
@@ -158,7 +178,11 @@ const windowCount = levelsOf(1000).length;
 const noiseFloor = Array.from({ length: windowCount }, (_, index) =>
   Math.max(-Infinity, ...controlLevels.map((levels) => levels[index])),
 );
-const expected = frequencies(values.expect).map((frequency) => expectedTone(frequency, levelsOf(frequency)));
+const switchGapMs = Number(values["switch-gap-ms"] ?? 0);
+if (!Number.isFinite(switchGapMs) || switchGapMs < 0) throw new Error("Invalid --switch-gap-ms value.");
+const expected = frequencies(values.expect).map((frequency) =>
+  expectedTone(frequency, levelsOf(frequency), switchGapMs),
+);
 const forbidden = frequencies(values.forbid).map((frequency) =>
   forbiddenTone(frequency, levelsOf(frequency), noiseFloor),
 );
@@ -175,6 +199,7 @@ const report = {
   hopMs: HOP_MS,
   presentThresholdDbfs: PRESENT_DBFS,
   backgroundNoiseMs: noisyWindows * HOP_MS,
+  switchGapAllowanceMs: switchGapMs,
   expected,
   forbidden,
   verdict: { missing, leaked, dropouts, pass: missing.length === 0 && leaked.length === 0 && dropouts === 0 },

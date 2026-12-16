@@ -45,7 +45,32 @@ namespace {
 struct ToneSettings {
   double frequency = 440.0;
   double amplitude = 0.45;
+  bool otherDevice = false;
 };
+
+std::wstring endpointId(IMMDevice* device) {
+  LPWSTR id = nullptr;
+  if (device == nullptr || FAILED(device->GetId(&id)) || id == nullptr) return {};
+  std::wstring value(id);
+  CoTaskMemFree(id);
+  return value;
+}
+
+Microsoft::WRL::ComPtr<IMMDevice> toneDevice(IMMDeviceEnumerator* enumerator, bool otherDevice) {
+  Microsoft::WRL::ComPtr<IMMDevice> defaultDevice;
+  if (FAILED(enumerator->GetDefaultAudioEndpoint(eRender, eConsole, &defaultDevice))) return nullptr;
+  if (!otherDevice) return defaultDevice;
+  const std::wstring defaultId = endpointId(defaultDevice.Get());
+  Microsoft::WRL::ComPtr<IMMDeviceCollection> devices;
+  if (FAILED(enumerator->EnumAudioEndpoints(eRender, DEVICE_STATE_ACTIVE, &devices))) return nullptr;
+  UINT count = 0;
+  devices->GetCount(&count);
+  for (UINT index = 0; index < count; ++index) {
+    Microsoft::WRL::ComPtr<IMMDevice> device;
+    if (SUCCEEDED(devices->Item(index, &device)) && endpointId(device.Get()) != defaultId) return device;
+  }
+  return nullptr;
+}
 
 void renderTone(std::stop_token stop, ToneSettings tone) {
   ComRuntime com;
@@ -56,8 +81,9 @@ void renderTone(std::stop_token stop, ToneSettings tone) {
   if (FAILED(CoCreateInstance(__uuidof(MMDeviceEnumerator), nullptr, CLSCTX_ALL, IID_PPV_ARGS(&enumerator)))) {
     return;
   }
-  Microsoft::WRL::ComPtr<IMMDevice> device;
-  if (FAILED(enumerator->GetDefaultAudioEndpoint(eRender, eConsole, &device))) {
+  const Microsoft::WRL::ComPtr<IMMDevice> device = toneDevice(enumerator.Get(), tone.otherDevice);
+  if (!device) {
+    Logger::error("tone renderer found no output device");
     return;
   }
   Microsoft::WRL::ComPtr<IAudioClient> client;
@@ -71,7 +97,7 @@ void renderTone(std::stop_token stop, ToneSettings tone) {
   }
   const DWORD flags = AUDCLNT_STREAMFLAGS_EVENTCALLBACK;
   if (FAILED(client->Initialize(AUDCLNT_SHAREMODE_SHARED, flags, 0, 0, mix, nullptr))) {
-    Logger::error("tone renderer failed to open the default endpoint");
+    Logger::error("tone renderer failed to open the output device");
     CoTaskMemFree(mix);
     return;
   }
@@ -202,13 +228,16 @@ int captureWav(const std::wstring& path, int seconds, const std::vector<std::str
   }
   Logger::info(std::string("strategy changed: ") + captureStrategyName(engine.strategy()));
   {
-    ProcessMonitor monitor(catalog, [&](const ProcessSnapshot& snapshot) {
-      {
-        std::lock_guard<std::mutex> lock(snapshotMutex);
-        latest = snapshot;
-      }
-      engine.noteSnapshot();
-    });
+    ProcessMonitor monitor(
+        catalog,
+        [&](const ProcessSnapshot& snapshot) {
+          {
+            std::lock_guard<std::mutex> lock(snapshotMutex);
+            latest = snapshot;
+          }
+          engine.noteSnapshot();
+        },
+        [&](std::uint32_t pid) { engine.noteAudioSession(pid); });
     std::this_thread::sleep_for(std::chrono::seconds(seconds));
   }
   engine.stop();
@@ -229,6 +258,7 @@ int serve() {
   ShareSession session;
   AudioPolicy policy;
   RuntimeState runtime;
+  std::mutex runtimeMutex;
   std::mutex snapshotMutex;
   ProcessSnapshot latest;
   std::vector<ApplicationGroup> published;
@@ -236,7 +266,10 @@ int serve() {
   std::atomic<bool> includeBackground{false};
   NativeMessagingHost host;
   engine.setAppliedHandler([&](std::uint64_t revision, CaptureStrategy strategy, int blockedCount) {
-    runtime.captureStrategy = strategy;
+    {
+      std::lock_guard<std::mutex> lock(runtimeMutex);
+      runtime.captureStrategy = strategy;
+    }
     host.send(policyAppliedJson(captureStrategyName(strategy), blockedCount, revision, true));
   });
 
@@ -248,23 +281,26 @@ int serve() {
     return latest;
   };
 
-  ProcessMonitor monitor(catalog, [&](const ProcessSnapshot& snapshot) {
-    std::string diff;
-    {
-      std::lock_guard<std::mutex> lock(snapshotMutex);
-      latest = snapshot;
-      if (!accepted) {
-        return;
-      }
-      std::vector<ApplicationGroup> visible = visibleGroups(snapshot.groups, includeBackground.load());
-      diff = processDiffJson(published, visible);
-      published = std::move(visible);
-    }
-    engine.noteSnapshot();
-    if (!diff.empty()) {
-      host.send(diff);
-    }
-  });
+  ProcessMonitor monitor(
+      catalog,
+      [&](const ProcessSnapshot& snapshot) {
+        std::string diff;
+        {
+          std::lock_guard<std::mutex> lock(snapshotMutex);
+          latest = snapshot;
+          if (!accepted) {
+            return;
+          }
+          std::vector<ApplicationGroup> visible = visibleGroups(snapshot.groups, includeBackground.load());
+          diff = processDiffJson(published, visible);
+          published = std::move(visible);
+        }
+        engine.noteSnapshot();
+        if (!diff.empty()) {
+          host.send(diff);
+        }
+      },
+      [&](std::uint32_t pid) { engine.noteAudioSession(pid); });
 
   MessageDispatcher dispatcher;
   MessageDispatcher::Actions actions;
@@ -279,8 +315,11 @@ int serve() {
   actions.setIncludeBackground = [&](bool include) { includeBackground.store(include); };
   actions.applyPolicy = [&](const AudioPolicy& incoming) {
     policy = incoming;
-    runtime.protectionEnabled = incoming.protectionEnabled;
-    runtime.blockedCount = static_cast<int>(incoming.blockedIds.size());
+    {
+      std::lock_guard<std::mutex> lock(runtimeMutex);
+      runtime.protectionEnabled = incoming.protectionEnabled;
+      runtime.blockedCount = static_cast<int>(incoming.blockedIds.size());
+    }
     return engine.applyPolicy(incoming);
   };
   actions.capturing = [&] { return engine.capturing(); };
@@ -288,17 +327,25 @@ int serve() {
     const bool started = engine.start(
         policy, currentSnapshot, [&](const AudioFrame& frame) { host.send(audioFrameJson(frame)); },
         [&](const std::string& failureCode, const std::string& message) {
-          runtime.lastError = message;
+          {
+            std::lock_guard<std::mutex> lock(runtimeMutex);
+            runtime.lastError = message;
+          }
           host.send(errorJson(failureCode, message));
         },
         error);
     if (!started) {
-      code = engine.failureCode().empty() ? "AUDIO_INITIALIZATION_FAILED" : engine.failureCode();
-      runtime.lastError = error;
+      code = engine.failureCode();
+      if (code.empty()) code = "AUDIO_INITIALIZATION_FAILED";
+      {
+        std::lock_guard<std::mutex> lock(runtimeMutex);
+        runtime.lastError = error;
+      }
       session.setActive(false);
       return false;
     }
     session.setActive(true);
+    std::lock_guard<std::mutex> lock(runtimeMutex);
     runtime.lastError.clear();
     runtime.captureStrategy = engine.strategy();
     return true;
@@ -314,12 +361,14 @@ int serve() {
   };
   actions.blockedCount = [&] { return static_cast<int>(policy.blockedIds.size()); };
   actions.status = [&] {
-    runtime.capturing = engine.capturing();
-    runtime.sharing = session.active();
-    runtime.captureStrategy =
+    const CaptureStrategy strategy =
         engine.capturing()
             ? engine.strategy()
             : policyEngine.sessionPlan(currentSnapshot(), policy, CaptureStrategy::SystemLoopback).strategy;
+    std::lock_guard<std::mutex> lock(runtimeMutex);
+    runtime.capturing = engine.capturing();
+    runtime.sharing = session.active();
+    runtime.captureStrategy = strategy;
     runtime.activeSourceCount = engine.sourceCount();
     runtime.blockedCount = static_cast<int>(policy.blockedIds.size());
     return statusJson(runtime.capturing, runtime.sharing, runtime.protectionEnabled,
@@ -364,6 +413,8 @@ int Application::run(int argc, wchar_t** argv) {
       toneSettings.frequency = std::clamp(_wtof(argv[++index]), 20.0, 20000.0);
     } else if (arg == L"--amplitude" && index + 1 < argc) {
       toneSettings.amplitude = std::clamp(_wtof(argv[++index]), 0.0, 1.0);
+    } else if (arg == L"--other-device") {
+      toneSettings.otherDevice = true;
     } else if (arg == L"--capture-wav" && index + 1 < argc) {
       capture = true;
       wavPath = argv[++index];

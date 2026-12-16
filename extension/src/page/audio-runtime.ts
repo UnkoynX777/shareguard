@@ -1,99 +1,15 @@
 import type { AudioRuntime } from "../audio/AudioRuntime";
-import {
-  CAPACITY_FRAMES,
-  HIGH_WATER_FRAMES,
-  LOW_WATER_FRAMES,
-  PREBUFFER_FRAMES,
-  SAMPLE_RATE,
-} from "../shared/constants";
+import { PlaybackBuffer } from "../audio/PlaybackBuffer";
+import { decodeS16Le } from "../audio/pcm";
+import { PLAYBACK_OPTIONS, SAMPLE_RATE } from "../shared/constants";
 import { workletSource } from "../worklet/shareguard-audio-worklet";
-
-class StereoRing {
-  private readonly left = new Float32Array(CAPACITY_FRAMES);
-  private readonly right = new Float32Array(CAPACITY_FRAMES);
-  private read = 0;
-  private write = 0;
-  private available = 0;
-  private started = false;
-  private fade = 0;
-  private dry = 0;
-
-  push(interleaved: Float32Array): void {
-    const frames = interleaved.length >> 1;
-    const overflow = this.available + frames - CAPACITY_FRAMES;
-    if (overflow > 0) {
-      this.read = (this.read + overflow) % CAPACITY_FRAMES;
-      this.available -= overflow;
-    }
-    for (let frame = 0; frame < frames; frame++) {
-      this.left[this.write] = interleaved[frame * 2] ?? 0;
-      this.right[this.write] = interleaved[frame * 2 + 1] ?? 0;
-      this.write = (this.write + 1) % CAPACITY_FRAMES;
-    }
-    this.available += frames;
-    if (this.available > HIGH_WATER_FRAMES) {
-      const drop = this.available - PREBUFFER_FRAMES;
-      this.read = (this.read + drop) % CAPACITY_FRAMES;
-      this.available -= drop;
-    }
-  }
-
-  pull(left: Float32Array, right: Float32Array): void {
-    const frames = left.length;
-    if (!this.started) {
-      if (this.available < PREBUFFER_FRAMES) {
-        left.fill(0);
-        right.fill(0);
-        return;
-      }
-      this.started = true;
-      this.fade = 64;
-    }
-    const take = Math.min(this.available, frames);
-    if (take < frames && this.available < LOW_WATER_FRAMES) {
-      this.dry += 1;
-      if (this.dry > 8) {
-        this.started = false;
-        this.dry = 0;
-      }
-    } else {
-      this.dry = 0;
-    }
-    for (let frame = 0; frame < take; frame++) {
-      let leftSample = this.left[this.read] ?? 0;
-      let rightSample = this.right[this.read] ?? 0;
-      if (this.fade > 0) {
-        const gain = (64 - this.fade) / 64;
-        leftSample *= gain;
-        rightSample *= gain;
-        this.fade -= 1;
-      }
-      left[frame] = leftSample;
-      right[frame] = rightSample;
-      this.read = (this.read + 1) % CAPACITY_FRAMES;
-    }
-    this.available -= take;
-    for (let frame = take; frame < frames; frame++) {
-      left[frame] = 0;
-      right[frame] = 0;
-    }
-  }
-}
-
-export function decodeS16Le(pcm: ArrayBuffer): Float32Array {
-  const view = new DataView(pcm);
-  const samples = Math.floor(pcm.byteLength / 2);
-  const output = new Float32Array(samples);
-  for (let index = 0; index < samples; index++) output[index] = view.getInt16(index * 2, true) / 32768;
-  return output;
-}
 
 export class PageAudioRuntime implements AudioRuntime {
   private context: AudioContext | null = null;
   private source: AudioNode | null = null;
   private worklet: AudioWorkletNode | null = null;
   private processor: ScriptProcessorNode | null = null;
-  private ring = new StereoRing();
+  private ring = new PlaybackBuffer(PLAYBACK_OPTIONS);
   private destinations: MediaStreamAudioDestinationNode[] = [];
   private tracks = 0;
   private pending = new Float32Array(0);
@@ -107,6 +23,7 @@ export class PageAudioRuntime implements AudioRuntime {
   private jitterMax = 0;
   private receivedFrames = 0;
   private workletUnderruns = 0;
+  private playbackRate = 1;
   private workletOverruns = 0;
   private bufferedFrames = 0;
   private lastReport = 0;
@@ -134,10 +51,11 @@ export class PageAudioRuntime implements AudioRuntime {
         outputChannelCount: [2],
       });
       node.port.onmessage = (
-        event: MessageEvent<{ type?: string; underruns?: number; overruns?: number; buffered?: number }>,
+        event: MessageEvent<{ type?: string; underruns?: number; overruns?: number; buffered?: number; rate?: number }>,
       ) => {
         if (event.data?.type !== "stats") return;
         this.workletUnderruns = event.data.underruns ?? 0;
+        this.playbackRate = event.data.rate ?? 1;
         this.workletOverruns = event.data.overruns ?? 0;
         this.bufferedFrames = event.data.buffered ?? 0;
       };
@@ -193,10 +111,16 @@ export class PageAudioRuntime implements AudioRuntime {
       if (jitter > this.jitterMax) this.jitterMax = jitter;
     }
     this.lastArrival = now;
+    if (this.worklet && this.context?.sampleRate === SAMPLE_RATE) {
+      this.receivedFrames += pcm.byteLength >> 2;
+      this.worklet.port.postMessage(pcm, [pcm]);
+      this.report(now);
+      return;
+    }
     const samples = this.resample(decodeS16Le(pcm));
     if (samples.length < 2) return;
     this.receivedFrames += samples.length >> 1;
-    if (this.worklet) this.worklet.port.postMessage(samples);
+    if (this.worklet) this.worklet.port.postMessage(samples, [samples.buffer]);
     else this.ring.push(samples);
     this.report(now);
   }
@@ -215,7 +139,7 @@ export class PageAudioRuntime implements AudioRuntime {
     this.processor = null;
     this.source = null;
     this.tracks = 0;
-    this.ring = new StereoRing();
+    this.ring = new PlaybackBuffer(PLAYBACK_OPTIONS);
     this.pending = new Float32Array(0);
     this.phase = 0;
     this.expectedSequence = 0;
@@ -232,7 +156,7 @@ export class PageAudioRuntime implements AudioRuntime {
     const arrival = this.intervalCount > 0 ? this.intervalTotal / this.intervalCount : 0;
     const jitter = this.intervalCount > 0 ? this.jitterTotal / this.intervalCount : 0;
     console.debug(
-      `ShareGuard audio received=${received}/s buffered=${Math.round((this.bufferedFrames * 1000) / SAMPLE_RATE)}ms arrival=${arrival.toFixed(1)}ms jitter=${jitter.toFixed(1)}ms jitterMax=${this.jitterMax.toFixed(1)}ms gaps=${this.sequenceGaps} underruns=${this.workletUnderruns} overruns=${this.workletOverruns}`,
+      `ShareGuard audio received=${received}/s buffered=${Math.round((this.bufferedFrames * 1000) / SAMPLE_RATE)}ms arrival=${arrival.toFixed(1)}ms jitter=${jitter.toFixed(1)}ms jitterMax=${this.jitterMax.toFixed(1)}ms gaps=${this.sequenceGaps} underruns=${this.workletUnderruns} overruns=${this.workletOverruns} rate=${((this.playbackRate - 1) * 1e6).toFixed(0)}ppm`,
     );
     this.receivedFrames = 0;
     this.intervalTotal = 0;

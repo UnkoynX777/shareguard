@@ -1,7 +1,6 @@
 #pragma once
 
 #include "audio/capture/ProcessCapturePool.hpp"
-#include "audio/engine/AudioMixer.hpp"
 #include "audio/engine/AudioPolicyEngine.hpp"
 #include "audio/engine/PolicyMailbox.hpp"
 #include "audio/format/AudioFrame.hpp"
@@ -18,6 +17,7 @@
 #include <mutex>
 #include <string>
 #include <thread>
+#include <unordered_set>
 #include <vector>
 
 namespace shareguard {
@@ -26,6 +26,7 @@ struct AudioGraph {
   CaptureStrategy strategy = CaptureStrategy::SystemLoopback;
   std::uint64_t generation = 0;
   std::uint32_t excludeRootPid = 0;
+  std::vector<std::uint32_t> includeRootPids;
   std::vector<std::shared_ptr<CaptureSource>> sources;
   std::vector<AudioRingBuffer*> inputs;
 };
@@ -44,9 +45,10 @@ class AudioEngine {
   void stop();
   std::uint64_t applyPolicy(const AudioPolicy& policy);
   void noteSnapshot();
+  void noteAudioSession(std::uint32_t pid);
   void setAppliedHandler(AppliedHandler handler);
   bool capturing() const { return capturing_.load(); }
-  const std::string& failureCode() const { return failureCode_; }
+  std::string failureCode() const;
   CaptureStrategy strategy() const;
   int sourceCount() const { return sourceCount_.load(); }
 
@@ -61,6 +63,9 @@ class AudioEngine {
   bool openMix(const std::vector<std::uint32_t>& rootPids, std::string& error);
   void markApplied(std::uint64_t revision, CaptureStrategy strategy, int blockedCount);
   void checkHealth();
+  void setFailure(const std::string& code);
+  bool hasFailure() const;
+  void reviewGate();
   std::shared_ptr<AudioGraph> makeGraph(CaptureStrategy strategy,
                                         std::vector<std::shared_ptr<CaptureSource>> sources) const;
   void enqueue(AudioFrame frame);
@@ -69,7 +74,6 @@ class AudioEngine {
 
   AudioPolicyEngine policyEngine_;
   PolicyMailbox mailbox_;
-  AudioMixer mixer_;
   ProcessCapturePool pool_;
   std::shared_ptr<CaptureSource> direct_;
   CaptureStrategy strategyFloor_ = CaptureStrategy::SystemLoopback;
@@ -84,6 +88,7 @@ class AudioEngine {
   bool startFinished_ = false;
   bool startOk_ = false;
   std::string startError_;
+  mutable std::mutex failureMutex_;
   std::string failureCode_;
   std::mutex controlMutex_;
   std::condition_variable_any controlCv_;
@@ -105,6 +110,14 @@ class AudioEngine {
   std::atomic<std::uint64_t> sentFrames_{0};
   std::atomic<std::uint64_t> transportDrops_{0};
   std::atomic<std::uint64_t> starved_{0};
+  std::atomic<std::uint64_t> jitterDrops_{0};
+  std::atomic<std::uint64_t> timerResyncs_{0};
+  std::mutex gateMutex_;
+  std::unordered_set<std::uint32_t> gatePids_;
+  std::chrono::steady_clock::time_point gateClosedAt_;
+  std::atomic<bool> gateClosed_{false};
+  std::atomic<std::uint64_t> gateEpoch_{0};
+  std::atomic<std::uint64_t> gateCloses_{0};
   std::atomic<std::uint64_t> incremental_{0};
   std::atomic<std::uint64_t> fullRebuilds_{0};
   std::atomic<std::uint64_t> expectedStops_{0};

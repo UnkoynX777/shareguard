@@ -3,7 +3,13 @@
 #include "policy/AudioPolicy.hpp"
 #include "process/ProcessModel.hpp"
 
+#include <cstdint>
+#include <unordered_map>
+
 namespace shareguard {
+
+bool planCaptures(const CapturePlan& plan, std::uint32_t pid,
+                  const std::unordered_map<std::uint32_t, std::uint32_t>& parents);
 
 class AudioPolicyEngine {
  public:

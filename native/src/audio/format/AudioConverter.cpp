@@ -1,5 +1,7 @@
 #include "audio/format/AudioConverter.hpp"
 
+#include "audio/format/AudioFrame.hpp"
+
 #include <algorithm>
 #include <cstring>
 
@@ -52,12 +54,18 @@ bool AudioConverter::prepare(const WAVEFORMATEX* format, std::string& error) {
     sourceRate_ = 0;
     return false;
   }
+  std::uint32_t mask = 0;
+  if (format->wFormatTag == WAVE_FORMAT_EXTENSIBLE) {
+    mask = reinterpret_cast<const WAVEFORMATEXTENSIBLE*>(format)->dwChannelMask;
+  }
+  downmix_ = stereoDownmix(sourceChannels_, mask);
+  resampler_.configure(sourceRate_, kCanonicalRate);
   return true;
 }
 
 void AudioConverter::reset() {
-  fifo_.clear();
-  position_ = 0.0;
+  resampler_.reset();
+  stereo_.clear();
 }
 
 float AudioConverter::readSample(const uint8_t* frame, int channel) const {
@@ -85,56 +93,29 @@ float AudioConverter::readSample(const uint8_t* frame, int channel) const {
   return static_cast<float>(value) / 2147483648.0f;
 }
 
-void AudioConverter::appendSourceFrame(float left, float right, std::vector<float>& output) {
-  if (sourceRate_ == 48000) {
-    output.push_back(left);
-    output.push_back(right);
-    return;
-  }
-
-  fifo_.push_back(left);
-  fifo_.push_back(right);
-  const double step = static_cast<double>(sourceRate_) / 48000.0;
-  const size_t availableFrames = fifo_.size() / 2;
-  while (position_ + 1.0 < static_cast<double>(availableFrames)) {
-    const size_t index = static_cast<size_t>(position_);
-    const float fraction = static_cast<float>(position_ - static_cast<double>(index));
-    const float leftSample = fifo_[index * 2] + (fifo_[(index + 1) * 2] - fifo_[index * 2]) * fraction;
-    const float rightSample = fifo_[index * 2 + 1] + (fifo_[(index + 1) * 2 + 1] - fifo_[index * 2 + 1]) * fraction;
-    output.push_back(leftSample);
-    output.push_back(rightSample);
-    position_ += step;
-  }
-
-  const size_t drop = static_cast<size_t>(position_);
-  if (drop > 0) {
-    fifo_.erase(fifo_.begin(), fifo_.begin() + static_cast<std::ptrdiff_t>(drop * 2));
-    position_ -= static_cast<double>(drop);
-  }
-  if (fifo_.size() > 48000 * 2) {
-    fifo_.erase(fifo_.begin(), fifo_.end() - 4800);
-    position_ = 0.0;
-  }
-}
-
 void AudioConverter::convert(const BYTE* data, UINT32 frames, bool silent, std::vector<float>& interleavedStereo) {
   if (sourceRate_ == 0 || frames == 0) {
     return;
   }
-  if (silent || data == nullptr) {
+  stereo_.assign(static_cast<size_t>(frames) * 2, 0.0f);
+  if (!silent && data != nullptr) {
+    const auto* bytes = reinterpret_cast<const uint8_t*>(data);
     for (UINT32 frame = 0; frame < frames; ++frame) {
-      appendSourceFrame(0.0f, 0.0f, interleavedStereo);
+      const uint8_t* frameBytes = bytes + static_cast<size_t>(frame) * static_cast<size_t>(blockAlign_);
+      float left = 0.0f;
+      float right = 0.0f;
+      for (int channel = 0; channel < sourceChannels_; ++channel) {
+        const StereoGain gain = downmix_[static_cast<size_t>(channel)];
+        if (gain.left == 0.0f && gain.right == 0.0f) continue;
+        const float sample = readSample(frameBytes, channel);
+        left += sample * gain.left;
+        right += sample * gain.right;
+      }
+      stereo_[static_cast<size_t>(frame) * 2] = left;
+      stereo_[static_cast<size_t>(frame) * 2 + 1] = right;
     }
-    return;
   }
-
-  const auto* bytes = reinterpret_cast<const uint8_t*>(data);
-  for (UINT32 frame = 0; frame < frames; ++frame) {
-    const uint8_t* frameBytes = bytes + static_cast<size_t>(frame) * static_cast<size_t>(blockAlign_);
-    const float left = readSample(frameBytes, 0);
-    const float right = sourceChannels_ >= 2 ? readSample(frameBytes, 1) : left;
-    appendSourceFrame(left, right, interleavedStereo);
-  }
+  resampler_.process(stereo_.data(), frames, interleavedStereo);
 }
 
 }

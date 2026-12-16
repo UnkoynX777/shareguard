@@ -67,50 +67,59 @@ std::unordered_set<std::uint32_t> visibleWindowProcessIds() {
   return pids;
 }
 
-std::unordered_set<std::uint32_t> activeAudioProcessIds() {
-  std::unordered_set<std::uint32_t> pids;
-  Microsoft::WRL::ComPtr<IMMDeviceEnumerator> enumerator;
-  HRESULT result = CoCreateInstance(__uuidof(MMDeviceEnumerator), nullptr, CLSCTX_ALL, IID_PPV_ARGS(&enumerator));
-  if (FAILED(result)) {
-    return pids;
-  }
-  Microsoft::WRL::ComPtr<IMMDevice> device;
-  result = enumerator->GetDefaultAudioEndpoint(eRender, eConsole, &device);
-  if (FAILED(result)) {
-    return pids;
-  }
+namespace {
+
+void collectActiveSessions(IMMDevice* device, std::unordered_set<std::uint32_t>& pids) {
   Microsoft::WRL::ComPtr<IAudioSessionManager2> manager;
-  result = device->Activate(__uuidof(IAudioSessionManager2), CLSCTX_ALL, nullptr, &manager);
-  if (FAILED(result)) {
-    return pids;
-  }
+  if (FAILED(device->Activate(__uuidof(IAudioSessionManager2), CLSCTX_ALL, nullptr, &manager))) return;
   Microsoft::WRL::ComPtr<IAudioSessionEnumerator> sessions;
-  result = manager->GetSessionEnumerator(&sessions);
-  if (FAILED(result)) {
-    return pids;
-  }
+  if (FAILED(manager->GetSessionEnumerator(&sessions))) return;
   int count = 0;
   sessions->GetCount(&count);
   for (int index = 0; index < count; ++index) {
     Microsoft::WRL::ComPtr<IAudioSessionControl> control;
-    if (FAILED(sessions->GetSession(index, &control))) {
-      continue;
-    }
     Microsoft::WRL::ComPtr<IAudioSessionControl2> control2;
-    if (FAILED(control.As(&control2))) {
-      continue;
-    }
+    if (FAILED(sessions->GetSession(index, &control)) || FAILED(control.As(&control2))) continue;
     AudioSessionState state = AudioSessionStateInactive;
     control2->GetState(&state);
-    if (state != AudioSessionStateActive) {
-      continue;
-    }
     DWORD pid = 0;
-    if (SUCCEEDED(control2->GetProcessId(&pid)) && pid != 0) {
-      pids.insert(pid);
-    }
+    if (state == AudioSessionStateActive && SUCCEEDED(control2->GetProcessId(&pid)) && pid != 0) pids.insert(pid);
+  }
+}
+
+}
+
+std::unordered_set<std::uint32_t> activeAudioProcessIds() {
+  std::unordered_set<std::uint32_t> pids;
+  Microsoft::WRL::ComPtr<IMMDeviceEnumerator> enumerator;
+  if (FAILED(CoCreateInstance(__uuidof(MMDeviceEnumerator), nullptr, CLSCTX_ALL, IID_PPV_ARGS(&enumerator)))) {
+    return pids;
+  }
+  Microsoft::WRL::ComPtr<IMMDeviceCollection> devices;
+  if (FAILED(enumerator->EnumAudioEndpoints(eRender, DEVICE_STATE_ACTIVE, &devices))) return pids;
+  UINT count = 0;
+  devices->GetCount(&count);
+  for (UINT index = 0; index < count; ++index) {
+    Microsoft::WRL::ComPtr<IMMDevice> device;
+    if (SUCCEEDED(devices->Item(index, &device))) collectActiveSessions(device.Get(), pids);
   }
   return pids;
+}
+
+std::wstring processExecutableName(std::uint32_t pid) {
+  ScopedHandle process(OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, FALSE, pid));
+  if (!process) return {};
+  wchar_t path[MAX_PATH * 2] = {};
+  DWORD size = static_cast<DWORD>(std::size(path));
+  if (!QueryFullProcessImageNameW(process.get(), 0, path, &size)) return {};
+  const std::wstring full(path, size);
+  const size_t slash = full.find_last_of(L"\\/");
+  return slash == std::wstring::npos ? full : full.substr(slash + 1);
+}
+
+bool processRunning(std::uint32_t pid) {
+  ScopedHandle process(OpenProcess(SYNCHRONIZE, FALSE, pid));
+  return process && WaitForSingleObject(process.get(), 0) == WAIT_TIMEOUT;
 }
 
 }

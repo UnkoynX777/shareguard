@@ -44,9 +44,12 @@ add_library(shareguard_core STATIC
   src/process/ProcessTree.cpp
   src/process/ProcessCatalog.cpp
   src/process/AudioSessionCatalog.cpp
+  src/process/AudioSessionWatcher.cpp
   src/process/ProcessMonitor.cpp
   src/policy/AudioPolicy.cpp
   src/audio/format/AudioConverter.cpp
+  src/audio/format/ChannelDownmix.cpp
+  src/audio/format/Resampler.cpp
   src/audio/format/AudioFrame.cpp
   src/audio/format/WavWriter.cpp
   src/audio/buffer/AudioRingBuffer.cpp
@@ -54,7 +57,8 @@ add_library(shareguard_core STATIC
   src/audio/capture/LoopbackCapture.cpp
   src/audio/capture/CaptureSource.cpp
   src/audio/capture/ProcessCapturePool.cpp
-  src/audio/engine/AudioMixer.cpp
+  src/audio/engine/SourceJitter.cpp
+  src/audio/engine/PacketTimer.cpp
   src/audio/engine/AudioPolicyEngine.cpp
   src/audio/engine/AudioEngine.cpp
   src/messaging/Protocol.cpp
@@ -64,7 +68,7 @@ add_library(shareguard_core STATIC
 )
 shareguard_configure(shareguard_core)
 find_package(nlohmann_json CONFIG REQUIRED)
-target_link_libraries(shareguard_core PUBLIC mmdevapi ole32 avrt uuid version PRIVATE nlohmann_json::nlohmann_json)
+target_link_libraries(shareguard_core PUBLIC mmdevapi ole32 avrt uuid version winmm PRIVATE nlohmann_json::nlohmann_json)
 
 add_executable(shareguard-native src/main.cpp)
 shareguard_configure(shareguard-native)

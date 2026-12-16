@@ -1,14 +1,26 @@
 #include "process/ProcessMonitor.hpp"
 
 #include "platform/windows/ComRuntime.hpp"
+#include "process/AudioSessionWatcher.hpp"
 
 #include <chrono>
 #include <sstream>
 
 namespace shareguard {
 
-ProcessMonitor::ProcessMonitor(ProcessCatalog& catalog, Listener listener)
-    : catalog_(catalog), listener_(std::move(listener)), thread_([this](std::stop_token stop) { loop(stop); }) {}
+ProcessMonitor::ProcessMonitor(ProcessCatalog& catalog, Listener listener, SessionListener sessionListener)
+    : catalog_(catalog),
+      listener_(std::move(listener)),
+      sessionListener_(std::move(sessionListener)),
+      thread_([this](std::stop_token stop) { loop(stop); }) {}
+
+void ProcessMonitor::wake() {
+  {
+    std::lock_guard<std::mutex> lock(mutex_);
+    pending_ = true;
+  }
+  wakeup_.notify_all();
+}
 
 ProcessMonitor::~ProcessMonitor() {
   if (thread_.joinable()) {
@@ -18,8 +30,15 @@ ProcessMonitor::~ProcessMonitor() {
 
 void ProcessMonitor::loop(std::stop_token stop) {
   ComRuntime com;
+  AudioSessionWatcher watcher(
+      [this](std::uint32_t pid) {
+        if (sessionListener_) sessionListener_(pid);
+      },
+      [this] { wake(); });
   std::string previous;
   while (!stop.stop_requested()) {
+    if (watcher.devicesChanged()) watcher.attach();
+    watcher.service();
     const ProcessSnapshot snapshot = catalog_.snapshot();
     const std::string next = signature(snapshot.groups);
     if (next != previous) {
@@ -28,9 +47,9 @@ void ProcessMonitor::loop(std::stop_token stop) {
         listener_(snapshot);
       }
     }
-    for (int tick = 0; tick < 10 && !stop.stop_requested(); ++tick) {
-      std::this_thread::sleep_for(std::chrono::milliseconds(100));
-    }
+    std::unique_lock<std::mutex> lock(mutex_);
+    wakeup_.wait_for(lock, stop, std::chrono::seconds(1), [this] { return pending_; });
+    pending_ = false;
   }
 }
 
