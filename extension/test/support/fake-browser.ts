@@ -104,6 +104,8 @@ export class FakeHelper {
             privacyGate: true,
             architecture: "x64",
             windowsBuild: 26100,
+            remoteSession: false,
+            outputDevice: true,
           },
         });
         reply({ type: "PROCESS_SNAPSHOT", processes: [] });
