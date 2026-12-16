@@ -1,5 +1,5 @@
 param(
-  [ValidateSet("steady", "late-start")]
+  [ValidateSet("steady", "late-start", "mix")]
   [string]$Scenario = "steady",
   [ValidateRange(2, 30)]
   [int]$Seconds = 6,
@@ -24,6 +24,9 @@ $tones = @(
   @{ Name = "sg-tone-blocked.exe"; Frequency = 1200; Blocked = $true },
   @{ Name = "sg-tone-allowed-b.exe"; Frequency = 2600; Blocked = $false }
 )
+if ($Scenario -eq "mix") {
+  $tones += @{ Name = "sg-tone-blocked-b.exe"; Frequency = 900; Blocked = $true }
+}
 foreach ($tone in $tones) {
   $tone.Path = Join-Path $OutputDirectory $tone.Name
   Copy-Item $Helper $tone.Path -Force
@@ -37,13 +40,15 @@ function Start-Tone($tone, [int]$duration) {
 }
 
 $wav = Join-Path $OutputDirectory "$Scenario.wav"
-$blocked = ($tones | Where-Object { $_.Blocked }).Name
-$captureArguments = @("--capture-wav", "`"$wav`"", "--seconds", $Seconds, "--block", $blocked)
+$captureArguments = @("--capture-wav", "`"$wav`"", "--seconds", $Seconds)
+foreach ($tone in ($tones | Where-Object { $_.Blocked })) {
+  $captureArguments += @("--block", $tone.Name)
+}
 $toneDuration = [Math]::Min(30, $Seconds + 4)
 $running = @()
 
 try {
-  if ($Scenario -eq "steady") {
+  if ($Scenario -ne "late-start") {
     $running = $tones | ForEach-Object { Start-Tone $_ $toneDuration }
     Start-Sleep -Milliseconds 700
     $capture = Start-Process -FilePath $Helper -ArgumentList $captureArguments -NoNewWindow -PassThru -Wait

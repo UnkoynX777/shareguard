@@ -10,24 +10,40 @@ namespace shareguard {
 
 CaptureSource::~CaptureSource() { stop(); }
 
-bool CaptureSource::startSystem(std::string& error) { return start(false, 0, false, error); }
-
-bool CaptureSource::startProcess(std::uint32_t processId, bool excludeTree, std::string& error) {
-  return start(true, processId, excludeTree, error);
+bool CaptureSource::startSystem(std::string& error) {
+  begin(false, 0, false);
+  return finishStart(std::chrono::steady_clock::now() + kOpenTimeout, error);
 }
 
-bool CaptureSource::start(bool process, std::uint32_t processId, bool excludeTree, std::string& error) {
+bool CaptureSource::startProcess(std::uint32_t processId, bool excludeTree, std::string& error) {
+  begin(true, processId, excludeTree);
+  return finishStart(std::chrono::steady_clock::now() + kOpenTimeout, error);
+}
+
+void CaptureSource::beginProcess(std::uint32_t processId, bool excludeTree) { begin(true, processId, excludeTree); }
+
+void CaptureSource::begin(bool process, std::uint32_t processId, bool excludeTree) {
   stop();
   auto open = std::make_shared<OpenResult>();
+  open_ = open;
   thread_ = std::jthread([this, process, processId, excludeTree, open](std::stop_token stop) {
     run(stop, process, processId, excludeTree, open);
   });
+}
+
+bool CaptureSource::finishStart(Deadline deadline, std::string& error) {
+  const auto open = open_;
+  if (!open) {
+    error = "Capture source was not started.";
+    return false;
+  }
   std::unique_lock<std::mutex> lock(open->mutex);
-  open->ready.wait_for(lock, std::chrono::seconds(8), [&] { return open->finished; });
+  open->ready.wait_until(lock, deadline, [&] { return open->finished; });
   if (open->ok) {
     return true;
   }
-  error = open->error.empty() ? "Capture source failed to start." : open->error;
+  error = open->finished ? (open->error.empty() ? "Capture source failed to start." : open->error)
+                         : "Capture source did not open in time.";
   lock.unlock();
   stop();
   return false;
