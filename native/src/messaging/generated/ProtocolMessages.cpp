@@ -268,6 +268,10 @@ bool read(const Json& value, const std::string& path, SetAudioPolicyMessage& out
   } else {
     return fail(error, path + ".revision", "is missing.");
   }
+  if (const Json* field = member(value, "muteAll")) {
+    out.muteAll.emplace();
+    if (!readValue(*field, path + ".muteAll", *out.muteAll, error)) return false;
+  }
   return true;
 }
 
@@ -277,6 +281,7 @@ Json write(const SetAudioPolicyMessage& value) {
   json["protectionEnabled"] = Json(value.protectionEnabled);
   json["blocked"] = writeList(value.blocked, [](const auto& item) { return Json(item); });
   json["revision"] = Json(value.revision);
+  if (value.muteAll) json["muteAll"] = Json(*value.muteAll);
   return json;
 }
 

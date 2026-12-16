@@ -54,6 +54,7 @@ struct SetAudioPolicyMessage {
   bool protectionEnabled = false;
   std::vector<std::string> blocked;
   std::uint64_t revision = 0;
+  std::optional<bool> muteAll;
 };
 
 struct StartCaptureMessage {

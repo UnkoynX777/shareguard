@@ -152,6 +152,7 @@ export interface SetAudioPolicyMessage {
   protectionEnabled: boolean;
   blocked: string[];
   revision: number;
+  muteAll?: boolean;
 }
 
 function readSetAudioPolicyMessage(value: unknown, path: string): SetAudioPolicyMessage {
@@ -162,6 +163,9 @@ function readSetAudioPolicyMessage(value: unknown, path: string): SetAudioPolicy
     blocked: readArray(source.blocked, `${path}.blocked`, 1024, (item, itemPath) => readString(item, itemPath, 512)),
     revision: readUint(source.revision, `${path}.revision`),
   };
+  if (source.muteAll !== undefined) {
+    result.muteAll = readBool(source.muteAll, `${path}.muteAll`);
+  }
   return result;
 }
 

@@ -13,6 +13,7 @@ struct ProcessRule {
 
 struct AudioPolicy {
   bool protectionEnabled = true;
+  bool muteAll = false;
   std::vector<std::string> blockedIds;
   std::uint64_t clientRevision = 0;
 

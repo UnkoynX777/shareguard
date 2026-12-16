@@ -41,7 +41,8 @@
     "SET_AUDIO_POLICY": {
       "protectionEnabled": "bool",
       "blocked": { "type": "array", "items": { "type": "string", "maxLength": 512 }, "maxItems": 1024 },
-      "revision": "uint"
+      "revision": "uint",
+      "muteAll": { "type": "bool", "optional": true }
     },
     "START_CAPTURE": {},
     "STOP_CAPTURE": {},

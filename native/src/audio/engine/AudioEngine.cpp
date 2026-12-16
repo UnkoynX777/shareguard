@@ -412,7 +412,8 @@ bool AudioEngine::reconcile(std::stop_token stop, std::string& error) {
     fullRebuilds_.fetch_add(1);
     publish(muted, "StrategyReplacement");
     Logger::info(sessionText(sessionId_.load()) + " policy=" + std::to_string(seen) +
-                 " muted reason=process loopback unavailable and a blocked application is running");
+                 (policy.muteAll ? " muted reason=mute all requested"
+                                 : " muted reason=process loopback unavailable and a blocked application is running"));
     markApplied(seen, next.strategy, static_cast<int>(policy.blockedIds.size()));
     return true;
   }
