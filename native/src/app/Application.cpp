@@ -104,7 +104,8 @@ int policySelfTest() {
   AudioPolicy blockFirefox;
   blockFirefox.protectionEnabled = true;
   blockFirefox.blockedIds = {"firefox.exe"};
-  const CapturePlan firefoxPlan = policyEngine.sessionPlan(firefoxSnapshot, blockFirefox, CaptureStrategy::SystemLoopback);
+  const CapturePlan firefoxPlan =
+      policyEngine.sessionPlan(firefoxSnapshot, blockFirefox, CaptureStrategy::SystemLoopback);
   if (firefoxPlan.strategy != CaptureStrategy::SingleProcessExclusion || firefoxPlan.excludeRootPid != 10) {
     Logger::error("policy self-test split one Firefox tree into a mix");
     return 1;
@@ -480,8 +481,7 @@ int serve() {
   actions.capturing = [&] { return engine.capturing(); };
   actions.startCapture = [&](std::string& code, std::string& error) {
     const bool started = engine.start(
-        policy, currentSnapshot,
-        [&](const AudioFrame& frame) { host.send(audioFrameJson(frame)); },
+        policy, currentSnapshot, [&](const AudioFrame& frame) { host.send(audioFrameJson(frame)); },
         [&](const std::string& failureCode, const std::string& message) {
           runtime.lastError = message;
           host.send(errorJson(failureCode, message));
@@ -511,10 +511,10 @@ int serve() {
   actions.status = [&] {
     runtime.capturing = engine.capturing();
     runtime.sharing = session.active();
-    runtime.captureStrategy = engine.capturing()
-                                   ? engine.strategy()
-                                   : policyEngine.sessionPlan(currentSnapshot(), policy, CaptureStrategy::SystemLoopback)
-                                         .strategy;
+    runtime.captureStrategy =
+        engine.capturing()
+            ? engine.strategy()
+            : policyEngine.sessionPlan(currentSnapshot(), policy, CaptureStrategy::SystemLoopback).strategy;
     runtime.activeSourceCount = engine.sourceCount();
     runtime.blockedCount = static_cast<int>(policy.blockedIds.size());
     return statusJson(runtime.capturing, runtime.sharing, runtime.protectionEnabled,
@@ -522,7 +522,9 @@ int serve() {
                       runtime.lastError);
   };
 
-  host.run([&](const std::string& json) { dispatcher.handle(json, [&](const std::string& message) { host.send(message); }, actions); });
+  host.run([&](const std::string& json) {
+    dispatcher.handle(json, [&](const std::string& message) { host.send(message); }, actions);
+  });
   engine.stop();
   return 0;
 }

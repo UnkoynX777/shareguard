@@ -7,6 +7,7 @@
 #define NOMINMAX
 #endif
 #include <windows.h>
+
 #include <mmreg.h>
 
 #include <cstdint>

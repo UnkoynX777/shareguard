@@ -61,10 +61,11 @@ class AudioEngine {
   bool openMix(const std::vector<std::uint32_t>& rootPids, std::string& error);
   void markApplied(std::uint64_t revision, CaptureStrategy strategy, int blockedCount);
   void checkHealth();
-  std::shared_ptr<AudioGraph> makeGraph(CaptureStrategy strategy, std::vector<std::shared_ptr<CaptureSource>> sources) const;
+  std::shared_ptr<AudioGraph> makeGraph(CaptureStrategy strategy,
+                                        std::vector<std::shared_ptr<CaptureSource>> sources) const;
   void enqueue(AudioFrame frame);
-  void logDiagnostics(std::chrono::steady_clock::time_point& lastLog, std::uint64_t& lastCaptured, std::uint64_t& lastMixed,
-                      std::uint64_t& lastSent);
+  void logDiagnostics(std::chrono::steady_clock::time_point& lastLog, std::uint64_t& lastCaptured,
+                      std::uint64_t& lastMixed, std::uint64_t& lastSent);
 
   AudioPolicyEngine policyEngine_;
   PolicyMailbox mailbox_;

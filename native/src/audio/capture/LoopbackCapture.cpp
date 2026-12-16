@@ -7,8 +7,8 @@
 #include <audioclientactivationparams.h>
 #include <mmdeviceapi.h>
 
-#include <atomic>
 #include <wrl/client.h>
+#include <atomic>
 
 namespace shareguard {
 namespace {
@@ -70,7 +70,7 @@ class ActivationCompletion final : public IActivateAudioInterfaceCompletionHandl
 };
 
 Microsoft::WRL::ComPtr<IAudioClient> activateProcessLoopback(DWORD processId, ProcessLoopbackMode mode,
-                                                            std::string& error) {
+                                                             std::string& error) {
   ScopedHandle completed(CreateEventW(nullptr, FALSE, FALSE, nullptr));
   if (!completed) {
     error = "Failed to create the activation event.";

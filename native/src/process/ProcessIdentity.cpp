@@ -48,9 +48,7 @@ std::wstring queryVersionString(const std::wstring& path, const wchar_t* key) {
 
 }
 
-std::string processIdentity(const std::wstring& executableName) {
-  return wideToUtf8(toLowerWide(executableName));
-}
+std::string processIdentity(const std::wstring& executableName) { return wideToUtf8(toLowerWide(executableName)); }
 
 std::string displayNameForPath(const std::wstring& executablePath, const std::wstring& executableName) {
   if (!executablePath.empty()) {

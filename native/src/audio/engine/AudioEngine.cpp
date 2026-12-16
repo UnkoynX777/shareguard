@@ -245,8 +245,7 @@ void AudioEngine::checkHealth() {
     if (source && !source->running()) {
       const std::uint64_t count = unexpectedStops_.fetch_add(1) + 1;
       Logger::error(sessionText(sessionId_.load()) + " generation=" + std::to_string(graph->generation) +
-                    " strategy=" + captureStrategyName(graph->strategy) +
-                    " reason=UnexpectedTermination");
+                    " strategy=" + captureStrategyName(graph->strategy) + " reason=UnexpectedTermination");
       if (count >= 5 && capturing_.load()) {
         failureCode_ = "CAPTURE_UNEXPECTED_TERMINATION";
         if (onError_) onError_(failureCode_, "Capture stopped unexpectedly.");
@@ -323,9 +322,9 @@ bool AudioEngine::reconcile(std::stop_token stop, std::string& error) {
     reason = "keep AllowedProcessMix for this session";
   }
   const std::uint64_t candidate = generation_.fetch_add(1) + 1;
-  Logger::info(sessionText(sessionId_.load()) + " policy=" + std::to_string(seen) + " client=" +
-               std::to_string(policy.clientRevision) + " generation=" + std::to_string(candidate) + " prepare strategy=" +
-               captureStrategyName(next.strategy) + " reason=" + reason + " target=" +
+  Logger::info(sessionText(sessionId_.load()) + " policy=" + std::to_string(seen) +
+               " client=" + std::to_string(policy.clientRevision) + " generation=" + std::to_string(candidate) +
+               " prepare strategy=" + captureStrategyName(next.strategy) + " reason=" + reason + " target=" +
                std::to_string(next.excludeRootPid) + " sources=" + std::to_string(next.includeRootPids.size()));
 
   if (next.strategy == CaptureStrategy::SystemLoopback) {
@@ -345,8 +344,8 @@ bool AudioEngine::reconcile(std::stop_token stop, std::string& error) {
         return true;
       }
       error = openError.empty() ? "Audio capture failed." : openError;
-      Logger::error(sessionText(sessionId_.load()) + " generation=" + std::to_string(candidate) + " strategy=" +
-                    captureStrategyName(next.strategy) + " open failed " + error);
+      Logger::error(sessionText(sessionId_.load()) + " generation=" + std::to_string(candidate) +
+                    " strategy=" + captureStrategyName(next.strategy) + " open failed " + error);
       failureCode_ = windowsDocumentsProcessLoopback() ? "PROCESS_CAPTURE_FAILED" : "UNSUPPORTED_WINDOWS";
       return false;
     }
@@ -371,12 +370,12 @@ bool AudioEngine::reconcile(std::stop_token stop, std::string& error) {
 
   if (!opened) {
     error = openError.empty() ? "Audio capture failed." : openError;
-    Logger::error(sessionText(sessionId_.load()) + " generation=" + std::to_string(candidate) + " strategy=" +
-                  captureStrategyName(next.strategy) + " open failed " + error);
+    Logger::error(sessionText(sessionId_.load()) + " generation=" + std::to_string(candidate) +
+                  " strategy=" + captureStrategyName(next.strategy) + " open failed " + error);
     if (!live_.load()) {
-      failureCode_ = next.strategy == CaptureStrategy::SystemLoopback ? "AUDIO_INITIALIZATION_FAILED"
-                                                                       : (windowsDocumentsProcessLoopback() ? "PROCESS_CAPTURE_FAILED"
-                                                                                                             : "UNSUPPORTED_WINDOWS");
+      failureCode_ = next.strategy == CaptureStrategy::SystemLoopback
+                         ? "AUDIO_INITIALIZATION_FAILED"
+                         : (windowsDocumentsProcessLoopback() ? "PROCESS_CAPTURE_FAILED" : "UNSUPPORTED_WINDOWS");
       return false;
     }
     return true;
@@ -402,8 +401,8 @@ bool AudioEngine::reconcile(std::stop_token stop, std::string& error) {
     pool_.stop();
   }
   publish(graph, incremental ? "PolicyReconfiguration" : "StrategyReplacement");
-  Logger::info(sessionText(sessionId_.load()) + " policy=" + std::to_string(seen) + " applied strategy=" +
-               captureStrategyName(next.strategy) + " generation=" + std::to_string(candidate));
+  Logger::info(sessionText(sessionId_.load()) + " policy=" + std::to_string(seen) +
+               " applied strategy=" + captureStrategyName(next.strategy) + " generation=" + std::to_string(candidate));
   markApplied(seen, next.strategy, static_cast<int>(policy.blockedIds.size()));
   return true;
 }
@@ -487,17 +486,17 @@ void AudioEngine::logDiagnostics(std::chrono::steady_clock::time_point& lastLog,
   const int mixedRate = perSecond(mixed, lastMixed);
   const int sentRate = perSecond(sentFrames_.load(), lastSent);
   const int queueMs = static_cast<int>((queued * 1000) / kCanonicalRate);
-  Logger::info("audio capture=" + std::to_string(captureRate) + "/s mixed=" + std::to_string(mixedRate) +
-               "/s sent=" + std::to_string(sentRate) + "/s queue=" + std::to_string(queueMs) +
-               "ms discontinuities=" + std::to_string(breaks) + " drops=" + std::to_string(drops) +
-               " waits=" + std::to_string(starved_.load()) + " rate=" + std::to_string(rate) +
-               " session=" + std::to_string(sessionId_.load()) + " generation=" + std::to_string(generation_.load()) +
-               " revision=" + std::to_string(appliedRevision_.load()) + "/" + std::to_string(mailbox_.revision()) +
-               " received=" + std::to_string(mailbox_.received()) + " coalesced=" + std::to_string(mailbox_.coalesced()) +
-               " incremental=" + std::to_string(incremental_.load()) + " rebuilds=" + std::to_string(fullRebuilds_.load()) +
-               " expectedStops=" + std::to_string(expectedStops_.load()) +
-               " unexpected=" + std::to_string(unexpectedStops_.load()) + " stale=" + std::to_string(staleIgnored_.load()) +
-               " depth=" + std::to_string(mailbox_.depth()));
+  Logger::info(
+      "audio capture=" + std::to_string(captureRate) + "/s mixed=" + std::to_string(mixedRate) +
+      "/s sent=" + std::to_string(sentRate) + "/s queue=" + std::to_string(queueMs) + "ms discontinuities=" +
+      std::to_string(breaks) + " drops=" + std::to_string(drops) + " waits=" + std::to_string(starved_.load()) +
+      " rate=" + std::to_string(rate) + " session=" + std::to_string(sessionId_.load()) +
+      " generation=" + std::to_string(generation_.load()) + " revision=" + std::to_string(appliedRevision_.load()) +
+      "/" + std::to_string(mailbox_.revision()) + " received=" + std::to_string(mailbox_.received()) +
+      " coalesced=" + std::to_string(mailbox_.coalesced()) + " incremental=" + std::to_string(incremental_.load()) +
+      " rebuilds=" + std::to_string(fullRebuilds_.load()) + " expectedStops=" + std::to_string(expectedStops_.load()) +
+      " unexpected=" + std::to_string(unexpectedStops_.load()) + " stale=" + std::to_string(staleIgnored_.load()) +
+      " depth=" + std::to_string(mailbox_.depth()));
 }
 
 void AudioEngine::loop(std::stop_token stop) {
