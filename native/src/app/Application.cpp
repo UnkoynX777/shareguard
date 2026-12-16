@@ -8,8 +8,11 @@
 #include "messaging/MessageDispatcher.hpp"
 #include "messaging/NativeMessagingHost.hpp"
 #include "messaging/Protocol.hpp"
+#include "platform/windows/AppIcon.hpp"
 #include "platform/windows/ComRuntime.hpp"
+#include "platform/windows/SessionMeters.hpp"
 #include "platform/windows/WinHandle.hpp"
+#include "process/AudioLevels.hpp"
 #include "process/ProcessCatalog.hpp"
 #include "process/ProcessIdentity.hpp"
 #include "process/ProcessMonitor.hpp"
@@ -29,10 +32,13 @@
 #include <atomic>
 #include <chrono>
 #include <cmath>
+#include <condition_variable>
 #include <cstdlib>
 #include <mutex>
 #include <string>
 #include <thread>
+#include <unordered_map>
+#include <utility>
 #include <vector>
 
 #include <fcntl.h>
@@ -41,6 +47,10 @@
 
 namespace shareguard {
 namespace {
+
+constexpr unsigned kIconSize = 32;
+constexpr std::size_t kIconCacheLimit = 512;
+constexpr auto kMeterInterval = std::chrono::milliseconds(125);
 
 struct ToneSettings {
   double frequency = 440.0;
@@ -386,9 +396,72 @@ int serve() {
                       runtime.lastError);
   };
 
+  std::mutex iconMutex;
+  std::unordered_map<std::string, std::vector<std::uint8_t>> iconCache;
+  actions.appIcons = [&](const std::vector<std::string>& ids) {
+    std::unordered_map<std::string, std::wstring> paths;
+    {
+      std::lock_guard<std::mutex> lock(snapshotMutex);
+      for (const ApplicationGroup& group : latest.groups) paths.emplace(group.id, group.executablePath);
+    }
+    std::vector<std::pair<std::string, std::vector<std::uint8_t>>> icons;
+    std::lock_guard<std::mutex> lock(iconMutex);
+    for (const std::string& requested : ids) {
+      const std::string id = normalizeIdentity(requested);
+      auto cached = iconCache.find(id);
+      if (cached == iconCache.end()) {
+        const auto path = paths.find(id);
+        if (path == paths.end()) {
+          icons.emplace_back(requested, std::vector<std::uint8_t>{});
+          continue;
+        }
+        if (iconCache.size() >= kIconCacheLimit) iconCache.clear();
+        cached = iconCache.emplace(id, executableIconPng(path->second, kIconSize)).first;
+      }
+      icons.emplace_back(requested, cached->second);
+    }
+    return appIconsJson(icons);
+  };
+
+  std::mutex meterMutex;
+  std::jthread meterThread;
+  actions.setLevelMeters = [&](bool enabled) {
+    std::lock_guard<std::mutex> lock(meterMutex);
+    if (!enabled) {
+      meterThread = std::jthread{};
+      return;
+    }
+    if (meterThread.joinable()) return;
+    meterThread = std::jthread([&](std::stop_token stop) {
+      ComRuntime meterCom;
+      SessionMeters meters;
+      std::vector<AppLevel> last;
+      std::mutex waitMutex;
+      std::condition_variable_any wait;
+      while (!stop.stop_requested()) {
+        std::vector<ApplicationGroup> groups;
+        {
+          std::lock_guard<std::mutex> snapshotLock(snapshotMutex);
+          groups = latest.groups;
+        }
+        std::vector<AppLevel> levels = groupLevels(groups, meters.peaks());
+        if (levels != last) {
+          host.send(audioLevelsJson(levels));
+          last = std::move(levels);
+        }
+        std::unique_lock<std::mutex> waitLock(waitMutex);
+        wait.wait_for(waitLock, stop, kMeterInterval, [] { return false; });
+      }
+    });
+  };
+
   host.run([&](const std::string& json) {
     dispatcher.handle(json, [&](const std::string& message) { host.send(message); }, actions);
   });
+  {
+    std::lock_guard<std::mutex> lock(meterMutex);
+    meterThread = std::jthread{};
+  }
   engine.stop();
   return 0;
 }

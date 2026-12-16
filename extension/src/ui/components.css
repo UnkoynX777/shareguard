@@ -288,3 +288,21 @@ kbd {
   background: var(--surface);
   box-shadow: var(--shadow-sm);
 }
+
+select,
+input[type="text"] {
+  height: 30px;
+  padding: 0 var(--space-2);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+}
+
+select:focus-visible,
+input[type="text"]:focus-visible {
+  border-color: var(--accent);
+  outline: 2px solid var(--focus);
+  outline-offset: 1px;
+}

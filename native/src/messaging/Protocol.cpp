@@ -50,6 +50,9 @@ std::string clipUtf8(const std::string& text, std::size_t maxBytes) {
 constexpr std::size_t kMaxNameBytes = 512;
 constexpr std::size_t kMaxMessageBytes = 1024;
 constexpr std::size_t kMaxCodeBytes = 64;
+constexpr std::size_t kMaxIconChars = 16384;
+constexpr std::size_t kMaxIcons = 32;
+constexpr std::size_t kMaxLevels = 4096;
 
 protocol::ProcessInfo processInfo(const ApplicationGroup& group) {
   protocol::ProcessInfo info;
@@ -147,6 +150,30 @@ std::string processDiffJson(const std::vector<ApplicationGroup>& previous, const
   }
   if (message.added.empty() && message.updated.empty() && message.removed.empty()) {
     return {};
+  }
+  return protocol::toJson(message);
+}
+
+std::string appIconsJson(const std::vector<std::pair<std::string, std::vector<std::uint8_t>>>& icons) {
+  protocol::AppIconsMessage message;
+  for (const auto& [id, png] : icons) {
+    if (message.icons.size() == kMaxIcons) break;
+    protocol::AppIcon icon;
+    icon.id = clipUtf8(id, kMaxNameBytes);
+    if (!png.empty() && ((png.size() + 2) / 3) * 4 <= kMaxIconChars) icon.png = base64Encode(png.data(), png.size());
+    message.icons.push_back(std::move(icon));
+  }
+  return protocol::toJson(message);
+}
+
+std::string audioLevelsJson(const std::vector<AppLevel>& levels) {
+  protocol::AudioLevelsMessage message;
+  for (const AppLevel& level : levels) {
+    if (message.levels.size() == kMaxLevels) break;
+    protocol::AppLevel item;
+    item.id = clipUtf8(level.id, kMaxNameBytes);
+    item.level = std::min<std::uint64_t>(level.level, 100);
+    message.levels.push_back(std::move(item));
   }
   return protocol::toJson(message);
 }

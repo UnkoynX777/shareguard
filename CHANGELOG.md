@@ -27,6 +27,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - A setup guide opens on first install and checks the helper connection live, then walks through a first test.
 - A settings page with the blocked list, the shortcut, and diagnostics that can be copied without audio or application names.
 - English and Brazilian Portuguese, following the browser language.
+- Each application in the popup shows its own icon and a live level meter, red when the application is blocked. Protocol version 4 adds `GET_APP_ICONS`, `APP_ICONS`, `SET_LEVEL_METERS`, and `AUDIO_LEVELS`; the helper still accepts version 3, and the extension skips icons and meters with an older helper.
+- Profiles, starting with Meeting, Game, and Stream, each with its own block list. They are chosen in the popup and managed on the settings page. An existing block list becomes the Meeting profile.
 
 ### Fixed
 

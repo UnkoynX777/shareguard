@@ -1,6 +1,7 @@
 import type { ExtensionRules, PopupSnapshot, ProcessView, ShareStatus } from "../shared/types";
 import { browserAdapter } from "../platform/browser/adapters";
 import { localizeDocument, t } from "../shared/i18n";
+import { selectProfile } from "../shared/profiles";
 import { el, required, setSwitch, showToast } from "../ui/dom";
 import {
   RELEASES_URL,
@@ -16,8 +17,13 @@ import {
 const MUTE_COMMAND = "mute-share";
 
 interface RowView {
+  id: string;
   item: HTMLLIElement;
   avatar: HTMLSpanElement;
+  letter: HTMLSpanElement;
+  icon: HTMLImageElement;
+  meter: HTMLSpanElement;
+  fill: HTMLSpanElement;
   name: HTMLSpanElement;
   meta: HTMLSpanElement;
   group: HTMLDivElement;
@@ -46,6 +52,7 @@ const shareList = required<HTMLUListElement>("#share-list");
 const muteHint = required<HTMLElement>("#mute-hint");
 const mute = required<HTMLButtonElement>("#mute");
 const notices = required<HTMLElement>("#notices");
+const profileSelect = required<HTMLSelectElement>("#profile");
 const search = required<HTMLInputElement>("#search");
 const apps = required<HTMLElement>("#apps");
 const showAll = required<HTMLButtonElement>("#show-all");
@@ -56,8 +63,12 @@ const toast = required<HTMLElement>("#toast");
 
 let current: PopupSnapshot | null = null;
 let wasApplying = false;
+let appliedToast = "";
+let profileKey = "";
 let shortcut = "";
 const pending = new Set<string>();
+const icons: Record<string, string> = {};
+let levels: Record<string, number> = {};
 const rows = new Map<string, RowView>();
 const sectionViews: Record<keyof AppSections, SectionView> = {
   playing: sectionView("sectionPlaying"),
@@ -92,9 +103,14 @@ function setBlocked(id: string, blocked: boolean): void {
 }
 
 function createRow(id: string): RowView {
-  const avatar = el("span", { class: "avatar", "aria-hidden": "true" });
+  const letter = el("span");
+  const icon = el("img", { alt: "", width: "24", height: "24", draggable: "false" });
+  icon.hidden = true;
+  const avatar = el("span", { class: "avatar", "aria-hidden": "true" }, letter, icon);
   const name = el("span", { class: "app-name" });
   const meta = el("span", { class: "app-meta" });
+  const fill = el("span", { class: "meter-fill" });
+  const meter = el("span", { class: "meter", "aria-hidden": "true" }, fill);
   const allow = el("button", { type: "button", role: "radio", "data-value": "allowed" }, t("allowed"));
   const block = el("button", { type: "button", role: "radio", "data-value": "blocked" }, t("blocked"));
   const group = el("div", { class: "segmented", role: "radiogroup" }, allow, block);
@@ -111,14 +127,31 @@ function createRow(id: string): RowView {
     setBlocked(id, toBlocked);
     (toBlocked ? block : allow).focus();
   });
-  const item = el("li", { class: "app" }, avatar, el("div", { class: "app-text" }, name, meta), group);
-  return { item, avatar, name, meta, group, allow, block };
+  const item = el("li", { class: "app" }, avatar, el("div", { class: "app-text" }, name, meta, meter), group);
+  return { id, item, avatar, letter, icon, meter, fill, name, meta, group, allow, block };
+}
+
+function updateIcon(row: RowView): void {
+  const url = icons[row.id];
+  row.avatar.classList.toggle("has-icon", Boolean(url));
+  row.icon.hidden = !url;
+  row.letter.hidden = Boolean(url);
+  if (url && row.icon.getAttribute("src") !== url) row.icon.src = url;
+}
+
+function updateMeter(row: RowView): void {
+  const level = levels[row.id] ?? 0;
+  row.meter.style.visibility = level > 0 ? "visible" : "hidden";
+  row.fill.style.transform = `scaleX(${String(level / 100)})`;
 }
 
 function updateRow(row: RowView, app: ProcessView, blocked: boolean, closed: boolean): void {
   const label = displayName(app);
-  row.avatar.textContent = label.slice(0, 1).toUpperCase();
-  row.avatar.style.background = `hsl(${avatarHue(app.id)} 52% 42%)`;
+  row.letter.textContent = label.slice(0, 1).toUpperCase();
+  row.avatar.style.background = `hsl(${String(avatarHue(app.id))} 52% 42%)`;
+  updateIcon(row);
+  updateMeter(row);
+  row.item.dataset.blocked = String(blocked);
   row.name.textContent = label;
   row.name.title = app.executable;
   row.meta.replaceChildren();
@@ -212,6 +245,17 @@ function renderProblem(status: ShareStatus): void {
   problemAction.className = "button primary";
 }
 
+function renderProfiles(rules: ExtensionRules): void {
+  const key = JSON.stringify(rules.profiles.map((profile) => [profile.id, profile.name]));
+  if (key !== profileKey) {
+    profileKey = key;
+    profileSelect.replaceChildren(
+      ...rules.profiles.map((profile) => el("option", { value: profile.id }, profile.name)),
+    );
+  }
+  if (profileSelect.value !== rules.activeProfile) profileSelect.value = rules.activeProfile;
+}
+
 function renderNotices(status: ShareStatus): void {
   notices.replaceChildren(
     ...status.notices.map((text) => el("div", { class: "banner", "data-tone": "info" }, el("p", {}, text))),
@@ -239,12 +283,14 @@ function render(): void {
   statusDetail.textContent = view.detail;
   if (wasApplying && !status.applying) {
     pending.clear();
-    if (!status.lastError) showToast(toast, t("toastApplied"));
+    if (!status.lastError) showToast(toast, appliedToast || t("toastApplied"));
+    appliedToast = "";
   }
   wasApplying = status.applying;
   renderProblem(status);
   renderShare(rules, status);
   renderNotices(status);
+  renderProfiles(rules);
   renderApps(current);
   renderDiagnostics(status);
 }
@@ -267,6 +313,15 @@ mute.addEventListener("click", () => {
 problemAction.addEventListener("click", () => {
   if (current?.status.problem === "helper-outdated") void adapter.openTab(RELEASES_URL);
   else void adapter.openTab(adapter.getRuntimeUrl("onboarding.html"));
+});
+
+profileSelect.addEventListener("change", () => {
+  if (!current) return;
+  const next = selectProfile(current.rules, profileSelect.value);
+  const name = next.profiles.find((profile) => profile.id === next.activeProfile)?.name ?? "";
+  appliedToast = t("toastProfile", name);
+  if (!current.status.nativeConnected) showToast(toast, appliedToast);
+  sendRules(next);
 });
 
 settings.addEventListener("click", () => {
@@ -293,10 +348,21 @@ document.addEventListener("keydown", (event) => {
 
 port.onMessage.addListener((message: unknown) => {
   if (!message || typeof message !== "object") return;
-  const state = message as { type?: string; state?: PopupSnapshot };
+  const state = message as {
+    type?: string;
+    state?: PopupSnapshot;
+    icons?: Record<string, string>;
+    levels?: Record<string, number>;
+  };
   if (state.type === "state" && state.state) {
     current = state.state;
     render();
+  } else if (state.type === "icons" && state.icons) {
+    Object.assign(icons, state.icons);
+    for (const row of rows.values()) updateIcon(row);
+  } else if (state.type === "levels" && state.levels) {
+    levels = state.levels;
+    for (const row of rows.values()) updateMeter(row);
   }
 });
 

@@ -377,5 +377,68 @@
   },
   "valueUnknown": {
     "message": "Desconhecido"
+  },
+  "profile": {
+    "message": "Perfil"
+  },
+  "profileMeeting": {
+    "message": "Reunião"
+  },
+  "profileGame": {
+    "message": "Jogo"
+  },
+  "profileStream": {
+    "message": "Transmissão"
+  },
+  "toastProfile": {
+    "message": "Perfil $NAME$ em uso",
+    "placeholders": {
+      "name": {
+        "content": "$1"
+      }
+    }
+  },
+  "optionsProfiles": {
+    "message": "Perfis"
+  },
+  "optionsProfilesHelp": {
+    "message": "Cada perfil guarda a própria lista de aplicativos bloqueados. Escolher um perfil aplica a lista na hora, inclusive durante um compartilhamento."
+  },
+  "optionsProfileName": {
+    "message": "Nome do perfil"
+  },
+  "optionsProfileUse": {
+    "message": "Usar"
+  },
+  "optionsProfileActive": {
+    "message": "Em uso"
+  },
+  "optionsProfileDelete": {
+    "message": "Excluir"
+  },
+  "optionsProfileAdd": {
+    "message": "Adicionar perfil"
+  },
+  "optionsProfileNew": {
+    "message": "Novo perfil"
+  },
+  "optionsProfileBlocked": {
+    "message": "$COUNT$ bloqueados",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "optionsProfileLimit": {
+    "message": "Você pode ter até $COUNT$ perfis.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "optionsProfileBlockedOne": {
+    "message": "1 bloqueado"
   }
 }

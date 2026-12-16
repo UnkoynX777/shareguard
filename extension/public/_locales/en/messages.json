@@ -377,5 +377,68 @@
   },
   "valueUnknown": {
     "message": "Unknown"
+  },
+  "profile": {
+    "message": "Profile"
+  },
+  "profileMeeting": {
+    "message": "Meeting"
+  },
+  "profileGame": {
+    "message": "Game"
+  },
+  "profileStream": {
+    "message": "Stream"
+  },
+  "toastProfile": {
+    "message": "Profile $NAME$ in use",
+    "placeholders": {
+      "name": {
+        "content": "$1"
+      }
+    }
+  },
+  "optionsProfiles": {
+    "message": "Profiles"
+  },
+  "optionsProfilesHelp": {
+    "message": "Each profile keeps its own list of blocked applications. Choosing a profile applies its list at once, also during a share."
+  },
+  "optionsProfileName": {
+    "message": "Profile name"
+  },
+  "optionsProfileUse": {
+    "message": "Use"
+  },
+  "optionsProfileActive": {
+    "message": "In use"
+  },
+  "optionsProfileDelete": {
+    "message": "Delete"
+  },
+  "optionsProfileAdd": {
+    "message": "Add profile"
+  },
+  "optionsProfileNew": {
+    "message": "New profile"
+  },
+  "optionsProfileBlocked": {
+    "message": "$COUNT$ blocked",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "optionsProfileLimit": {
+    "message": "You can keep up to $COUNT$ profiles.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "optionsProfileBlockedOne": {
+    "message": "1 blocked"
   }
 }

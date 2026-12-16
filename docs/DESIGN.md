@@ -66,7 +66,7 @@ From top to bottom:
 3. A problem banner with one action, when there is a problem. A missing helper opens the setup guide; an outdated one opens the releases page.
 4. During a share, the sites receiving audio with Stop buttons, and the Mute button with its shortcut.
 5. Notices about the environment, such as a Remote Desktop session.
-6. Search, then the applications in three sections: Playing now, Blocked, and Other applications.
+6. Search and the profile picker, then the applications in three sections: Playing now, Blocked, and Other applications. Each row shows the application's own icon, or its first letter on a colored square when there is none, and a level meter while it makes sound. The meter is green for an allowed application and red for a blocked one, so you can see a blocked application playing without hearing it in the share.
 7. Show background processes, Settings, Help, and a line of playback numbers during a share.
 
 While the first state loads, the status and the list show placeholders. When a rule is applied, a short Rules applied message appears and is read by screen readers.

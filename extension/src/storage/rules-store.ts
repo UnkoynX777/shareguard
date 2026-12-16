@@ -1,3 +1,4 @@
+import { normalizeProfiles } from "../shared/profiles";
 import type { ExtensionRules } from "../shared/types";
 import { browserAdapter } from "../platform/browser/adapters";
 
@@ -15,7 +16,13 @@ function isRules(value: unknown): value is ExtensionRules {
 }
 
 export function defaultRules(): ExtensionRules {
-  return { protectionEnabled: true, blockedApplications: [], showAllProcesses: false, shareMuted: false };
+  return {
+    protectionEnabled: true,
+    blockedApplications: [],
+    showAllProcesses: false,
+    shareMuted: false,
+    ...normalizeProfiles([], undefined, []),
+  };
 }
 
 export async function loadRules(): Promise<ExtensionRules> {
@@ -25,11 +32,14 @@ export async function loadRules(): Promise<ExtensionRules> {
     await browserAdapter().setStorage(STORAGE_KEY, rules);
     return rules;
   }
+  const extra = value as { shareMuted?: unknown; profiles?: unknown; activeProfile?: unknown };
+  const blockedApplications = [...new Set(value.blockedApplications.map((name) => name.toLowerCase()))];
   return {
     protectionEnabled: value.protectionEnabled,
-    blockedApplications: value.blockedApplications.map((name) => name.toLowerCase()),
+    blockedApplications,
     showAllProcesses: value.showAllProcesses,
-    shareMuted: (value as { shareMuted?: unknown }).shareMuted === true,
+    shareMuted: extra.shareMuted === true,
+    ...normalizeProfiles(extra.profiles, extra.activeProfile, blockedApplications),
   };
 }
 

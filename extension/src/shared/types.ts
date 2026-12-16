@@ -21,6 +21,14 @@ export interface ExtensionRules {
   readonly blockedApplications: readonly string[];
   readonly showAllProcesses: boolean;
   readonly shareMuted: boolean;
+  readonly profiles: readonly Profile[];
+  readonly activeProfile: string;
+}
+
+export interface Profile {
+  readonly id: string;
+  readonly name: string;
+  readonly blocked: readonly string[];
 }
 
 export type Problem = "" | "helper-missing" | "helper-outdated";

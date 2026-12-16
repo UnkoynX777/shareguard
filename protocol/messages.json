@@ -1,5 +1,5 @@
 {
-  "protocolVersion": 3,
+  "protocolVersion": 4,
   "minProtocolVersion": 3,
   "enums": {
     "Browser": ["chromium", "firefox"],
@@ -27,6 +27,14 @@
       "executable": { "type": "string", "maxLength": 512 },
       "audioActive": "bool",
       "processCount": "uint"
+    },
+    "AppIcon": {
+      "id": { "type": "string", "maxLength": 512 },
+      "png": { "type": "string", "maxLength": 16384 }
+    },
+    "AppLevel": {
+      "id": { "type": "string", "maxLength": 512 },
+      "level": "uint"
     }
   },
   "toHelper": {
@@ -37,6 +45,12 @@
     },
     "GET_PROCESS_SNAPSHOT": {
       "includeBackground": { "type": "bool", "optional": true }
+    },
+    "GET_APP_ICONS": {
+      "ids": { "type": "array", "items": { "type": "string", "maxLength": 512 }, "maxItems": 32 }
+    },
+    "SET_LEVEL_METERS": {
+      "enabled": "bool"
     },
     "SET_AUDIO_POLICY": {
       "protectionEnabled": "bool",
@@ -63,6 +77,12 @@
       "added": { "type": "array", "items": "ProcessInfo", "maxItems": 4096 },
       "removed": { "type": "array", "items": { "type": "string", "maxLength": 512 }, "maxItems": 4096 },
       "updated": { "type": "array", "items": "ProcessInfo", "maxItems": 4096 }
+    },
+    "APP_ICONS": {
+      "icons": { "type": "array", "items": "AppIcon", "maxItems": 32 }
+    },
+    "AUDIO_LEVELS": {
+      "levels": { "type": "array", "items": "AppLevel", "maxItems": 4096 }
     },
     "AUDIO_POLICY_APPLIED": {
       "captureStrategy": "CaptureStrategy",

@@ -22,6 +22,7 @@ struct ApplicationGroup {
   std::string id;
   std::string displayName;
   std::string executableName;
+  std::wstring executablePath;
   std::vector<std::uint32_t> rootPids;
   std::vector<std::uint32_t> pids;
   bool audioActive = false;
