@@ -1,11 +1,15 @@
 #include "audio/engine/AudioEngine.hpp"
 
+#include "audio/engine/PacketTimer.hpp"
+#include "audio/engine/SourceJitter.hpp"
 #include "logging/Logger.hpp"
 #include "platform/windows/ComRuntime.hpp"
 #include "platform/windows/WindowsVersion.hpp"
 
+#include <avrt.h>
 #include <algorithm>
 #include <cstring>
+#include <unordered_map>
 
 namespace shareguard {
 namespace {
@@ -489,7 +493,8 @@ void AudioEngine::logDiagnostics(std::chrono::steady_clock::time_point& lastLog,
   Logger::info(
       "audio capture=" + std::to_string(captureRate) + "/s mixed=" + std::to_string(mixedRate) +
       "/s sent=" + std::to_string(sentRate) + "/s queue=" + std::to_string(queueMs) + "ms discontinuities=" +
-      std::to_string(breaks) + " drops=" + std::to_string(drops) + " waits=" + std::to_string(starved_.load()) +
+      std::to_string(breaks) + " drops=" + std::to_string(drops) + " underruns=" + std::to_string(starved_.load()) +
+      " jitterDrops=" + std::to_string(jitterDrops_.load()) + " resyncs=" + std::to_string(timerResyncs_.load()) +
       " rate=" + std::to_string(rate) + " session=" + std::to_string(sessionId_.load()) +
       " generation=" + std::to_string(generation_.load()) + " revision=" + std::to_string(appliedRevision_.load()) +
       "/" + std::to_string(mailbox_.revision()) + " received=" + std::to_string(mailbox_.received()) +
@@ -500,83 +505,56 @@ void AudioEngine::logDiagnostics(std::chrono::steady_clock::time_point& lastLog,
 }
 
 void AudioEngine::loop(std::stop_token stop) {
+  DWORD taskIndex = 0;
+  HANDLE mmcss = AvSetMmThreadCharacteristicsW(L"Pro Audio", &taskIndex);
   auto lastLog = std::chrono::steady_clock::now();
   std::uint64_t lastCaptured = 0;
   std::uint64_t lastMixed = 0;
   std::uint64_t lastSent = 0;
+  PacketTimer timer(std::chrono::milliseconds(kPacketFrames * 1000 / kCanonicalRate));
+  std::unordered_map<AudioRingBuffer*, SourceJitter> jitters;
+  std::shared_ptr<AudioGraph> mixedGraph;
+  float block[kPacketFrames * 2];
+  float source[kPacketFrames * 2];
 
   while (!stop.stop_requested()) {
+    const int due = timer.waitForPackets(stop);
     const auto graph = published_.load();
     if (!live_.load() || !graph) {
-      std::this_thread::sleep_for(std::chrono::milliseconds(5));
       logDiagnostics(lastLog, lastCaptured, lastMixed, lastSent);
       continue;
     }
-    if (graph->inputs.empty()) {
-      float block[kPacketFrames * 2] = {};
-      AudioFrame frame;
-      frame.sequence = ++sequence_;
-      quantizeStereo(block, kPacketFrames, frame.pcm);
-      enqueue(std::move(frame));
-      std::this_thread::sleep_for(std::chrono::milliseconds(20));
-      logDiagnostics(lastLog, lastCaptured, lastMixed, lastSent);
-      continue;
+    if (graph != mixedGraph) {
+      std::erase_if(jitters, [&](const auto& entry) {
+        return std::find(graph->inputs.begin(), graph->inputs.end(), entry.first) == graph->inputs.end();
+      });
+      mixedGraph = graph;
     }
-
-    std::vector<AudioRingBuffer*> ready;
-    AudioRingBuffer* waiting = nullptr;
-    size_t least = static_cast<size_t>(-1);
-    int inputs = 0;
-    ready.reserve(graph->inputs.size());
-    for (AudioRingBuffer* input : graph->inputs) {
-      if (input == nullptr) continue;
-      ++inputs;
-      const size_t have = input->available();
-      if (have >= static_cast<size_t>(kPacketFrames)) {
-        ready.push_back(input);
-      } else if (have < least) {
-        least = have;
-        waiting = input;
-      }
-    }
-    const bool complete = inputs > 0 && static_cast<int>(ready.size()) == inputs;
-    if (!complete && ready.empty()) {
-      starved_.fetch_add(1);
-      if (waiting != nullptr) {
-        waiting->waitFor(static_cast<size_t>(kPacketFrames), stop, std::chrono::milliseconds(10));
-      } else {
-        std::this_thread::sleep_for(std::chrono::milliseconds(5));
-      }
-    } else if (!complete) {
-      starved_.fetch_add(1);
-      if (waiting != nullptr) {
-        waiting->waitFor(static_cast<size_t>(kPacketFrames), stop, std::chrono::milliseconds(20));
-      }
-      ready.clear();
+    for (int packet = 0; packet < due; ++packet) {
+      std::fill(std::begin(block), std::end(block), 0.0f);
       for (AudioRingBuffer* input : graph->inputs) {
-        if (input != nullptr && input->available() >= static_cast<size_t>(kPacketFrames)) {
-          ready.push_back(input);
-        }
+        if (input == nullptr) continue;
+        if (!jitters.try_emplace(input).first->second.read(*input, source)) continue;
+        for (size_t index = 0; index < std::size(block); ++index) block[index] += source[index];
       }
-      if (ready.empty()) {
-        continue;
-      }
-      float block[kPacketFrames * 2];
-      mixer_.mix(ready, block, kPacketFrames);
-      AudioFrame frame;
-      frame.sequence = ++sequence_;
-      quantizeStereo(block, kPacketFrames, frame.pcm);
-      enqueue(std::move(frame));
-    } else {
-      float block[kPacketFrames * 2];
-      mixer_.mix(ready, block, kPacketFrames);
+      for (float& sample : block) sample = std::clamp(sample, -1.0f, 1.0f);
       AudioFrame frame;
       frame.sequence = ++sequence_;
       quantizeStereo(block, kPacketFrames, frame.pcm);
       enqueue(std::move(frame));
     }
+    std::uint64_t underruns = 0;
+    std::uint64_t dropped = 0;
+    for (const auto& [input, jitter] : jitters) {
+      underruns += jitter.underruns();
+      dropped += jitter.droppedFrames();
+    }
+    starved_.store(underruns);
+    jitterDrops_.store(dropped);
+    timerResyncs_.store(timer.resyncs());
     logDiagnostics(lastLog, lastCaptured, lastMixed, lastSent);
   }
+  if (mmcss != nullptr) AvRevertMmThreadCharacteristics(mmcss);
 }
 
 }

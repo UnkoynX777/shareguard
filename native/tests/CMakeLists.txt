@@ -6,6 +6,7 @@ add_executable(shareguard-tests
   PolicyMailboxTests.cpp
   AudioRingBufferTests.cpp
   AudioFormatTests.cpp
+  SourceJitterTests.cpp
   InboundMessageTests.cpp
   ProcessTreeTests.cpp
 )

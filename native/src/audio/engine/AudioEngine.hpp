@@ -1,7 +1,6 @@
 #pragma once
 
 #include "audio/capture/ProcessCapturePool.hpp"
-#include "audio/engine/AudioMixer.hpp"
 #include "audio/engine/AudioPolicyEngine.hpp"
 #include "audio/engine/PolicyMailbox.hpp"
 #include "audio/format/AudioFrame.hpp"
@@ -69,7 +68,6 @@ class AudioEngine {
 
   AudioPolicyEngine policyEngine_;
   PolicyMailbox mailbox_;
-  AudioMixer mixer_;
   ProcessCapturePool pool_;
   std::shared_ptr<CaptureSource> direct_;
   CaptureStrategy strategyFloor_ = CaptureStrategy::SystemLoopback;
@@ -105,6 +103,8 @@ class AudioEngine {
   std::atomic<std::uint64_t> sentFrames_{0};
   std::atomic<std::uint64_t> transportDrops_{0};
   std::atomic<std::uint64_t> starved_{0};
+  std::atomic<std::uint64_t> jitterDrops_{0};
+  std::atomic<std::uint64_t> timerResyncs_{0};
   std::atomic<std::uint64_t> incremental_{0};
   std::atomic<std::uint64_t> fullRebuilds_{0};
   std::atomic<std::uint64_t> expectedStops_{0};

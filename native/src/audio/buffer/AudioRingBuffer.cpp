@@ -34,17 +34,11 @@ void AudioRingBuffer::push(const float* interleavedStereo, size_t frames) {
     input += run * 2;
     remaining -= run;
   }
-  ready_.notify_all();
 }
 
 size_t AudioRingBuffer::available() const {
   std::lock_guard<std::mutex> lock(mutex_);
   return availableFrames_;
-}
-
-bool AudioRingBuffer::waitFor(size_t minFrames, std::stop_token stop, std::chrono::milliseconds timeout) {
-  std::unique_lock<std::mutex> lock(mutex_);
-  return ready_.wait_for(lock, stop, timeout, [&] { return availableFrames_ >= minFrames; });
 }
 
 size_t AudioRingBuffer::pull(float* interleavedStereo, size_t frames) {
