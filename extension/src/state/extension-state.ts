@@ -9,5 +9,6 @@ export function createStatus(rules: ExtensionRules, nativeConnected: boolean, sh
     captureStrategy: "SystemLoopback",
     blockedCount: rules.blockedApplications.length,
     lastError: "",
+    shares: [],
   };
 }

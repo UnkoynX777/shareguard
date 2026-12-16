@@ -95,6 +95,7 @@ function checkShare(share: Share): void {
 
 function checkShares(): void {
   for (const share of [...shares]) checkShare(share);
+  if (shares.size > 0) post(PAGE_REQUEST.heartbeat);
 }
 
 function adopt(share: Share, track: MediaStreamTrack): void {

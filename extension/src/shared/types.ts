@@ -20,6 +20,11 @@ export interface ExtensionRules {
   showAllProcesses: boolean;
 }
 
+export interface ActiveShare {
+  origin: string;
+  tabId: number | null;
+}
+
 export interface ShareStatus {
   nativeConnected: boolean;
   protectionEnabled: boolean;
@@ -28,6 +33,7 @@ export interface ShareStatus {
   captureStrategy: string;
   blockedCount: number;
   lastError: string;
+  shares: ActiveShare[];
 }
 
 export interface PopupSnapshot {
