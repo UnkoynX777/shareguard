@@ -80,5 +80,6 @@ try {
 
 $expected = ($tones | Where-Object { -not $_.Blocked } | ForEach-Object { $_.Frequency }) -join ","
 $forbidden = ($tones | Where-Object { $_.Blocked } | ForEach-Object { $_.Frequency }) -join ","
-node (Join-Path $PSScriptRoot "analyze-wav.mjs") $wav --expect $expected --forbid $forbidden --control "1700,3500"
+$switchGap = if ($Scenario -eq "late-start") { 300 } else { 0 }
+node (Join-Path $PSScriptRoot "analyze-wav.mjs") $wav --expect $expected --forbid $forbidden --control "1700,3500" --switch-gap-ms $switchGap
 exit $LASTEXITCODE

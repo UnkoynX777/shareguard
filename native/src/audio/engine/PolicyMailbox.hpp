@@ -35,6 +35,11 @@ class PolicyMailbox {
     return revision_;
   }
 
+  AudioPolicy peek() const {
+    std::lock_guard<std::mutex> lock(mutex_);
+    return policy_;
+  }
+
   std::uint64_t revision() const {
     std::lock_guard<std::mutex> lock(mutex_);
     return revision_;

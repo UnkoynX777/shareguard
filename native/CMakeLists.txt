@@ -44,6 +44,7 @@ add_library(shareguard_core STATIC
   src/process/ProcessTree.cpp
   src/process/ProcessCatalog.cpp
   src/process/AudioSessionCatalog.cpp
+  src/process/AudioSessionWatcher.cpp
   src/process/ProcessMonitor.cpp
   src/policy/AudioPolicy.cpp
   src/audio/format/AudioConverter.cpp

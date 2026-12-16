@@ -228,13 +228,16 @@ int captureWav(const std::wstring& path, int seconds, const std::vector<std::str
   }
   Logger::info(std::string("strategy changed: ") + captureStrategyName(engine.strategy()));
   {
-    ProcessMonitor monitor(catalog, [&](const ProcessSnapshot& snapshot) {
-      {
-        std::lock_guard<std::mutex> lock(snapshotMutex);
-        latest = snapshot;
-      }
-      engine.noteSnapshot();
-    });
+    ProcessMonitor monitor(
+        catalog,
+        [&](const ProcessSnapshot& snapshot) {
+          {
+            std::lock_guard<std::mutex> lock(snapshotMutex);
+            latest = snapshot;
+          }
+          engine.noteSnapshot();
+        },
+        [&](std::uint32_t pid) { engine.noteAudioSession(pid); });
     std::this_thread::sleep_for(std::chrono::seconds(seconds));
   }
   engine.stop();
@@ -274,23 +277,26 @@ int serve() {
     return latest;
   };
 
-  ProcessMonitor monitor(catalog, [&](const ProcessSnapshot& snapshot) {
-    std::string diff;
-    {
-      std::lock_guard<std::mutex> lock(snapshotMutex);
-      latest = snapshot;
-      if (!accepted) {
-        return;
-      }
-      std::vector<ApplicationGroup> visible = visibleGroups(snapshot.groups, includeBackground.load());
-      diff = processDiffJson(published, visible);
-      published = std::move(visible);
-    }
-    engine.noteSnapshot();
-    if (!diff.empty()) {
-      host.send(diff);
-    }
-  });
+  ProcessMonitor monitor(
+      catalog,
+      [&](const ProcessSnapshot& snapshot) {
+        std::string diff;
+        {
+          std::lock_guard<std::mutex> lock(snapshotMutex);
+          latest = snapshot;
+          if (!accepted) {
+            return;
+          }
+          std::vector<ApplicationGroup> visible = visibleGroups(snapshot.groups, includeBackground.load());
+          diff = processDiffJson(published, visible);
+          published = std::move(visible);
+        }
+        engine.noteSnapshot();
+        if (!diff.empty()) {
+          host.send(diff);
+        }
+      },
+      [&](std::uint32_t pid) { engine.noteAudioSession(pid); });
 
   MessageDispatcher dispatcher;
   MessageDispatcher::Actions actions;

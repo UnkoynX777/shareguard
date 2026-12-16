@@ -87,7 +87,7 @@ powershell -ExecutionPolicy Bypass -File .\scripts\audio-harness.ps1 -Scenario d
 | Scenario | What it does |
 | --- | --- |
 | `steady` | All three tones play before the capture starts |
-| `late-start` | The blocked tone starts two seconds into the capture |
+| `late-start` | The blocked tone starts two seconds into the capture. One silence of up to 300 ms is allowed while the privacy gate closes and the exclusion starts |
 | `mix` | Adds a second blocked tone at 900 Hz, so two process trees are blocked and the helper mixes each allowed application separately |
 | `device` | The blocked tone stays silent and the 2600 Hz tone plays on an output that is not the default, so the capture must record every device |
 

@@ -57,6 +57,20 @@ std::vector<std::uint32_t> allowedIncludeRoots(const ProcessSnapshot& snapshot, 
 
 }
 
+bool planCaptures(const CapturePlan& plan, std::uint32_t pid,
+                  const std::unordered_map<std::uint32_t, std::uint32_t>& parents) {
+  switch (plan.strategy) {
+    case CaptureStrategy::SystemLoopback:
+      return true;
+    case CaptureStrategy::SingleProcessExclusion:
+      return pid != plan.excludeRootPid && !isDescendantOf(pid, plan.excludeRootPid, parents);
+    case CaptureStrategy::AllowedProcessMix:
+      return std::any_of(plan.includeRootPids.begin(), plan.includeRootPids.end(),
+                         [&](std::uint32_t root) { return pid == root || isDescendantOf(pid, root, parents); });
+  }
+  return true;
+}
+
 CapturePlan AudioPolicyEngine::mixPlan(const ProcessSnapshot& snapshot, const AudioPolicy& policy) const {
   CapturePlan result;
   result.strategy = CaptureStrategy::AllowedProcessMix;
