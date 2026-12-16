@@ -90,6 +90,9 @@ std::vector<ApplicationGroup> groupProcesses(const std::vector<RawProcess>& proc
     if (windowPids.contains(process.pid)) {
       group.hasWindow = true;
     }
+    if (group.executablePath.empty() || (root == process.pid && group.displayName.empty())) {
+      group.executablePath = process.executablePath;
+    }
     if (root == process.pid && group.displayName.empty()) {
       group.displayName = displayNameForPath(process.executablePath, process.executableName);
     }

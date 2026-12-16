@@ -45,6 +45,12 @@ std::vector<std::string> dispatch(const std::string& json) {
   actions.status = [] { return statusJson(false, false, true, "SystemLoopback", 0, 0, ""); };
   actions.strategyName = [] { return "SystemLoopback"; };
   actions.blockedCount = [] { return 0; };
+  actions.appIcons = [](const std::vector<std::string>& ids) {
+    std::vector<std::pair<std::string, std::vector<std::uint8_t>>> icons;
+    for (const std::string& id : ids) icons.emplace_back(id, std::vector<std::uint8_t>{0x89, 0x50, 0x4e, 0x47});
+    return appIconsJson(icons);
+  };
+  actions.setLevelMeters = [&sent](bool enabled) { sent.push_back(enabled ? "meters on" : "meters off"); };
   MessageDispatcher{}.handle(json, [&](const std::string& message) { sent.push_back(message); }, actions);
   return sent;
 }
@@ -214,4 +220,37 @@ TEST_CASE("reads the mute all flag of a policy") {
   CHECK(policyFromMessage(message).muteAll);
   const std::string plain = R"({"type":"SET_AUDIO_POLICY","protectionEnabled":true,"blocked":[],"revision":3})";
   CHECK_FALSE(policyFromMessage(std::get<protocol::SetAudioPolicyMessage>(parse(plain))).muteAll);
+}
+
+TEST_SUITE("protocol messages") {
+  TEST_CASE("answers an icon request with one entry per application") {
+    const std::vector<std::string> sent = dispatch(R"({"type":"GET_APP_ICONS","ids":["spotify.exe","code.exe"]})");
+    REQUIRE(sent.size() == 1);
+    const auto message = std::get<protocol::AppIconsMessage>(reply(sent[0]));
+    REQUIRE(message.icons.size() == 2);
+    CHECK(message.icons[0].id == "spotify.exe");
+    CHECK(message.icons[0].png == "iVBORw==");
+  }
+
+  TEST_CASE("leaves out an icon that is too large instead of sending a broken message") {
+    const std::vector<std::uint8_t> huge(20000, 1);
+    const auto message = std::get<protocol::AppIconsMessage>(reply(appIconsJson({{"big.exe", huge}})));
+    REQUIRE(message.icons.size() == 1);
+    CHECK(message.icons[0].png.empty());
+  }
+
+  TEST_CASE("turns level meters on and off and reports levels") {
+    CHECK(dispatch(R"({"type":"SET_LEVEL_METERS","enabled":true})") == std::vector<std::string>{"meters on"});
+    CHECK(dispatch(R"({"type":"SET_LEVEL_METERS","enabled":false})") == std::vector<std::string>{"meters off"});
+    const auto message = std::get<protocol::AudioLevelsMessage>(reply(audioLevelsJson({{"spotify.exe", 67}})));
+    REQUIRE(message.levels.size() == 1);
+    CHECK(message.levels[0].level == 67);
+  }
+
+  TEST_CASE("refuses an icon request for too many applications") {
+    std::string ids;
+    for (int index = 0; index < 33; ++index) ids += (index == 0 ? "\"a" : ",\"a") + std::to_string(index) + "\"";
+    const std::string json = R"({"type":"GET_APP_ICONS","ids":[)" + ids + "]}";
+    CHECK_FALSE(rejection(json).empty());
+  }
 }
