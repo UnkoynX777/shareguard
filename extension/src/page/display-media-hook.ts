@@ -1,6 +1,6 @@
 import { onExtensionMessage, postToExtension, type ExtensionMessage } from "./page-connection";
 import { natives } from "./natives";
-import { FAILURE_MESSAGE, SAMPLE_RATE } from "../shared/constants";
+import { SAMPLE_RATE } from "../shared/constants";
 import { PAGE_EVENT, PAGE_REQUEST } from "../protocol/page-protocol";
 import { PageAudioRuntime } from "./audio-runtime";
 import { shouldReplaceAudio } from "./share-decision";
@@ -152,7 +152,7 @@ async function protect(stream: MediaStream, contextPromise: Promise<AudioContext
     await runtime.close();
     await discardPrepared();
     stripAudio(stream);
-    post(PAGE_REQUEST.protectFailed, { message: FAILURE_MESSAGE });
+    post(PAGE_REQUEST.protectFailed);
     return stream;
   }
 }

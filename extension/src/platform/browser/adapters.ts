@@ -9,6 +9,16 @@ interface StorageArea {
 interface ActionApi {
   setBadgeText(details: { text: string; tabId?: number }): Promise<void> | void;
   setBadgeBackgroundColor(details: { color: string; tabId?: number }): Promise<void> | void;
+  setIcon(details: { path: Record<string, string> }): Promise<void> | void;
+}
+
+interface CommandsApi {
+  onCommand: { addListener(listener: (command: string) => void): void };
+  getAll(): Promise<{ name?: string; shortcut?: string }[]>;
+}
+
+interface TabsApi {
+  create(properties: { url: string }): unknown;
 }
 
 interface NotificationApi {
@@ -22,6 +32,8 @@ interface RuntimeApi {
   connect(connectInfo: { name: string }): ExtensionPort;
   connectNative(host: string): ExtensionPort;
   onConnect: { addListener(listener: (port: ExtensionPort) => void): void };
+  onInstalled: { addListener(listener: (details: { reason: string }) => void): void };
+  openOptionsPage(): Promise<void> | void;
   getURL(path: string): string;
   getManifest(): { version: string };
   lastError?: { message?: string };
@@ -32,6 +44,8 @@ interface WebExtensionNamespace {
   storage: { local: StorageArea };
   action: ActionApi;
   notifications: NotificationApi;
+  commands?: CommandsApi;
+  tabs?: TabsApi;
 }
 
 class WebExtensionAdapter implements BrowserAdapter {
@@ -90,6 +104,36 @@ class WebExtensionAdapter implements BrowserAdapter {
       priority: 2,
     });
     if (isPromise(result)) await result;
+  }
+
+  async setIcon(paths: Record<string, string>): Promise<void> {
+    const result = this.namespace.action.setIcon({ path: paths });
+    if (isPromise(result)) await result;
+  }
+
+  async openOptionsPage(): Promise<void> {
+    const result = this.namespace.runtime.openOptionsPage();
+    if (isPromise(result)) await result;
+  }
+
+  async openTab(url: string): Promise<void> {
+    const result = this.namespace.tabs?.create({ url });
+    if (isPromise(result)) await result;
+  }
+
+  onCommand(listener: (command: string) => void): void {
+    this.namespace.commands?.onCommand.addListener(listener);
+  }
+
+  onInstalled(listener: (reason: string) => void): void {
+    this.namespace.runtime.onInstalled.addListener((details) => {
+      listener(details.reason);
+    });
+  }
+
+  async commandShortcut(name: string): Promise<string> {
+    const commands = (await this.namespace.commands?.getAll()) ?? [];
+    return commands.find((command) => command.name === name)?.shortcut ?? "";
   }
 
   lastDisconnectReason(): string {

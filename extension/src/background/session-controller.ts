@@ -1,4 +1,5 @@
-import { FAILURE_MESSAGE } from "../shared/constants";
+import { helperErrorText } from "../shared/errors";
+import { t } from "../shared/i18n";
 import type { ActiveShare, NativeMessage } from "../shared/types";
 import type { ExtensionPort } from "../platform/browser/BrowserAdapter";
 import { NativeConnection } from "./native-connection";
@@ -88,7 +89,7 @@ export class SessionController {
   nativeLost(): void {
     this.capturing = false;
     const waiting = this.pending.splice(0);
-    for (const waiter of waiting) waiter.reject(new Error(FAILURE_MESSAGE));
+    for (const waiter of waiting) waiter.reject(new Error(t("errorShareUnprotected")));
   }
 
   async resume(): Promise<void> {
@@ -161,7 +162,7 @@ export class SessionController {
       const timer = setTimeout(() => {
         const index = this.pending.indexOf(pending);
         if (index >= 0) this.pending.splice(index, 1);
-        reject(new Error(FAILURE_MESSAGE));
+        reject(new Error(t("errorShareUnprotected")));
       }, timeoutMs);
       this.pending.push(pending);
     });
@@ -185,7 +186,7 @@ export class SessionController {
     this.native.send({ type: "START_CAPTURE" });
     const message = await this.waitFor((item) => item.type === "CAPTURE_STARTED" || item.type === "ERROR", 15000);
     if (message.type === "ERROR") {
-      this.lastError = message.message || FAILURE_MESSAGE;
+      this.lastError = helperErrorText(message.code, message.message);
       throw new Error(this.lastError);
     }
     this.capturing = true;
@@ -208,7 +209,7 @@ export class SessionController {
     }
     if (message.type === "CAPTURE_STOPPED") this.capturing = false;
     if (message.type === "ERROR" && this.sharing()) {
-      this.lastError = message.message || FAILURE_MESSAGE;
+      this.lastError = helperErrorText(message.code, message.message);
       this.capturing = false;
       this.broadcast({ type: "capture-error", message: this.lastError, code: message.code });
     }

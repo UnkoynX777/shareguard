@@ -20,7 +20,7 @@ describe("environment notices", () => {
   it("explains the silenced mode on builds without per-application capture", () => {
     const [notice] = environmentNotices({ ...modern, processLoopback: false, windowsBuild: 18363 });
     expect(notice).toContain("18363");
-    expect(notice).toContain("silenced");
+    expect(notice).toContain("silent");
   });
 
   it("reports a missing output device and a remote session", () => {

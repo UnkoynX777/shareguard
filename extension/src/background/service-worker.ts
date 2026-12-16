@@ -1,16 +1,10 @@
-import {
-  FAILURE_MESSAGE,
-  HELPER_OUTDATED_MESSAGE,
-  NATIVE_NOT_INSTALLED_MESSAGE,
-  POLICY_UNCONFIRMED_MESSAGE,
-  PROTOCOL_UNSUPPORTED_MESSAGE,
-  UNSUPPORTED_BROWSER_MESSAGE,
-} from "../shared/constants";
 import type { ExtensionPort } from "../platform/browser/BrowserAdapter";
 import { browserAdapter } from "../platform/browser/adapters";
 import { detectCapabilities } from "../platform/capabilities/detectCapabilities";
 import { browserNotices, environmentNotices } from "../shared/environment";
-import type { ExtensionRules, PlaybackStats, PopupSnapshot, ShareStatus } from "../shared/types";
+import { helperErrorText } from "../shared/errors";
+import { t } from "../shared/i18n";
+import type { ActionState, ExtensionRules, PlaybackStats, PopupSnapshot, ShareStatus } from "../shared/types";
 import { helloMessage, policyMessage, protocolOverlaps, snapshotRequest } from "../protocol/native-protocol";
 import { loadRules, saveRules } from "../storage/rules-store";
 import { retryWithin } from "../shared/retry";
@@ -26,10 +20,17 @@ function freezeRules(next: ExtensionRules): ExtensionRules {
     protectionEnabled: next.protectionEnabled,
     blockedApplications: Object.freeze([...new Set(next.blockedApplications.map((name) => name.toLowerCase()))]),
     showAllProcesses: next.showAllProcesses,
+    shareMuted: next.shareMuted === true,
   });
 }
 
-let rules: ExtensionRules = freezeRules({ protectionEnabled: true, blockedApplications: [], showAllProcesses: false });
+const MUTE_COMMAND = "mute-share";
+let rules: ExtensionRules = freezeRules({
+  protectionEnabled: true,
+  blockedApplications: [],
+  showAllProcesses: false,
+  shareMuted: false,
+});
 let status: ShareStatus = createStatus(rules, false, false);
 let ready: Promise<void> | null = null;
 let recovering: Promise<void> | null = null;
@@ -40,28 +41,38 @@ let hostMessage = "";
 let policyRevision = 0;
 let seenPolicyRevision = 0;
 const popups = new Set<ExtensionPort>();
-const badgedTabs = new Set<number>();
 const SWEEP_INTERVAL_MS = 15000;
+let wasSharing = false;
+let actionKey = "";
 
 const session = new SessionController(native, () => {
-  status.sharing = session.sharing();
+  const sharing = session.sharing();
+  status.sharing = sharing;
   status.capturing = session.isCapturing();
   status.lastError = session.error();
-  updateShareBadges();
+  if (wasSharing && !sharing && rules.shareMuted) void applyRules({ ...rules, shareMuted: false });
+  wasSharing = sharing;
   publish();
 });
 
-function updateShareBadges(): void {
+function actionState(): ActionState {
+  if (status.problem || (status.lastError && !status.reconnecting)) return "error";
+  if (session.sharing()) return "sharing";
+  return rules.protectionEnabled ? "on" : "off";
+}
+
+function updateAction(): void {
+  const state = actionState();
+  const key = `${state}:${String(rules.shareMuted)}`;
+  if (key === actionKey) return;
+  actionKey = key;
   const adapter = browserAdapter();
-  const active = new Set(session.activeShares().flatMap((share) => (share.tabId === null ? [] : [share.tabId])));
-  for (const tabId of active) {
-    if (!badgedTabs.has(tabId)) void adapter.setBadge("ON", "#15803d", tabId).catch(() => undefined);
-  }
-  for (const tabId of badgedTabs) {
-    if (!active.has(tabId)) void adapter.setBadge("", undefined, tabId).catch(() => undefined);
-  }
-  badgedTabs.clear();
-  for (const tabId of active) badgedTabs.add(tabId);
+  void adapter
+    .setIcon({ 16: `icons/action-${state}-16.png`, 32: `icons/action-${state}-32.png` })
+    .catch(() => undefined);
+  void adapter
+    .setBadge(rules.shareMuted ? t("badgeMuted") : "", rules.shareMuted ? "#DC2626" : undefined)
+    .catch(() => undefined);
 }
 
 native.addListener((message) => {
@@ -85,8 +96,8 @@ native.addListener((message) => {
       publish();
     }
   } else if (message.type === "ERROR") {
-    status.lastError = message.message;
-    if (session.sharing()) notify(message.message);
+    status.lastError = helperErrorText(message.code, message.message);
+    if (session.sharing()) notify(status.lastError);
     publish();
   } else if (message.type === "STATS") {
     status.helperStats = {
@@ -111,7 +122,6 @@ native.addListener((message) => {
     status.captureStrategy = message.captureStrategy;
     status.capturing = true;
     status.lastError = "";
-    clearBadge();
     publish();
   }
 });
@@ -123,7 +133,8 @@ native.onDisconnect((reason) => {
   status.capturing = false;
   session.nativeLost();
   const missing = /not found|forbidden|Access denied|invalid/i.test(reason);
-  const message = hostMessage || (missing ? NATIVE_NOT_INSTALLED_MESSAGE : reason);
+  const message = hostMessage || (missing ? t("errorHelperMissing") : t("errorHelperStopped"));
+  if (missing && !hostMessage) status.problem = "helper-missing";
   hostMessage = "";
   if (recovering) return;
   if (session.sharing() && !missing) {
@@ -131,7 +142,7 @@ native.onDisconnect((reason) => {
   } else {
     status.lastError = message;
     if (session.sharing()) {
-      session.failClosed(message || FAILURE_MESSAGE);
+      session.failClosed(message || t("errorShareUnprotected"));
       notify(message);
     }
   }
@@ -157,7 +168,7 @@ function recover(reason: string): void {
     } else {
       ready = null;
       disconnectNative();
-      session.failClosed(reason || FAILURE_MESSAGE);
+      session.failClosed(reason || t("errorShareUnprotected"));
       status.lastError = session.error();
       notify(status.lastError);
     }
@@ -208,6 +219,7 @@ function snapshot(): PopupSnapshot {
 }
 
 function publish(): void {
+  updateAction();
   const state = snapshot();
   for (const port of popups) port.postMessage({ type: "state", state });
 }
@@ -216,24 +228,11 @@ function notify(message: string): void {
   const now = Date.now();
   if (now - lastNotifyAt < 5000) return;
   lastNotifyAt = now;
-  const adapter = browserAdapter();
-  void adapter.setBadge("!", "#9f1239");
-  void adapter.notify("shareguard-protection", "ShareGuard", message || FAILURE_MESSAGE);
-}
-
-function clearBadge(): void {
-  void browserAdapter().setBadge("");
-}
-
-function handshakeErrorMessage(code: string, message: string): string {
-  if (code === "PROTOCOL_VERSION_MISMATCH") return HELPER_OUTDATED_MESSAGE;
-  if (code === "PROTOCOL_UNSUPPORTED") return PROTOCOL_UNSUPPORTED_MESSAGE;
-  return message || FAILURE_MESSAGE;
+  void browserAdapter().notify("shareguard-protection", t("extName"), message || t("errorShareUnprotected"));
 }
 
 function versionNotice(nativeVersion: string, extensionVersion: string): string {
-  if (nativeVersion === extensionVersion) return "";
-  return `Native helper ${nativeVersion} and extension ${extensionVersion} are different releases. They work together; install the latest of both when convenient.`;
+  return nativeVersion === extensionVersion ? "" : t("noticeVersionsDiffer", nativeVersion, extensionVersion);
 }
 
 async function handshake(): Promise<void> {
@@ -244,26 +243,29 @@ async function handshake(): Promise<void> {
   native.send(helloMessage(adapter.family(), adapter.extensionVersion()));
   const ack = await session.waitFor((message) => message.type === "HELLO_ACK" || message.type === "ERROR", 8000);
   if (ack.type === "ERROR") {
-    hostMessage = handshakeErrorMessage(ack.code, ack.message);
+    hostMessage = helperErrorText(ack.code, ack.message);
+    if (ack.code === "PROTOCOL_VERSION_MISMATCH" || ack.code === "PROTOCOL_UNSUPPORTED")
+      status.problem = "helper-outdated";
     status.lastError = hostMessage;
     native.disconnect();
     throw new Error(hostMessage);
   }
-  if (ack.type !== "HELLO_ACK") throw new Error(FAILURE_MESSAGE);
+  if (ack.type !== "HELLO_ACK") throw new Error(t("errorShareUnprotected"));
   if (!protocolOverlaps(ack)) {
-    hostMessage = PROTOCOL_UNSUPPORTED_MESSAGE;
+    hostMessage = t("errorProtocolUnsupported");
+    status.problem = "helper-outdated";
     status.lastError = hostMessage;
     native.disconnect();
     throw new Error(hostMessage);
   }
   status.nativeVersion = ack.nativeVersion;
-  status.notice = [
+  status.capabilities = ack.capabilities;
+  status.problem = "";
+  status.notices = [
     versionNotice(ack.nativeVersion, adapter.extensionVersion()),
     ...environmentNotices(ack.capabilities),
     ...browserNotices(adapter.family()),
-  ]
-    .filter(Boolean)
-    .join(" ");
+  ].filter(Boolean);
   if (!snapshotSeen) {
     await session.waitFor((message) => message.type === "PROCESS_SNAPSHOT" || message.type === "ERROR", 8000);
   }
@@ -272,7 +274,7 @@ async function handshake(): Promise<void> {
     (message) => message.type === "AUDIO_POLICY_APPLIED" || message.type === "ERROR",
     8000,
   );
-  if (applied.type === "ERROR") throw new Error(applied.message || FAILURE_MESSAGE);
+  if (applied.type === "ERROR") throw new Error(helperErrorText(applied.code, applied.message));
   status.nativeConnected = true;
   status.lastError = "";
   if (rules.showAllProcesses) native.send(snapshotRequest(true));
@@ -308,7 +310,7 @@ async function applyRules(next: ExtensionRules): Promise<void> {
       );
     if (revision !== policyRevision) return;
     status.applying = false;
-    if (!confirmed) status.lastError = POLICY_UNCONFIRMED_MESSAGE;
+    if (!confirmed) status.lastError = t("errorRulesUnconfirmed");
   }
   await saveRules(rules);
   publish();
@@ -316,11 +318,20 @@ async function applyRules(next: ExtensionRules): Promise<void> {
 
 export function startBackground(): void {
   const capabilities = detectCapabilities();
-  if (!capabilities.nativeMessaging) {
-    status.lastError =
-      browserAdapter().family() === "firefox" ? UNSUPPORTED_BROWSER_MESSAGE : NATIVE_NOT_INSTALLED_MESSAGE;
-  }
-  browserAdapter().onConnect((port) => {
+  const adapter = browserAdapter();
+  const markUnavailable = (): void => {
+    if (capabilities.nativeMessaging) return;
+    status.lastError = adapter.family() === "firefox" ? t("errorBrowserUnsupported") : t("errorHelperMissing");
+    if (adapter.family() !== "firefox") status.problem = "helper-missing";
+  };
+  markUnavailable();
+  adapter.onCommand((command) => {
+    if (command === MUTE_COMMAND) void applyRules({ ...rules, shareMuted: !rules.shareMuted });
+  });
+  adapter.onInstalled((reason) => {
+    if (reason === "install") void adapter.openTab(adapter.getRuntimeUrl("onboarding.html")).catch(() => undefined);
+  });
+  adapter.onConnect((port) => {
     if (port.name === "popup") {
       popups.add(port);
       void ensureReady()
@@ -389,7 +400,7 @@ export function startBackground(): void {
               publish();
               return;
             }
-            const text = error instanceof Error ? error.message : FAILURE_MESSAGE;
+            const text = error instanceof Error ? error.message : t("errorShareUnprotected");
             notify(text);
             try {
               port.postMessage({ type: "share-failed", requestId: contentMessage.requestId, message: text });
@@ -409,7 +420,7 @@ export function startBackground(): void {
             await session.begin(client, count);
             port.postMessage({ type: "share-resumed", requestId: contentMessage.requestId });
           } catch (error) {
-            const text = error instanceof Error ? error.message : FAILURE_MESSAGE;
+            const text = error instanceof Error ? error.message : t("errorShareUnprotected");
             try {
               port.postMessage({ type: "share-failed", requestId: contentMessage.requestId, message: text });
             } catch {
@@ -425,7 +436,7 @@ export function startBackground(): void {
         if (!session.sharing() && popups.size === 0 && !recovering) disconnectNative();
         return;
       }
-      if (contentMessage.type === "protect-failed") notify(contentMessage.message || FAILURE_MESSAGE);
+      if (contentMessage.type === "protect-failed") notify(t("errorShareUnprotected"));
     });
   });
 
@@ -437,10 +448,7 @@ export function startBackground(): void {
     .then((loaded) => {
       rules = freezeRules(loaded);
       status = createStatus(rules, false, false);
-      if (!capabilities.nativeMessaging) {
-        status.lastError =
-          browserAdapter().family() === "firefox" ? UNSUPPORTED_BROWSER_MESSAGE : NATIVE_NOT_INSTALLED_MESSAGE;
-      }
+      markUnavailable();
     })
     .catch(() => undefined)
     .then(publish);

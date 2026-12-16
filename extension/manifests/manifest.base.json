@@ -1,15 +1,16 @@
 {
   "manifest_version": 3,
-  "name": "ShareGuard",
+  "name": "__MSG_extName__",
   "version": "0.3.2",
-  "description": "Choose which applications can be heard in browser screen share audio.",
+  "description": "__MSG_extDescription__",
+  "default_locale": "en",
   "permissions": ["storage", "nativeMessaging", "notifications"],
   "action": {
-    "default_title": "ShareGuard",
+    "default_title": "__MSG_extName__",
     "default_popup": "popup.html",
     "default_icon": {
-      "16": "icons/icon16.png",
-      "32": "icons/icon32.png"
+      "16": "icons/action-on-16.png",
+      "32": "icons/action-on-32.png"
     }
   },
   "icons": {
@@ -17,6 +18,18 @@
     "32": "icons/icon32.png",
     "48": "icons/icon48.png",
     "128": "icons/icon128.png"
+  },
+  "commands": {
+    "mute-share": {
+      "suggested_key": {
+        "default": "Alt+Shift+M"
+      },
+      "description": "__MSG_commandMuteShare__"
+    }
+  },
+  "options_ui": {
+    "page": "options.html",
+    "open_in_tab": true
   },
   "content_scripts": [
     {

@@ -151,7 +151,12 @@ export class FakeBrowser {
   readonly storageWrites: unknown[] = [];
   helperOptions: HelperOptions[] = [];
   defaultHelper: HelperOptions = {};
+  readonly icons: Record<string, string>[] = [];
+  readonly badges: string[] = [];
+  readonly openedTabs: string[] = [];
   private connectListener: Listener<ExtensionPort> | null = null;
+  private commandListener: Listener<string> | null = null;
+  private installedListener: Listener<{ reason: string }> | null = null;
   readonly runtime: {
     lastError?: { message?: string };
     connectNative: (host: string) => ExtensionPort;
@@ -159,6 +164,8 @@ export class FakeBrowser {
     onConnect: { addListener: (listener: Listener<ExtensionPort>) => void };
     getURL: (path: string) => string;
     getManifest: () => { version: string };
+    onInstalled: { addListener: (listener: Listener<{ reason: string }>) => void };
+    openOptionsPage: () => void;
   };
 
   constructor() {
@@ -178,6 +185,12 @@ export class FakeBrowser {
       },
       getURL: (path) => `chrome-extension://test/${path}`,
       getManifest: () => ({ version: "0.3.2" }),
+      onInstalled: {
+        addListener: (listener) => {
+          this.installedListener = listener;
+        },
+      },
+      openOptionsPage: () => undefined,
     };
   }
 
@@ -196,9 +209,39 @@ export class FakeBrowser {
           },
         },
       },
-      action: { setBadgeText: () => undefined, setBadgeBackgroundColor: () => undefined },
+      action: {
+        setBadgeText: (details: { text: string }) => {
+          this.badges.push(details.text);
+        },
+        setBadgeBackgroundColor: () => undefined,
+        setIcon: (details: { path: Record<string, string> }) => {
+          this.icons.push(details.path);
+        },
+      },
       notifications: { create: () => undefined },
+      commands: {
+        onCommand: {
+          addListener: (listener: Listener<string>) => {
+            this.commandListener = listener;
+          },
+        },
+        getAll: () => Promise.resolve([{ name: "mute-share", shortcut: "Alt+Shift+M" }]),
+      },
+      tabs: {
+        create: (properties: { url: string }) => {
+          this.openedTabs.push(properties.url);
+          return Promise.resolve();
+        },
+      },
     };
+  }
+
+  command(name: string): void {
+    this.commandListener?.(name);
+  }
+
+  installed(reason: string): void {
+    this.installedListener?.({ reason });
   }
 
   helper(): FakeHelper {
