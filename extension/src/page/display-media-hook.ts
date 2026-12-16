@@ -55,7 +55,10 @@ function stripAudio(stream: MediaStream): void {
 function prepareContext(): Promise<AudioContext> {
   if (!prepared) {
     const context = new AudioContext({ sampleRate: SAMPLE_RATE, latencyHint: 0.15 });
-    prepared = context.resume().then(() => context).catch(() => context);
+    prepared = context
+      .resume()
+      .then(() => context)
+      .catch(() => context);
   }
   return prepared;
 }
@@ -98,7 +101,7 @@ async function protect(stream: MediaStream, contextPromise: Promise<AudioContext
     await discardPrepared();
     return stream;
   }
-  if (!started || started.type !== PAGE_EVENT.shareReady) {
+  if (started?.type !== PAGE_EVENT.shareReady) {
     await discardPrepared();
     stripAudio(stream);
     return stream;
@@ -132,9 +135,8 @@ async function protect(stream: MediaStream, contextPromise: Promise<AudioContext
 function install(): void {
   const prototype = window.MediaDevices?.prototype;
   if (!prototype || typeof prototype.getDisplayMedia !== "function") return;
-  const current = prototype.getDisplayMedia as GetDisplayMedia & { __shareguard?: boolean };
-  if (current.__shareguard) return;
-  const original = prototype.getDisplayMedia;
+  const original = Reflect.get(prototype, "getDisplayMedia") as GetDisplayMedia & { __shareguard?: boolean };
+  if (original.__shareguard) return;
   const wrapped: GetDisplayMedia & { __shareguard?: boolean } = function (constraints) {
     if (enabledCache === false) return original.call(this, constraints);
     const contextPromise = prepareContext();
@@ -162,7 +164,7 @@ function install(): void {
 window.addEventListener("message", (event) => {
   if (event.source !== window) return;
   const data = event.data as PageMessage;
-  if (!data || data.channel !== PAGE_CHANNEL || data.direction !== "extension") return;
+  if (data?.channel !== PAGE_CHANNEL || data.direction !== "extension") return;
   if (data.type === PAGE_EVENT.audio && typeof data.data === "string" && shares > 0) {
     runtime.pushBase64(data.data, typeof data.sequence === "number" ? data.sequence : 0);
     return;

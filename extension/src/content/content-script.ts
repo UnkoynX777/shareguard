@@ -57,7 +57,7 @@ function releasePortIfIdle(messageType: string | undefined): void {
 window.addEventListener("message", (event) => {
   if (event.source !== window) return;
   const data = event.data as BridgeMessage;
-  if (!data || data.channel !== PAGE_CHANNEL || data.direction !== "page" || !data.type) return;
+  if (data?.channel !== PAGE_CHANNEL || data.direction !== "page" || !data.type) return;
   if (!isPageRequest(data.type)) return;
   if (data.type === "end-share") localSessions = Math.max(0, localSessions - 1);
   ensurePort().postMessage(data);

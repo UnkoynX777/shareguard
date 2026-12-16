@@ -43,7 +43,9 @@ function section(title: string, apps: ProcessView[], blocked: Set<string>, query
     const isBlocked = blocked.has(app.id);
     button.className = isBlocked ? "block" : "allow";
     button.textContent = isBlocked ? "Blocked" : "Allow";
-    button.addEventListener("click", () => toggle(app.id));
+    button.addEventListener("click", () => {
+      toggle(app.id);
+    });
     row.append(label, button);
     list.append(row);
   }

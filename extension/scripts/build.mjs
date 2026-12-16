@@ -79,7 +79,15 @@ function copyBundle(target) {
 
 function removeLegacyFlatOutput() {
   const dist = path.join(extensionRoot, "dist");
-  for (const name of ["background.js", "content.js", "page-hook.js", "popup.js", "popup.html", "popup.css", "manifest.json"]) {
+  for (const name of [
+    "background.js",
+    "content.js",
+    "page-hook.js",
+    "popup.js",
+    "popup.html",
+    "popup.css",
+    "manifest.json",
+  ]) {
     fs.rmSync(path.join(dist, name), { force: true });
   }
   fs.rmSync(path.join(dist, "icons"), { recursive: true, force: true });

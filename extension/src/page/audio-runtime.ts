@@ -1,5 +1,11 @@
 import type { AudioRuntime } from "../audio/AudioRuntime";
-import { CAPACITY_FRAMES, HIGH_WATER_FRAMES, LOW_WATER_FRAMES, PREBUFFER_FRAMES, SAMPLE_RATE } from "../shared/constants";
+import {
+  CAPACITY_FRAMES,
+  HIGH_WATER_FRAMES,
+  LOW_WATER_FRAMES,
+  PREBUFFER_FRAMES,
+  SAMPLE_RATE,
+} from "../shared/constants";
 import { workletSource } from "../worklet/shareguard-audio-worklet";
 
 class StereoRing {
@@ -130,7 +136,9 @@ export class PageAudioRuntime implements AudioRuntime {
         numberOfOutputs: 1,
         outputChannelCount: [2],
       });
-      node.port.onmessage = (event: MessageEvent<{ type?: string; underruns?: number; overruns?: number; buffered?: number }>) => {
+      node.port.onmessage = (
+        event: MessageEvent<{ type?: string; underruns?: number; overruns?: number; buffered?: number }>,
+      ) => {
         if (event.data?.type !== "stats") return;
         this.workletUnderruns = event.data.underruns ?? 0;
         this.workletOverruns = event.data.overruns ?? 0;

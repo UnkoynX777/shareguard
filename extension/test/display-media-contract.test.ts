@@ -1,41 +1,34 @@
-import assert from "node:assert/strict";
-import test from "node:test";
-import { invokeDisplayMedia, shouldReplaceAudio } from "../src/page/share-decision.ts";
+import { describe, expect, it } from "vitest";
+import { invokeDisplayMedia, shouldReplaceAudio } from "../src/page/share-decision";
 
-test("audio is replaced only when protection is on and the stream has audio", () => {
-  assert.equal(shouldReplaceAudio(true, 1), true);
-  assert.equal(shouldReplaceAudio(true, 0), false);
-  assert.equal(shouldReplaceAudio(false, 2), false);
-});
+type GetDisplayMedia = (this: MediaDevices, constraints?: DisplayMediaStreamOptions) => Promise<MediaStream>;
 
-test("getDisplayMedia is called once with the original receiver and constraints", async () => {
-  const calls: Array<{ receiver: object; constraints: object | undefined }> = [];
-  const device = { label: "devices" };
-  const original = function (this: object, constraints?: { audio?: boolean; video?: boolean }) {
-    calls.push({ receiver: this, constraints });
-    return Promise.resolve({ audio: constraints?.audio === true });
-  };
-  const stream = await invokeDisplayMedia(
-    original as (this: MediaDevices, constraints?: DisplayMediaStreamOptions) => Promise<MediaStream>,
-    device as unknown as MediaDevices,
-    { video: true, audio: true },
-  );
-  assert.equal(calls.length, 1);
-  assert.equal(calls[0]?.receiver, device);
-  assert.deepEqual(calls[0]?.constraints, { video: true, audio: true });
-  assert.equal((stream as unknown as { audio: boolean }).audio, true);
-});
+describe("display media contract", () => {
+  it("replaces audio only when protection is on and the stream has audio", () => {
+    expect(shouldReplaceAudio(true, 1)).toBe(true);
+    expect(shouldReplaceAudio(true, 0)).toBe(false);
+    expect(shouldReplaceAudio(false, 2)).toBe(false);
+  });
 
-test("picker cancellation is propagated", async () => {
-  const error = new Error("denied");
-  error.name = "NotAllowedError";
-  const original = () => Promise.reject(error);
-  await assert.rejects(
-    invokeDisplayMedia(
-      original as (this: MediaDevices, constraints?: DisplayMediaStreamOptions) => Promise<MediaStream>,
-      {} as MediaDevices,
-      undefined,
-    ),
-    (caught: unknown) => caught instanceof Error && caught.name === "NotAllowedError",
-  );
+  it("calls getDisplayMedia once with the original receiver and constraints", async () => {
+    const calls: { receiver: unknown; constraints: DisplayMediaStreamOptions | undefined }[] = [];
+    const device = {} as MediaDevices;
+    const stream = {} as MediaStream;
+    const original: GetDisplayMedia = function (this: MediaDevices, constraints) {
+      calls.push({ receiver: this, constraints });
+      return Promise.resolve(stream);
+    };
+
+    const result = await invokeDisplayMedia(original, device, { video: true, audio: true });
+
+    expect(calls).toEqual([{ receiver: device, constraints: { video: true, audio: true } }]);
+    expect(result).toBe(stream);
+  });
+
+  it("propagates picker cancellation unchanged", async () => {
+    const error = new DOMException("denied", "NotAllowedError");
+    const original: GetDisplayMedia = () => Promise.reject(error);
+
+    await expect(invokeDisplayMedia(original, {} as MediaDevices, undefined)).rejects.toBe(error);
+  });
 });

@@ -40,16 +40,18 @@ export function isNativeMessage(value: unknown): value is NativeMessage {
 
 export function readProcesses(value: unknown): ProcessView[] {
   if (!Array.isArray(value)) return [];
-  return value.filter((item): item is ProcessView => {
-    if (!item || typeof item !== "object") return false;
-    const record = item as Record<string, unknown>;
-    return typeof record.id === "string" && typeof record.name === "string" && typeof record.executable === "string";
-  }).map((item) => ({
-    id: item.id,
-    rootPid: typeof item.rootPid === "number" ? item.rootPid : 0,
-    name: item.name,
-    executable: item.executable,
-    audioActive: item.audioActive === true,
-    processCount: typeof item.processCount === "number" ? item.processCount : 1,
-  }));
+  return value
+    .filter((item): item is ProcessView => {
+      if (!item || typeof item !== "object") return false;
+      const record = item as Record<string, unknown>;
+      return typeof record.id === "string" && typeof record.name === "string" && typeof record.executable === "string";
+    })
+    .map((item) => ({
+      id: item.id,
+      rootPid: typeof item.rootPid === "number" ? item.rootPid : 0,
+      name: item.name,
+      executable: item.executable,
+      audioActive: item.audioActive === true,
+      processCount: typeof item.processCount === "number" ? item.processCount : 1,
+    }));
 }

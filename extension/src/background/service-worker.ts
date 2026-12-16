@@ -167,7 +167,11 @@ export function startBackground(): void {
   browserAdapter().onConnect((port) => {
     if (port.name === "popup") {
       popups.add(port);
-      void ensureReady().then(publish).catch(() => publish());
+      void ensureReady()
+        .then(publish)
+        .catch(() => {
+          publish();
+        });
       port.onDisconnect.addListener(() => {
         popups.delete(port);
         if (popups.size === 0 && !session.sharing() && !session.isCapturing()) {

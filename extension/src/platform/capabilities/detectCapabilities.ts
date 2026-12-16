@@ -24,7 +24,8 @@ export function browserFamily(): "chromium" | "firefox" {
 export function detectCapabilities(): BrowserCapabilities {
   const { browser, chrome } = namespaces();
   const runtime = browser?.runtime ?? chrome?.runtime;
-  const media = (globalThis as { navigator?: { mediaDevices?: { getDisplayMedia?: unknown } } }).navigator?.mediaDevices;
+  const media = (globalThis as { navigator?: { mediaDevices?: { getDisplayMedia?: unknown } } }).navigator
+    ?.mediaDevices;
   const workerScope = (globalThis as { ServiceWorkerGlobalScope?: abstract new () => object }).ServiceWorkerGlobalScope;
   const inServiceWorker = typeof workerScope === "function" && globalThis instanceof workerScope;
   return {
