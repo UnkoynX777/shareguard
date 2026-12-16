@@ -76,12 +76,16 @@ describe("background", () => {
 
     browser.helper().releaseSettled();
     await until(() => !lastState(popup).status.applying);
-    expect(browser.storage.get(RULES_KEY)).toEqual({
+    expect(browser.storage.get(RULES_KEY)).toMatchObject({
       protectionEnabled: true,
       blockedApplications: ["discord.exe", "spotify.exe"],
       showAllProcesses: false,
       shareMuted: false,
+      activeProfile: "meeting",
     });
+    const saved = browser.storage.get(RULES_KEY) as { profiles: { id: string; blocked: string[] }[] };
+    expect(saved.profiles.find((profile) => profile.id === "meeting")?.blocked).toEqual(["discord.exe", "spotify.exe"]);
+    expect(saved.profiles.map((profile) => profile.id)).toEqual(["meeting", "game", "stream"]);
   });
 
   it("restarts the helper and resumes the same share when it exits", async () => {
@@ -224,5 +228,42 @@ describe("background", () => {
     browser.installed("update");
     browser.installed("install");
     expect(browser.openedTabs).toEqual(["chrome-extension://test/onboarding.html"]);
+  });
+
+  it("sends icons and live levels to an open popup and stops metering when it closes", async () => {
+    vi.resetModules();
+    browser = new FakeBrowser();
+    browser.defaultHelper = {
+      protocol: 4,
+      processes: [
+        {
+          id: "spotify.exe",
+          rootPid: 5,
+          name: "Spotify",
+          executable: "Spotify.exe",
+          audioActive: true,
+          processCount: 1,
+        },
+      ],
+    };
+    browser.install();
+    const background = await import("../src/background/service-worker");
+    background.startBackground();
+    const popup = browser.open("popup");
+    await until(() => replies(popup, "levels").some((message) => Object.keys(message.levels as object).length > 0));
+    await until(() => replies(popup, "icons").some((message) => "spotify.exe" in (message.icons as object)));
+    expect(browser.helper().sent.filter((message) => message.type === "GET_APP_ICONS")).toHaveLength(1);
+
+    popup.close();
+    await until(() => browser.helper().sent.some((message) => message.type === "SET_LEVEL_METERS" && !message.enabled));
+  });
+
+  it("asks nothing new of a protocol 3 helper", async () => {
+    await start();
+    const popup = browser.open("popup");
+    await until(() => lastState(popup).status.nativeConnected);
+    const types = browser.helper().types();
+    expect(types).not.toContain("GET_APP_ICONS");
+    expect(types).not.toContain("SET_LEVEL_METERS");
   });
 });

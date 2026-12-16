@@ -44,6 +44,8 @@ function portPair(name: string, sender: PortSender | undefined, onPost: (message
 export interface HelperOptions {
   missing?: boolean;
   holdSettled?: boolean;
+  protocol?: number;
+  processes?: Record<string, unknown>[];
 }
 
 export class FakeHelper {
@@ -95,7 +97,7 @@ export class FakeHelper {
       case "HELLO":
         reply({
           type: "HELLO_ACK",
-          protocolVersion: 3,
+          protocolVersion: this.options.protocol ?? 3,
           minProtocolVersion: 3,
           nativeVersion: "0.3.2",
           capabilities: {
@@ -108,7 +110,16 @@ export class FakeHelper {
             outputDevice: true,
           },
         });
-        reply({ type: "PROCESS_SNAPSHOT", processes: [] });
+        reply({ type: "PROCESS_SNAPSHOT", processes: this.options.processes ?? [] });
+        break;
+      case "GET_APP_ICONS":
+        reply({
+          type: "APP_ICONS",
+          icons: (message.ids as string[]).map((id) => ({ id, png: id === "silent.exe" ? "" : "iVBORw==" })),
+        });
+        break;
+      case "SET_LEVEL_METERS":
+        if (message.enabled) reply({ type: "AUDIO_LEVELS", levels: [{ id: "spotify.exe", level: 60 }] });
         break;
       case "SET_AUDIO_POLICY": {
         const strategy = message.protectionEnabled ? "SingleProcessExclusion" : "SystemLoopback";

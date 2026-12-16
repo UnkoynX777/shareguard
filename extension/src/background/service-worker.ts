@@ -4,33 +4,45 @@ import { detectCapabilities } from "../platform/capabilities/detectCapabilities"
 import { browserNotices, environmentNotices } from "../shared/environment";
 import { helperErrorText } from "../shared/errors";
 import { t } from "../shared/i18n";
+import { normalizeProfiles } from "../shared/profiles";
 import type { ActionState, ExtensionRules, PlaybackStats, PopupSnapshot, ShareStatus } from "../shared/types";
 import { helloMessage, policyMessage, protocolOverlaps, snapshotRequest } from "../protocol/native-protocol";
-import { loadRules, saveRules } from "../storage/rules-store";
+import { PROTOCOL_VERSION } from "../protocol/generated";
+import { defaultRules, loadRules, saveRules } from "../storage/rules-store";
 import { retryWithin } from "../shared/retry";
 import { createStatus } from "../state/extension-state";
+import { AppExtras } from "./app-extras";
 import { NativeConnection } from "./native-connection";
 import { ProcessStore } from "./process-store";
 import { SessionController } from "./session-controller";
 
 const native = new NativeConnection();
 const processes = new ProcessStore();
+const extras = new AppExtras(
+  (message) => {
+    if (native.connected()) native.send(message);
+  },
+  (message) => {
+    postToPopups(message);
+  },
+);
 function freezeRules(next: ExtensionRules): ExtensionRules {
+  const blockedApplications = [...new Set(next.blockedApplications.map((name) => name.toLowerCase()))];
+  const { profiles, activeProfile } = normalizeProfiles(next.profiles, next.activeProfile, blockedApplications);
   return Object.freeze({
     protectionEnabled: next.protectionEnabled,
-    blockedApplications: Object.freeze([...new Set(next.blockedApplications.map((name) => name.toLowerCase()))]),
+    blockedApplications: Object.freeze(blockedApplications),
     showAllProcesses: next.showAllProcesses,
     shareMuted: next.shareMuted === true,
+    profiles: Object.freeze(
+      profiles.map((profile) => Object.freeze({ ...profile, blocked: Object.freeze(profile.blocked) })),
+    ),
+    activeProfile,
   });
 }
 
 const MUTE_COMMAND = "mute-share";
-let rules: ExtensionRules = freezeRules({
-  protectionEnabled: true,
-  blockedApplications: [],
-  showAllProcesses: false,
-  shareMuted: false,
-});
+let rules: ExtensionRules = freezeRules(defaultRules());
 let status: ShareStatus = createStatus(rules, false, false);
 let ready: Promise<void> | null = null;
 let recovering: Promise<void> | null = null;
@@ -79,10 +91,16 @@ native.addListener((message) => {
   if (message.type === "PROCESS_SNAPSHOT") {
     snapshotSeen = true;
     processes.replace(message.processes);
+    requestVisibleIcons();
     publish();
   } else if (message.type === "PROCESS_DIFF") {
     processes.apply(message);
+    requestVisibleIcons();
     publish();
+  } else if (message.type === "APP_ICONS") {
+    extras.receiveIcons(message.icons);
+  } else if (message.type === "AUDIO_LEVELS") {
+    extras.receiveLevels(message.levels);
   } else if (message.type === "AUDIO_POLICY_APPLIED") {
     const revision = message.revision ?? 0;
     if (revision > 0 && revision < seenPolicyRevision) {
@@ -176,7 +194,28 @@ function recover(reason: string): void {
   });
 }
 
+function postToPopups(message: Record<string, unknown>): void {
+  for (const port of popups) {
+    try {
+      port.postMessage(message);
+    } catch {
+      popups.delete(port);
+    }
+  }
+}
+
+function requestVisibleIcons(): void {
+  if (popups.size > 0 && status.nativeConnected) extras.requestIcons(processes.list().map((item) => item.id));
+}
+
+function startPopupExtras(): void {
+  if (!status.nativeConnected) return;
+  extras.setMetering(popups.size > 0);
+  requestVisibleIcons();
+}
+
 function disconnectNative(): void {
+  extras.reset(0);
   ready = null;
   native.disconnect();
   session.nativeLost();
@@ -258,6 +297,7 @@ async function handshake(): Promise<void> {
     native.disconnect();
     throw new Error(hostMessage);
   }
+  extras.reset(Math.min(ack.protocolVersion, PROTOCOL_VERSION));
   status.nativeVersion = ack.nativeVersion;
   status.capabilities = ack.capabilities;
   status.problem = "";
@@ -278,6 +318,7 @@ async function handshake(): Promise<void> {
   status.nativeConnected = true;
   status.lastError = "";
   if (rules.showAllProcesses) native.send(snapshotRequest(true));
+  startPopupExtras();
 }
 
 function ensureReady(): Promise<void> {
@@ -334,13 +375,19 @@ export function startBackground(): void {
   adapter.onConnect((port) => {
     if (port.name === "popup") {
       popups.add(port);
+      port.postMessage({ type: "icons", icons: extras.iconSnapshot() });
+      port.postMessage({ type: "levels", levels: extras.levelSnapshot() });
       void ensureReady()
-        .then(publish)
+        .then(() => {
+          startPopupExtras();
+          publish();
+        })
         .catch(() => {
           publish();
         });
       port.onDisconnect.addListener(() => {
         popups.delete(port);
+        if (popups.size === 0) extras.setMetering(false);
         if (popups.size === 0 && !session.sharing() && !session.isCapturing() && !recovering) disconnectNative();
       });
       port.onMessage.addListener((message: unknown) => {

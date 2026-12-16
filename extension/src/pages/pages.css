@@ -217,3 +217,48 @@ p {
   margin: 0;
   font-family: var(--font-mono);
 }
+
+.profile-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.profile-list li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.profile-list input {
+  flex: 1;
+  min-width: 0;
+}
+
+.profile-list .count {
+  min-width: 96px;
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+
+.profile-list .badge {
+  justify-content: center;
+  min-width: 64px;
+}
+
+.profile-list li[data-active="true"] .badge {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.add-profile {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.add-profile input {
+  flex: 1;
+}

@@ -44,6 +44,23 @@
         </div>
       </section>
 
+      <section class="card panel" aria-labelledby="profiles-heading">
+        <h2 id="profiles-heading" data-i18n="optionsProfiles">Profiles</h2>
+        <p class="muted" data-i18n="optionsProfilesHelp"></p>
+        <ul id="profiles" class="profile-list"></ul>
+        <form id="add-profile" class="add-profile">
+          <input
+            id="new-profile"
+            type="text"
+            maxlength="32"
+            data-i18n-placeholder="optionsProfileNew"
+            data-i18n-label="optionsProfileName"
+          />
+          <button class="button" type="submit" data-i18n="optionsProfileAdd">Add profile</button>
+        </form>
+        <p id="profile-limit" class="muted" hidden></p>
+      </section>
+
       <section class="card panel" aria-labelledby="blocked-heading">
         <h2 id="blocked-heading" data-i18n="optionsBlocked">Blocked applications</h2>
         <ul id="blocked" class="blocked-list"></ul>

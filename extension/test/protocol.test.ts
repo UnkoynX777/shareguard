@@ -32,6 +32,8 @@ describe("native protocol", () => {
       blockedApplications: ["discord.exe"],
       showAllProcesses: false,
       shareMuted: false,
+      profiles: [],
+      activeProfile: "meeting",
     };
     for (const message of [helloMessage("firefox", "0.4.0"), policyMessage(rules, 3), snapshotRequest(true)]) {
       expect(parseClientMessage(JSON.parse(JSON.stringify(message)))).toEqual(message);

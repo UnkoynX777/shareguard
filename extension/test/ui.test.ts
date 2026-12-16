@@ -13,6 +13,8 @@ const rules: ExtensionRules = {
   blockedApplications: ["discord.exe", "teams.exe"],
   showAllProcesses: false,
   shareMuted: false,
+  profiles: [],
+  activeProfile: "meeting",
 };
 
 function app(id: string, audioActive: boolean): ProcessView {
