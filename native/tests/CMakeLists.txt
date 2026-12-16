@@ -6,6 +6,7 @@ add_executable(shareguard-tests
   PolicyMailboxTests.cpp
   AudioRingBufferTests.cpp
   KnownDefectTests.cpp
+  InboundMessageTests.cpp
 )
 shareguard_configure(shareguard-tests)
 target_include_directories(shareguard-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
