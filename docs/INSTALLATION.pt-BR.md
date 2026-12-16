@@ -34,7 +34,7 @@ O setup registra o helper só para os navegadores que encontra, e a última pág
 
 Na última página, o ShareGuard avisa que a extensão ainda é necessária. Deixe **Open the installation guide** marcado se quiser abrir esta página de novo.
 
-O ShareGuard usa a [SignPath Foundation](https://signpath.org) para assinatura de código. O Windows SmartScreen ainda pode dizer que protegeu o PC até essa assinatura ficar conhecida. As builds oficiais são só os arquivos da Release do GitHub acima. Para conferir o arquivo antes de executar, compare o SHA-256 com o `SHA256SUMS.txt` dessa mesma release:
+O setup não tem assinatura de código, então o Windows SmartScreen pode dizer que protegeu o PC. Clique em **Mais informações** e depois em **Executar assim mesmo**. As builds oficiais são só os arquivos da Release do GitHub acima. Para conferir o arquivo antes de executar, compare o SHA-256 com o `SHA256SUMS.txt` dessa mesma release:
 
 ```powershell
 Get-FileHash .\ShareGuard-Setup-vX.Y.Z.exe -Algorithm SHA256
@@ -145,4 +145,4 @@ Veja [Solução de problemas](./TROUBLESHOOTING.pt-BR.md).
 
 ## Por que o ShareGuard não está nas lojas dos navegadores?
 
-O ShareGuard é distribuído pelo GitHub. O código da extensão e os pacotes da release são públicos neste repositório.
+O ShareGuard é distribuído só pelo GitHub, e não há planos de colocá-lo numa loja. O código da extensão e os pacotes da release são públicos neste repositório, e cada release pode ser recompilada a partir da tag para conferir que os arquivos batem.

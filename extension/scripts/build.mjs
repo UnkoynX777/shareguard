@@ -61,6 +61,7 @@ function assertIdentity(target, manifest) {
 
 function copyBundle(target) {
   const destination = path.join(extensionRoot, "dist", target);
+  fs.rmSync(destination, { recursive: true, force: true });
   fs.mkdirSync(destination, { recursive: true });
   const bundle = path.join(extensionRoot, "dist", ".bundle");
   for (const name of ["background.js", "content.js", "page-hook.js", "popup.js", "onboarding.js", "options.js"]) {

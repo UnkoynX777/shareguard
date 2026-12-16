@@ -14,6 +14,7 @@ A versão em inglês é canônica. Esta página acompanha as mesmas releases.
 - Compartilhamentos de tela e de janela sempre passam pelo helper. Com a proteção desligada o compartilhamento leva todos os aplicativos, e ligar a proteção durante um compartilhamento aplica os bloqueios na hora.
 - Regras novas são enviadas ao helper antes de serem salvas, e o popup mostra `Applying rules...` até o helper confirmar.
 - O setup é um arquivo só, `ShareGuard-Setup-vX.Y.Z.exe`, para Windows x64 e ARM64. Ele instala o helper correspondente, registra só os navegadores que encontra e, na desinstalação, remove só os registros que criou. Windows de 32 bits é recusado.
+- O ShareGuard sai só pelas Releases do GitHub. Assinatura de código e páginas nas lojas dos navegadores não estão nos planos, e as docs deixaram de prometê-las.
 
 ### Adicionado
 
@@ -32,6 +33,7 @@ A versão em inglês é canônica. Esta página acompanha as mesmas releases.
 - Cada aplicativo no popup mostra o próprio ícone e um medidor de nível ao vivo, vermelho quando o aplicativo está bloqueado. A versão 4 do protocolo acrescenta `GET_APP_ICONS`, `APP_ICONS`, `SET_LEVEL_METERS` e `AUDIO_LEVELS`; o helper continua aceitando a versão 3, e a extensão dispensa ícones e medidores com um helper mais antigo.
 - Perfis, começando por Reunião, Jogo e Transmissão, cada um com a própria lista de bloqueio. São escolhidos no popup e gerenciados na página de configurações. Uma lista de bloqueio que já existia vira o perfil Reunião.
 - Registros de decisão em `docs/adr`, em inglês e português, e uma tabela de suporte ao Windows no README que diz como cada linha foi verificada.
+- Releases reproduzíveis: o helper é compilado com `/Brepro`, o zip Chromium é empacotado em ordem fixa com a data do commit, e o setup usa a data do commit nos arquivos instalados. `scripts/check-reproducible.ps1` compila tudo duas vezes e a CI falha se algum arquivo diferir. As notas da release listam os hashes dos helpers e as ferramentas usadas.
 
 ### Corrigido
 

@@ -25,7 +25,7 @@ function(shareguard_configure target)
     /EHsc
     /utf-8
     /permissive-
-    $<$<CONFIG:Release>:/O1 /GL>
+    $<$<CONFIG:Release>:/O1 /GL /Brepro>
     $<$<CONFIG:Debug>:/Od>
     $<$<BOOL:${SHAREGUARD_ASAN}>:/fsanitize=address>
   )
@@ -81,7 +81,7 @@ target_link_options(shareguard-native PRIVATE
   /OPT:REF
   /OPT:ICF
   /INCREMENTAL:NO
-  $<$<CONFIG:Release>:/LTCG>
+  $<$<CONFIG:Release>:/LTCG /Brepro>
 )
 
 if(SHAREGUARD_BUILD_TESTS)

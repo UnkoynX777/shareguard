@@ -142,12 +142,28 @@ Also available: `npm run build:chromium`, `npm run build:firefox`, `npm run dev:
 Build the extension and both native helpers first, `build-native.ps1` and `build-native.ps1 -Preset arm64`. The setup carries both and installs the one that matches Windows. It also copies `extension/dist/chromium`. Then, with Inno Setup 6 installed:
 
 ```powershell
-& "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" .\installer\shareguard.iss
+powershell -ExecutionPolicy Bypass -File .\scripts\compile-installer.ps1
 ```
 
-The result is `installer\Output\ShareGuard-Setup-v0.3.2.exe`. The version in the file name comes from `AppVersion` in `installer/shareguard.iss`. `scripts\install-inno-setup.ps1` installs the pinned Inno Setup version after checking its SHA-256.
+The result is `installer\Output\ShareGuard-Setup-v0.3.2.exe`. The version in the file name comes from `AppVersion` in `installer/shareguard.iss`. `scripts\compile-installer.ps1` calls `scripts\install-inno-setup.ps1`, which installs the pinned Inno Setup version after checking its SHA-256 when it is missing.
 
 CI runs `scripts\test-installer.ps1` on each runner. It installs the setup silently, checks the helper architecture, the manifests, the registry keys for the browsers it finds, and a `HELLO` answer from the installed helper, then uninstalls and checks that nothing of ShareGuard is left. It changes the current user's registration, so it refuses to run outside CI.
+
+## Reproducible builds
+
+Two builds of the same commit with the same tools produce the same files, byte for byte:
+
+- The helper is compiled and linked with `/Brepro`, so the executable carries no build time.
+- `scripts/pack-zip.mjs` writes the Chromium zip with entries in a fixed order, stored without compression, and dated with the commit time. `scripts/source-date.ps1` reads that time from Git, or from `SOURCE_DATE_EPOCH` when it is set.
+- `scripts/compile-installer.ps1` passes the commit date to the setup, which stamps every installed file with it instead of the time the files were built.
+
+`scripts/check-reproducible.ps1` builds the extension twice, packs the zip twice, builds each helper a second time in a separate folder, and compiles the setup twice with fresh file times in between. It fails if any file differs. CI runs it on Windows Server 2025 for x64 and ARM64.
+
+```powershell
+powershell -ExecutionPolicy Bypass -Command "& .\scripts\check-reproducible.ps1 -Presets x64,arm64"
+```
+
+To check a published release, check out its tag and build it with the tools its notes list: the MSVC version, Node, and Inno Setup 6.7.3. Then compare `SHA256SUMS.txt` with your setup and zip, and the helper hashes in the notes with `native\build\x64\Release\shareguard-native.exe` and the ARM64 one. A different MSVC version produces a different helper. The signed Firefox package cannot be rebuilt, because Mozilla's signature is part of the file.
 
 ## Release build
 
@@ -159,5 +175,7 @@ Published names:
 - `ShareGuard-Chromium-v0.3.2.zip`
 - `ShareGuard-Firefox-v0.3.2.xpi` only when Mozilla signing succeeded
 - `SHA256SUMS.txt`
+
+The release notes also list the SHA-256 of both helpers inside the setup and the tools used, so the build can be repeated.
 
 If the signing secrets are absent, the workflow still publishes the setup and the Chromium zip, and the release notes say the Firefox user package is unavailable. If signing is attempted and fails, the release is not created. An unsigned file is never uploaded as `ShareGuard-Firefox-vX.Y.Z.xpi`.

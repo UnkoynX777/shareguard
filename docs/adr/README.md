@@ -18,3 +18,4 @@ Each record explains one decision that shapes ShareGuard: the problem, what was 
 | 10 | [Mute the share as part of the policy](./0010-mute-as-policy.md) |
 | 11 | [Profiles live in the extension, per-site rules are left out](./0011-profiles-in-the-extension.md) |
 | 12 | [Generate every icon from two SVG files](./0012-generated-brand-assets.md) |
+| 13 | [Ship only through GitHub, unsigned, with reproducible builds](./0013-github-only-reproducible-releases.md) |

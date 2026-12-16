@@ -15,7 +15,7 @@ PNGs exportados à mão se afastam uns dos outros e do ícone do instalador, e o
 
 ## Alternativas consideradas
 
-- Versionar só o SVG e gerar no build. Rejeitado: o instalador e a página da loja precisam de arquivos fixos, e quem revisa deve ver os ícones no repositório.
+- Versionar só o SVG e gerar no build. Rejeitado: o instalador e os pacotes da extensão precisam de arquivos fixos, e quem revisa deve ver os ícones no repositório.
 
 ## Consequências
 
