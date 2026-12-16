@@ -1,4 +1,4 @@
-import type { ActiveShare, ExtensionRules, PopupSnapshot, ProcessView } from "../shared/types";
+import type { ActiveShare, ExtensionRules, PopupSnapshot, ProcessView, ShareStatus } from "../shared/types";
 import { browserAdapter } from "../platform/browser/adapters";
 
 const protection = document.querySelector<HTMLElement>("#protection");
@@ -7,6 +7,7 @@ const nativeLabel = document.querySelector<HTMLElement>("#native");
 const sharingLabel = document.querySelector<HTMLElement>("#sharing");
 const blockedLabel = document.querySelector<HTMLElement>("#blocked");
 const message = document.querySelector<HTMLElement>("#message");
+const diagnostics = document.querySelector<HTMLElement>("#diagnostics");
 const list = document.querySelector<HTMLElement>("#list");
 const search = document.querySelector<HTMLInputElement>("#search");
 const protectionToggle = document.querySelector<HTMLInputElement>("#protection-toggle");
@@ -52,14 +53,14 @@ function section(title: string, apps: ProcessView[], blocked: Set<string>, query
   }
 }
 
-function renderShares(shares: ActiveShare[]): void {
+function renderShares(shares: ActiveShare[], filtered: boolean): void {
   if (!sharesSection) return;
   sharesSection.hidden = shares.length === 0;
   sharesSection.replaceChildren();
   if (shares.length === 0) return;
   const heading = document.createElement("div");
   heading.className = "section";
-  heading.textContent = "Sending filtered audio to";
+  heading.textContent = filtered ? "Sending filtered audio to" : "Sending unfiltered audio to";
   sharesSection.append(heading);
   for (const share of shares) {
     const row = document.createElement("div");
@@ -78,6 +79,20 @@ function renderShares(shares: ActiveShare[]): void {
   }
 }
 
+function renderDiagnostics(status: ShareStatus): void {
+  if (!diagnostics) return;
+  const helper = status.helperStats;
+  const playback = status.playbackStats;
+  diagnostics.hidden = !status.sharing || (!helper && !playback);
+  const parts: string[] = [];
+  if (helper)
+    parts.push(`Helper queue ${helper.queueMs} ms, ${helper.sources} source${helper.sources === 1 ? "" : "s"}`);
+  if (playback) parts.push(`page buffer ${playback.bufferedMs} ms`);
+  const underruns = (helper?.underruns ?? 0) + (playback?.underruns ?? 0);
+  parts.push(`${underruns} underrun${underruns === 1 ? "" : "s"}`);
+  diagnostics.textContent = parts.join(" · ");
+}
+
 function render(): void {
   if (!current?.rules || !current.processes || !current.status) return;
   if (!list || !protection || !dot || !nativeLabel || !sharingLabel || !blockedLabel || !message) return;
@@ -92,14 +107,28 @@ function render(): void {
     .filter((id) => !runningIds.has(id))
     .map((id) => ({ id, rootPid: 0, name: id, executable: id, audioActive: false, processCount: 0 }));
 
-  protection.textContent = rules.protectionEnabled ? "Protection enabled" : "Protection disabled";
-  dot.dataset.tone = !rules.protectionEnabled ? "off" : current.status.lastError ? "warn" : "ok";
-  nativeLabel.textContent = current.status.nativeConnected ? "Connected" : "Unavailable";
+  const status = current.status;
+  protection.textContent = status.applying
+    ? "Applying rules..."
+    : rules.protectionEnabled
+      ? "Protection enabled"
+      : "Protection disabled";
+  dot.dataset.tone = !rules.protectionEnabled
+    ? "off"
+    : current.status.lastError || current.status.reconnecting || current.status.applying
+      ? "warn"
+      : "ok";
+  nativeLabel.textContent = status.reconnecting
+    ? "Reconnecting..."
+    : status.nativeConnected
+      ? "Connected"
+      : "Unavailable";
   sharingLabel.textContent = current.status.sharing ? "Active" : "Not sharing";
   blockedLabel.textContent = String(rules.blockedApplications.length);
-  message.textContent = current.status.lastError;
+  message.textContent = current.status.lastError || current.status.notice;
   if (guide) guide.hidden = current.status.nativeConnected;
-  renderShares(current.status.shares);
+  renderShares(status.shares, rules.protectionEnabled);
+  renderDiagnostics(status);
   if (protectionToggle) protectionToggle.checked = rules.protectionEnabled;
   if (showAll) showAll.checked = rules.showAllProcesses;
   list.replaceChildren();

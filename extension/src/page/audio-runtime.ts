@@ -4,7 +4,17 @@ import { decodeS16Le } from "../audio/pcm";
 import { PLAYBACK_OPTIONS, SAMPLE_RATE } from "../shared/constants";
 import { workletSource } from "../worklet/shareguard-audio-worklet";
 
+export interface PageAudioStats {
+  bufferedMs: number;
+  underruns: number;
+  overruns: number;
+  sequenceGaps: number;
+  jitterMs: number;
+  ratePpm: number;
+}
+
 export class PageAudioRuntime implements AudioRuntime {
+  onStats: ((stats: PageAudioStats) => void) | null = null;
   private context: AudioContext | null = null;
   private source: AudioNode | null = null;
   private worklet: AudioWorkletNode | null = null;
@@ -155,6 +165,14 @@ export class PageAudioRuntime implements AudioRuntime {
     const received = Math.round(this.receivedFrames / seconds);
     const arrival = this.intervalCount > 0 ? this.intervalTotal / this.intervalCount : 0;
     const jitter = this.intervalCount > 0 ? this.jitterTotal / this.intervalCount : 0;
+    this.onStats?.({
+      bufferedMs: Math.round((this.bufferedFrames * 1000) / SAMPLE_RATE),
+      underruns: this.workletUnderruns,
+      overruns: this.workletOverruns,
+      sequenceGaps: this.sequenceGaps,
+      jitterMs: Math.round(jitter * 10) / 10,
+      ratePpm: Math.round((this.playbackRate - 1) * 1e6),
+    });
     console.debug(
       `ShareGuard audio received=${received}/s buffered=${Math.round((this.bufferedFrames * 1000) / SAMPLE_RATE)}ms arrival=${arrival.toFixed(1)}ms jitter=${jitter.toFixed(1)}ms jitterMax=${this.jitterMax.toFixed(1)}ms gaps=${this.sequenceGaps} underruns=${this.workletUnderruns} overruns=${this.workletOverruns} rate=${((this.playbackRate - 1) * 1e6).toFixed(0)}ppm`,
     );

@@ -64,7 +64,7 @@ add_library(shareguard_core STATIC
   src/messaging/Protocol.cpp
   src/messaging/NativeMessagingHost.cpp
   src/messaging/MessageDispatcher.cpp
-  src/messaging/InboundMessage.cpp
+  src/messaging/generated/ProtocolMessages.cpp
 )
 shareguard_configure(shareguard_core)
 find_package(nlohmann_json CONFIG REQUIRED)

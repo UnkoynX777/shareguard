@@ -8,6 +8,8 @@
 
 namespace shareguard {
 
+constexpr std::chrono::seconds kSafetyScanInterval{5};
+
 ProcessMonitor::ProcessMonitor(ProcessCatalog& catalog, Listener listener, SessionListener sessionListener)
     : catalog_(catalog),
       listener_(std::move(listener)),
@@ -48,7 +50,7 @@ void ProcessMonitor::loop(std::stop_token stop) {
       }
     }
     std::unique_lock<std::mutex> lock(mutex_);
-    wakeup_.wait_for(lock, stop, std::chrono::seconds(1), [this] { return pending_; });
+    wakeup_.wait_for(lock, stop, kSafetyScanInterval, [this] { return pending_; });
     pending_ = false;
   }
 }
@@ -56,7 +58,8 @@ void ProcessMonitor::loop(std::stop_token stop) {
 std::string ProcessMonitor::signature(const std::vector<ApplicationGroup>& groups) const {
   std::ostringstream stream;
   for (const ApplicationGroup& group : groups) {
-    stream << group.id << '|' << group.displayName << '|' << (group.audioActive ? '1' : '0') << '|';
+    stream << group.id << '|' << group.displayName << '|' << (group.audioActive ? '1' : '0')
+           << (group.hasAudioSession ? '1' : '0') << '|';
     for (const std::uint32_t root : group.rootPids) {
       stream << root << ',';
     }

@@ -4,6 +4,6 @@
 
 namespace shareguard {
 
-std::unordered_set<std::uint32_t> AudioSessionCatalog::activeProcessIds() const { return activeAudioProcessIds(); }
+AudioSessionProcesses AudioSessionCatalog::processes() const { return audioSessionProcesses(); }
 
 }

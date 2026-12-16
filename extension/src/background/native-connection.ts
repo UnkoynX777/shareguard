@@ -1,6 +1,6 @@
 import { HOST_NAME } from "../shared/constants";
 import type { NativeMessage } from "../shared/types";
-import { isNativeMessage } from "../protocol/native-protocol";
+import { parseHelperMessage, type ClientMessage } from "../protocol/generated";
 import type { ExtensionPort } from "../platform/browser/BrowserAdapter";
 import { browserAdapter } from "../platform/browser/adapters";
 
@@ -27,8 +27,15 @@ export class NativeConnection {
     if (this.port) return;
     const port = browserAdapter().connectNative(HOST_NAME);
     this.port = port;
-    port.onMessage.addListener((message: unknown) => {
-      if (this.port !== port || !isNativeMessage(message)) return;
+    port.onMessage.addListener((value: unknown) => {
+      if (this.port !== port) return;
+      let message: NativeMessage;
+      try {
+        message = parseHelperMessage(value);
+      } catch (error) {
+        console.warn("ShareGuard ignored a malformed native message.", error);
+        return;
+      }
       for (const listener of this.listeners) listener(message);
     });
     port.onDisconnect.addListener(() => {
@@ -39,7 +46,7 @@ export class NativeConnection {
     });
   }
 
-  send(message: object): void {
+  send(message: ClientMessage): void {
     this.connect();
     this.port?.postMessage(message);
   }

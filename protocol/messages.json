@@ -1,0 +1,111 @@
+{
+  "protocolVersion": 3,
+  "minProtocolVersion": 3,
+  "enums": {
+    "Browser": ["chromium", "firefox"],
+    "CaptureStrategy": ["SystemLoopback", "SingleProcessExclusion", "AllowedProcessMix"],
+    "SampleFormat": ["s16le"]
+  },
+  "types": {
+    "ClientInfo": {
+      "browser": "Browser",
+      "extensionVersion": { "type": "string", "maxLength": 32, "optional": true }
+    },
+    "Capabilities": {
+      "processLoopback": "bool",
+      "deviceIndependentCapture": "bool",
+      "privacyGate": "bool",
+      "architecture": { "type": "string", "maxLength": 16 },
+      "windowsBuild": "uint"
+    },
+    "ProcessInfo": {
+      "id": { "type": "string", "maxLength": 512 },
+      "rootPid": "uint",
+      "name": { "type": "string", "maxLength": 512 },
+      "executable": { "type": "string", "maxLength": 512 },
+      "audioActive": "bool",
+      "processCount": "uint"
+    }
+  },
+  "toHelper": {
+    "HELLO": {
+      "protocolVersion": "uint",
+      "minProtocolVersion": { "type": "uint", "optional": true },
+      "client": "ClientInfo"
+    },
+    "GET_PROCESS_SNAPSHOT": {
+      "includeBackground": { "type": "bool", "optional": true }
+    },
+    "SET_AUDIO_POLICY": {
+      "protectionEnabled": "bool",
+      "blocked": { "type": "array", "items": { "type": "string", "maxLength": 512 }, "maxItems": 1024 },
+      "revision": "uint"
+    },
+    "START_CAPTURE": {},
+    "STOP_CAPTURE": {},
+    "GET_STATUS": {},
+    "PING": {}
+  },
+  "fromHelper": {
+    "HELLO_ACK": {
+      "protocolVersion": "uint",
+      "minProtocolVersion": "uint",
+      "nativeVersion": { "type": "string", "maxLength": 32 },
+      "capabilities": "Capabilities"
+    },
+    "PROCESS_SNAPSHOT": {
+      "processes": { "type": "array", "items": "ProcessInfo", "maxItems": 4096 }
+    },
+    "PROCESS_DIFF": {
+      "added": { "type": "array", "items": "ProcessInfo", "maxItems": 4096 },
+      "removed": { "type": "array", "items": { "type": "string", "maxLength": 512 }, "maxItems": 4096 },
+      "updated": { "type": "array", "items": "ProcessInfo", "maxItems": 4096 }
+    },
+    "AUDIO_POLICY_APPLIED": {
+      "captureStrategy": "CaptureStrategy",
+      "blockedCount": "uint",
+      "revision": "uint",
+      "settled": "bool"
+    },
+    "AUDIO_FRAME": {
+      "sequence": "uint",
+      "sampleRate": "uint",
+      "channels": "uint",
+      "format": "SampleFormat",
+      "data": { "type": "string", "maxLength": 65536 }
+    },
+    "CAPTURE_STARTED": {
+      "captureStrategy": "CaptureStrategy"
+    },
+    "CAPTURE_STOPPED": {
+      "captureStrategy": "CaptureStrategy"
+    },
+    "STATUS": {
+      "capturing": "bool",
+      "sharing": "bool",
+      "protectionEnabled": "bool",
+      "captureStrategy": "CaptureStrategy",
+      "blockedCount": "uint",
+      "activeSourceCount": "uint",
+      "lastError": { "type": "string", "maxLength": 1024 }
+    },
+    "STATS": {
+      "captureStrategy": "CaptureStrategy",
+      "sources": "uint",
+      "capturedFramesPerSecond": "uint",
+      "sentFramesPerSecond": "uint",
+      "queueMs": "uint",
+      "underruns": "uint",
+      "jitterDrops": "uint",
+      "transportDrops": "uint",
+      "discontinuities": "uint",
+      "timerResyncs": "uint",
+      "gateCloses": "uint"
+    },
+    "ERROR": {
+      "code": { "type": "string", "maxLength": 64 },
+      "message": { "type": "string", "maxLength": 1024 }
+    },
+    "PONG": {}
+  }
+}

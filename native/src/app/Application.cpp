@@ -46,6 +46,7 @@ struct ToneSettings {
   double frequency = 440.0;
   double amplitude = 0.45;
   bool otherDevice = false;
+  int startAfterMs = 0;
 };
 
 std::wstring endpointId(IMMDevice* device) {
@@ -115,7 +116,13 @@ void renderTone(std::stop_token stop, ToneSettings tone) {
   UINT32 bufferFrames = 0;
   client->GetBufferSize(&bufferFrames);
   ScopedHandle event(CreateEventW(nullptr, FALSE, FALSE, nullptr));
-  if (!event || FAILED(client->SetEventHandle(event.get())) || FAILED(client->Start())) {
+  if (!event || FAILED(client->SetEventHandle(event.get()))) {
+    return;
+  }
+  for (int waited = 0; waited < tone.startAfterMs && !stop.stop_requested(); waited += 10) {
+    std::this_thread::sleep_for(std::chrono::milliseconds(10));
+  }
+  if (stop.stop_requested() || FAILED(client->Start())) {
     return;
   }
   Logger::info("tone renderer " + std::to_string(static_cast<int>(tone.frequency)) +
@@ -272,6 +279,7 @@ int serve() {
     }
     host.send(policyAppliedJson(captureStrategyName(strategy), blockedCount, revision, true));
   });
+  engine.setStatsHandler([&](const EngineStats& stats) { host.send(statsJson(stats)); });
 
   auto currentSnapshot = [&] {
     std::lock_guard<std::mutex> lock(snapshotMutex);
@@ -415,6 +423,8 @@ int Application::run(int argc, wchar_t** argv) {
       toneSettings.amplitude = std::clamp(_wtof(argv[++index]), 0.0, 1.0);
     } else if (arg == L"--other-device") {
       toneSettings.otherDevice = true;
+    } else if (arg == L"--start-after" && index + 1 < argc) {
+      toneSettings.startAfterMs = std::clamp(_wtoi(argv[++index]), 0, 30000);
     } else if (arg == L"--capture-wav" && index + 1 < argc) {
       capture = true;
       wavPath = argv[++index];

@@ -13,7 +13,8 @@ ProcessSnapshot ProcessCatalog::snapshot() const {
     snapshot.parents.emplace(process.pid, process.parentPid);
   }
   AudioSessionCatalog sessions;
-  snapshot.groups = groupProcesses(processes, sessions.activeProcessIds(), visibleWindowProcessIds());
+  const AudioSessionProcesses audio = sessions.processes();
+  snapshot.groups = groupProcesses(processes, audio.active, visibleWindowProcessIds(), audio.any);
   return snapshot;
 }
 

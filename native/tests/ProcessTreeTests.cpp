@@ -41,6 +41,23 @@ TEST_SUITE("process tree") {
     CHECK(visibleGroups(groups, true).size() == 2);
   }
 
+  TEST_CASE("an allowed application with a quiet audio session is captured before it plays") {
+    const std::vector<RawProcess> processes = {
+        {.pid = 100, .parentPid = 1, .executableName = L"chrome.exe"},
+        {.pid = 200, .parentPid = 1, .executableName = L"Discord.exe"},
+        {.pid = 300, .parentPid = 1, .executableName = L"Spotify.exe"},
+        {.pid = 400, .parentPid = 1, .executableName = L"Teams.exe"},
+        {.pid = 500, .parentPid = 1, .executableName = L"notepad.exe"},
+    };
+    ProcessSnapshot snapshot;
+    snapshot.groups = groupProcesses(processes, {100}, {}, {300});
+    snapshot.parents = {{100, 1}, {200, 1}, {300, 1}, {400, 1}, {500, 1}};
+
+    const CapturePlan plan = AudioPolicyEngine{}.plan(snapshot, blocking({"discord.exe", "teams.exe"}));
+    CHECK(plan.strategy == CaptureStrategy::AllowedProcessMix);
+    CHECK(plan.includeRootPids == std::vector<std::uint32_t>{100, 300});
+  }
+
   TEST_CASE("groups child processes under their root") {
     const std::vector<ApplicationGroup> groups = groupProcesses(kTrayDiscord, {}, {});
     const auto discord =

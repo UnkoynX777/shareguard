@@ -1,11 +1,12 @@
 param(
-  [ValidateSet("steady", "late-start", "mix", "device")]
+  [ValidateSet("steady", "late-start", "mix", "device", "resume")]
   [string]$Scenario = "steady",
   [ValidateRange(2, 30)]
   [int]$Seconds = 6,
   [ValidateRange(0.001, 1.0)]
   [double]$Amplitude = 0.05,
   [string]$Helper = "",
+  [string]$CaptureHelper = "",
   [string]$OutputDirectory = (Join-Path ([System.IO.Path]::GetTempPath()) "shareguard-harness")
 )
 
@@ -17,6 +18,9 @@ if (-not $Helper) {
 if (-not (Test-Path $Helper)) {
   throw "Build the native helper first: scripts\build-native.ps1"
 }
+if (-not $CaptureHelper) {
+  $CaptureHelper = $Helper
+}
 
 New-Item -ItemType Directory -Force -Path $OutputDirectory | Out-Null
 $tones = @(
@@ -27,7 +31,10 @@ $tones = @(
 if ($Scenario -eq "device") {
   $tones[2].OtherDevice = $true
 }
-if ($Scenario -eq "mix") {
+if ($Scenario -eq "resume") {
+  $tones[2].StartAfter = 2000
+}
+if ($Scenario -eq "mix" -or $Scenario -eq "resume") {
   $tones += @{ Name = "sg-tone-blocked-b.exe"; Frequency = 900; Blocked = $true }
 }
 foreach ($tone in $tones) {
@@ -40,6 +47,7 @@ function Start-Tone($tone, [int]$duration) {
   $arguments = @("--tone-only", "--frequency", $tone.Frequency.ToString($culture), "--amplitude",
     $Amplitude.ToString($culture), "--seconds", $duration.ToString($culture))
   if ($tone.OtherDevice) { $arguments += "--other-device" }
+  if ($tone.StartAfter) { $arguments += @("--start-after", $tone.StartAfter.ToString($culture)) }
   Start-Process -FilePath $tone.Path -ArgumentList $arguments -NoNewWindow -PassThru
 }
 
@@ -55,15 +63,15 @@ try {
   if ($Scenario -eq "device") {
     $running = $tones | Where-Object { -not $_.Blocked } | ForEach-Object { Start-Tone $_ $toneDuration }
     Start-Sleep -Milliseconds 700
-    $capture = Start-Process -FilePath $Helper -ArgumentList $captureArguments -NoNewWindow -PassThru -Wait
+    $capture = Start-Process -FilePath $CaptureHelper -ArgumentList $captureArguments -NoNewWindow -PassThru -Wait
   } elseif ($Scenario -ne "late-start") {
     $running = $tones | ForEach-Object { Start-Tone $_ $toneDuration }
     Start-Sleep -Milliseconds 700
-    $capture = Start-Process -FilePath $Helper -ArgumentList $captureArguments -NoNewWindow -PassThru -Wait
+    $capture = Start-Process -FilePath $CaptureHelper -ArgumentList $captureArguments -NoNewWindow -PassThru -Wait
   } else {
     $running = $tones | Where-Object { -not $_.Blocked } | ForEach-Object { Start-Tone $_ $toneDuration }
     Start-Sleep -Milliseconds 700
-    $capture = Start-Process -FilePath $Helper -ArgumentList $captureArguments -NoNewWindow -PassThru
+    $capture = Start-Process -FilePath $CaptureHelper -ArgumentList $captureArguments -NoNewWindow -PassThru
     $null = $capture.Handle
     Start-Sleep -Seconds 2
     $running += $tones | Where-Object { $_.Blocked } | ForEach-Object { Start-Tone $_ $toneDuration }

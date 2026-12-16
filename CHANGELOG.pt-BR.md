@@ -8,6 +8,22 @@ A versão em inglês é canônica. Esta página acompanha as mesmas releases.
 
 ## [Unreleased]
 
+### Alterado
+
+- A extensão e o helper nativo não precisam mais ser da mesma versão. Eles combinam uma faixa de versões do protocolo, e o popup avisa quando as versões diferem. Esta versão precisa de um helper com protocolo versão 3; um helper mais antigo recebe o pedido de atualização.
+- Compartilhamentos de tela e de janela sempre passam pelo helper. Com a proteção desligada o compartilhamento leva todos os aplicativos, e ligar a proteção durante um compartilhamento aplica os bloqueios na hora.
+- Regras novas são enviadas ao helper antes de serem salvas, e o popup mostra `Applying rules...` até o helper confirmar.
+
+### Adicionado
+
+- Se o helper encerrar durante um compartilhamento, ele é reiniciado e o mesmo compartilhamento continua depois de um silêncio curto, em vez de perder o áudio. O compartilhamento só falha fechado se o helper não voltar em 5 segundos.
+- O popup mostra um resumo de uma linha da reprodução durante um compartilhamento.
+
+### Corrigido
+
+- Um aplicativo permitido que tem uma sessão de áudio mas está em silêncio é capturado antes de começar a tocar, então o primeiro som não é cortado.
+- O helper usa menos CPU durante o compartilhamento, porque varre os processos a cada 5 segundos em vez de a cada segundo.
+
 ## [0.3.2] - 2026-09-30
 
 ### Corrigido

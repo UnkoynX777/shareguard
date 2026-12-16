@@ -82,6 +82,7 @@ powershell -ExecutionPolicy Bypass -File .\scripts\audio-harness.ps1 -Scenario s
 powershell -ExecutionPolicy Bypass -File .\scripts\audio-harness.ps1 -Scenario late-start
 powershell -ExecutionPolicy Bypass -File .\scripts\audio-harness.ps1 -Scenario mix
 powershell -ExecutionPolicy Bypass -File .\scripts\audio-harness.ps1 -Scenario device
+powershell -ExecutionPolicy Bypass -File .\scripts\audio-harness.ps1 -Scenario resume
 ```
 
 | Scenario | What it does |
@@ -90,6 +91,7 @@ powershell -ExecutionPolicy Bypass -File .\scripts\audio-harness.ps1 -Scenario d
 | `late-start` | The blocked tone starts two seconds into the capture. One silence of up to 300 ms is allowed while the privacy gate closes and the exclusion starts |
 | `mix` | Adds a second blocked tone at 900 Hz, so two process trees are blocked and the helper mixes each allowed application separately |
 | `device` | The blocked tone stays silent and the 2600 Hz tone plays on an output that is not the default, so the capture must record every device |
+| `resume` | Like `mix`, but the 2600 Hz application opens its audio session at once and starts to play two seconds later |
 
 The tones play on the default output device, so you hear them. Pause other audio first. The analyzer compares each blocked tone with two unused frequencies (1700 Hz and 3500 Hz), so a short burst of other sound is not reported as a leak. The report lists, per tone, when it was present, its level, and dropouts. The exit code is 0 only when no blocked tone leaked, no allowed tone is missing, and there were no dropouts.
 

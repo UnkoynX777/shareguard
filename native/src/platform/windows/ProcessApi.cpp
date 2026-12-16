@@ -69,7 +69,7 @@ std::unordered_set<std::uint32_t> visibleWindowProcessIds() {
 
 namespace {
 
-void collectActiveSessions(IMMDevice* device, std::unordered_set<std::uint32_t>& pids) {
+void collectSessions(IMMDevice* device, AudioSessionProcesses& pids) {
   Microsoft::WRL::ComPtr<IAudioSessionManager2> manager;
   if (FAILED(device->Activate(__uuidof(IAudioSessionManager2), CLSCTX_ALL, nullptr, &manager))) return;
   Microsoft::WRL::ComPtr<IAudioSessionEnumerator> sessions;
@@ -83,14 +83,16 @@ void collectActiveSessions(IMMDevice* device, std::unordered_set<std::uint32_t>&
     AudioSessionState state = AudioSessionStateInactive;
     control2->GetState(&state);
     DWORD pid = 0;
-    if (state == AudioSessionStateActive && SUCCEEDED(control2->GetProcessId(&pid)) && pid != 0) pids.insert(pid);
+    if (FAILED(control2->GetProcessId(&pid)) || pid == 0 || control2->IsSystemSoundsSession() == S_OK) continue;
+    pids.any.insert(pid);
+    if (state == AudioSessionStateActive) pids.active.insert(pid);
   }
 }
 
 }
 
-std::unordered_set<std::uint32_t> activeAudioProcessIds() {
-  std::unordered_set<std::uint32_t> pids;
+AudioSessionProcesses audioSessionProcesses() {
+  AudioSessionProcesses pids;
   Microsoft::WRL::ComPtr<IMMDeviceEnumerator> enumerator;
   if (FAILED(CoCreateInstance(__uuidof(MMDeviceEnumerator), nullptr, CLSCTX_ALL, IID_PPV_ARGS(&enumerator)))) {
     return pids;
@@ -101,7 +103,7 @@ std::unordered_set<std::uint32_t> activeAudioProcessIds() {
   devices->GetCount(&count);
   for (UINT index = 0; index < count; ++index) {
     Microsoft::WRL::ComPtr<IMMDevice> device;
-    if (SUCCEEDED(devices->Item(index, &device))) collectActiveSessions(device.Get(), pids);
+    if (SUCCEEDED(devices->Item(index, &device))) collectSessions(device.Get(), pids);
   }
   return pids;
 }

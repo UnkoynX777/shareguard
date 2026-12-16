@@ -1,10 +1,18 @@
-import { FAILURE_MESSAGE, NATIVE_NOT_INSTALLED_MESSAGE, UNSUPPORTED_BROWSER_MESSAGE } from "../shared/constants";
+import {
+  FAILURE_MESSAGE,
+  HELPER_OUTDATED_MESSAGE,
+  NATIVE_NOT_INSTALLED_MESSAGE,
+  POLICY_UNCONFIRMED_MESSAGE,
+  PROTOCOL_UNSUPPORTED_MESSAGE,
+  UNSUPPORTED_BROWSER_MESSAGE,
+} from "../shared/constants";
 import type { ExtensionPort } from "../platform/browser/BrowserAdapter";
 import { browserAdapter } from "../platform/browser/adapters";
 import { detectCapabilities } from "../platform/capabilities/detectCapabilities";
-import type { ExtensionRules, PopupSnapshot, ShareStatus } from "../shared/types";
-import { helloMessage, policyMessage, snapshotRequest } from "../protocol/native-protocol";
+import type { ExtensionRules, PlaybackStats, PopupSnapshot, ShareStatus } from "../shared/types";
+import { helloMessage, policyMessage, protocolOverlaps, snapshotRequest } from "../protocol/native-protocol";
 import { loadRules, saveRules } from "../storage/rules-store";
+import { retryWithin } from "../shared/retry";
 import { createStatus } from "../state/extension-state";
 import { NativeConnection } from "./native-connection";
 import { ProcessStore } from "./process-store";
@@ -12,9 +20,19 @@ import { SessionController } from "./session-controller";
 
 const native = new NativeConnection();
 const processes = new ProcessStore();
-let rules: ExtensionRules = { protectionEnabled: true, blockedApplications: [], showAllProcesses: false };
+function freezeRules(next: ExtensionRules): ExtensionRules {
+  return Object.freeze({
+    protectionEnabled: next.protectionEnabled,
+    blockedApplications: Object.freeze([...new Set(next.blockedApplications.map((name) => name.toLowerCase()))]),
+    showAllProcesses: next.showAllProcesses,
+  });
+}
+
+let rules: ExtensionRules = freezeRules({ protectionEnabled: true, blockedApplications: [], showAllProcesses: false });
 let status: ShareStatus = createStatus(rules, false, false);
 let ready: Promise<void> | null = null;
+let recovering: Promise<void> | null = null;
+let rulesLoaded: Promise<void> = Promise.resolve();
 let snapshotSeen = false;
 let lastNotifyAt = 0;
 let hostMessage = "";
@@ -69,6 +87,25 @@ native.addListener((message) => {
     status.lastError = message.message;
     if (session.sharing()) notify(message.message);
     publish();
+  } else if (message.type === "STATS") {
+    status.helperStats = {
+      captureStrategy: message.captureStrategy,
+      sources: message.sources,
+      capturedFramesPerSecond: message.capturedFramesPerSecond,
+      sentFramesPerSecond: message.sentFramesPerSecond,
+      queueMs: message.queueMs,
+      underruns: message.underruns,
+      jitterDrops: message.jitterDrops,
+      transportDrops: message.transportDrops,
+      discontinuities: message.discontinuities,
+      timerResyncs: message.timerResyncs,
+      gateCloses: message.gateCloses,
+    };
+    publish();
+  } else if (message.type === "CAPTURE_STOPPED") {
+    status.helperStats = null;
+    status.playbackStats = null;
+    publish();
   } else if (message.type === "CAPTURE_STARTED") {
     status.captureStrategy = message.captureStrategy;
     status.capturing = true;
@@ -83,15 +120,82 @@ native.onDisconnect((reason) => {
   snapshotSeen = false;
   status.nativeConnected = false;
   status.capturing = false;
-  const installed = /not found|forbidden|Access denied|invalid/i.test(reason);
-  status.lastError = hostMessage || (installed ? NATIVE_NOT_INSTALLED_MESSAGE : reason);
+  session.nativeLost();
+  const missing = /not found|forbidden|Access denied|invalid/i.test(reason);
+  const message = hostMessage || (missing ? NATIVE_NOT_INSTALLED_MESSAGE : reason);
   hostMessage = "";
-  if (session.sharing()) {
-    session.failClosed(status.lastError || FAILURE_MESSAGE);
-    notify(status.lastError);
+  if (recovering) return;
+  if (session.sharing() && !missing) {
+    recover(message);
+  } else {
+    status.lastError = message;
+    if (session.sharing()) {
+      session.failClosed(message || FAILURE_MESSAGE);
+      notify(message);
+    }
   }
   publish();
 });
+
+function recover(reason: string): void {
+  status.reconnecting = true;
+  publish();
+  recovering = retryWithin(
+    async () => {
+      await ensureReady();
+      await session.resume();
+    },
+    { cancelled: () => !session.sharing() },
+  ).then((recovered) => {
+    recovering = null;
+    status.reconnecting = false;
+    if (!session.sharing()) {
+      if (popups.size === 0) disconnectNative();
+    } else if (recovered) {
+      status.lastError = "";
+    } else {
+      ready = null;
+      disconnectNative();
+      session.failClosed(reason || FAILURE_MESSAGE);
+      status.lastError = session.error();
+      notify(status.lastError);
+    }
+    publish();
+  });
+}
+
+function disconnectNative(): void {
+  ready = null;
+  native.disconnect();
+  session.nativeLost();
+  status.nativeConnected = false;
+}
+
+function readPlaybackStats(value: unknown, origin: string): PlaybackStats | null {
+  if (!value || typeof value !== "object") return null;
+  const record = value as Record<string, unknown>;
+  const number = (key: string, limit: number): number | null => {
+    const field = record[key];
+    return typeof field === "number" && Number.isFinite(field) && Math.abs(field) <= limit ? field : null;
+  };
+  const bufferedMs = number("bufferedMs", 60000);
+  const underruns = number("underruns", 1e9);
+  const overruns = number("overruns", 1e9);
+  const sequenceGaps = number("sequenceGaps", 1e9);
+  const jitterMs = number("jitterMs", 60000);
+  const ratePpm = number("ratePpm", 1e6);
+  if (
+    bufferedMs === null ||
+    underruns === null ||
+    overruns === null ||
+    sequenceGaps === null ||
+    jitterMs === null ||
+    ratePpm === null
+  ) {
+    return null;
+  }
+  return { origin, bufferedMs, underruns, overruns, sequenceGaps, jitterMs, ratePpm };
+}
 
 function snapshot(): PopupSnapshot {
   status.nativeConnected = native.connected();
@@ -120,23 +224,39 @@ function clearBadge(): void {
   void browserAdapter().setBadge("");
 }
 
+function handshakeErrorMessage(code: string, message: string): string {
+  if (code === "PROTOCOL_VERSION_MISMATCH") return HELPER_OUTDATED_MESSAGE;
+  if (code === "PROTOCOL_UNSUPPORTED") return PROTOCOL_UNSUPPORTED_MESSAGE;
+  return message || FAILURE_MESSAGE;
+}
+
+function versionNotice(nativeVersion: string, extensionVersion: string): string {
+  if (nativeVersion === extensionVersion) return "";
+  return `Native helper ${nativeVersion} and extension ${extensionVersion} are different releases. They work together; install the latest of both when convenient.`;
+}
+
 async function handshake(): Promise<void> {
+  await rulesLoaded;
   snapshotSeen = false;
   native.connect();
   const adapter = browserAdapter();
   native.send(helloMessage(adapter.family(), adapter.extensionVersion()));
   const ack = await session.waitFor((message) => message.type === "HELLO_ACK" || message.type === "ERROR", 8000);
   if (ack.type === "ERROR") {
-    status.lastError = ack.message;
-    hostMessage = ack.message;
-    throw new Error(ack.message || FAILURE_MESSAGE);
-  }
-  if (ack.type === "HELLO_ACK" && ack.nativeVersion !== adapter.extensionVersion()) {
-    hostMessage = "ShareGuard extension and native helper do not match. Install the same release for both.";
+    hostMessage = handshakeErrorMessage(ack.code, ack.message);
     status.lastError = hostMessage;
     native.disconnect();
     throw new Error(hostMessage);
   }
+  if (ack.type !== "HELLO_ACK") throw new Error(FAILURE_MESSAGE);
+  if (!protocolOverlaps(ack)) {
+    hostMessage = PROTOCOL_UNSUPPORTED_MESSAGE;
+    status.lastError = hostMessage;
+    native.disconnect();
+    throw new Error(hostMessage);
+  }
+  status.nativeVersion = ack.nativeVersion;
+  status.notice = versionNotice(ack.nativeVersion, adapter.extensionVersion());
   if (!snapshotSeen) {
     await session.waitFor((message) => message.type === "PROCESS_SNAPSHOT" || message.type === "ERROR", 8000);
   }
@@ -162,16 +282,28 @@ function ensureReady(): Promise<void> {
 }
 
 async function applyRules(next: ExtensionRules): Promise<void> {
-  rules = {
-    protectionEnabled: next.protectionEnabled,
-    blockedApplications: [...new Set(next.blockedApplications.map((name) => name.toLowerCase()))],
-    showAllProcesses: next.showAllProcesses,
-  };
-  await saveRules(rules);
-  if (native.connected()) {
-    native.send(policyMessage(rules, ++policyRevision));
+  await rulesLoaded;
+  rules = freezeRules(next);
+  if (native.connected() && status.nativeConnected) {
+    const revision = ++policyRevision;
+    status.applying = true;
+    publish();
+    native.send(policyMessage(rules, revision));
     native.send(snapshotRequest(rules.showAllProcesses));
+    const confirmed = await session
+      .waitFor(
+        (message) => message.type === "AUDIO_POLICY_APPLIED" && message.settled && message.revision >= revision,
+        8000,
+      )
+      .then(
+        () => true,
+        () => false,
+      );
+    if (revision !== policyRevision) return;
+    status.applying = false;
+    if (!confirmed) status.lastError = POLICY_UNCONFIRMED_MESSAGE;
   }
+  await saveRules(rules);
   publish();
 }
 
@@ -191,10 +323,7 @@ export function startBackground(): void {
         });
       port.onDisconnect.addListener(() => {
         popups.delete(port);
-        if (popups.size === 0 && !session.sharing() && !session.isCapturing()) {
-          ready = null;
-          native.disconnect();
-        }
+        if (popups.size === 0 && !session.sharing() && !session.isCapturing() && !recovering) disconnectNative();
       });
       port.onMessage.addListener((message: unknown) => {
         if (!message || typeof message !== "object") return;
@@ -218,25 +347,41 @@ export function startBackground(): void {
     const client = session.addClient(port);
     port.onMessage.addListener((message: unknown) => {
       if (!message || typeof message !== "object") return;
-      const contentMessage = message as { type?: string; requestId?: number; message?: string };
+      const contentMessage = message as {
+        type?: string;
+        requestId?: number;
+        message?: string;
+        sessions?: number;
+        stats?: unknown;
+      };
       client.lastSeen = Date.now();
       if (contentMessage.type === "heartbeat") return;
-      if (contentMessage.type === "get-enabled") {
-        port.postMessage({ type: "enabled", requestId: contentMessage.requestId, enabled: rules.protectionEnabled });
+      if (contentMessage.type === "stats") {
+        if (client.sessions === 0) return;
+        const stats = readPlaybackStats(contentMessage.stats, client.origin);
+        if (stats) {
+          status.playbackStats = stats;
+          publish();
+        }
         return;
       }
       if (contentMessage.type === "begin-share") {
         void (async () => {
           try {
             await ensureReady();
-            if (!rules.protectionEnabled) {
-              port.postMessage({ type: "share-skipped", requestId: contentMessage.requestId });
-              return;
-            }
             await session.begin(client);
             port.postMessage({ type: "share-ready", requestId: contentMessage.requestId });
             publish();
           } catch (error) {
+            if (!rules.protectionEnabled) {
+              try {
+                port.postMessage({ type: "share-skipped", requestId: contentMessage.requestId });
+              } catch {
+                return;
+              }
+              publish();
+              return;
+            }
             const text = error instanceof Error ? error.message : FAILURE_MESSAGE;
             notify(text);
             try {
@@ -249,12 +394,28 @@ export function startBackground(): void {
         })();
         return;
       }
+      if (contentMessage.type === "resume-share") {
+        const count = Math.min(16, Math.max(1, Math.floor(Number(contentMessage.sessions) || 1)));
+        void (async () => {
+          try {
+            await ensureReady();
+            await session.begin(client, count);
+            port.postMessage({ type: "share-resumed", requestId: contentMessage.requestId });
+          } catch (error) {
+            const text = error instanceof Error ? error.message : FAILURE_MESSAGE;
+            try {
+              port.postMessage({ type: "share-failed", requestId: contentMessage.requestId, message: text });
+            } catch {
+              return;
+            }
+          }
+          publish();
+        })();
+        return;
+      }
       if (contentMessage.type === "end-share") {
         session.end(client);
-        if (!session.sharing() && popups.size === 0) {
-          ready = null;
-          native.disconnect();
-        }
+        if (!session.sharing() && popups.size === 0 && !recovering) disconnectNative();
         return;
       }
       if (contentMessage.type === "protect-failed") notify(contentMessage.message || FAILURE_MESSAGE);
@@ -265,12 +426,15 @@ export function startBackground(): void {
     session.sweep();
   }, SWEEP_INTERVAL_MS);
 
-  void loadRules().then((loaded) => {
-    rules = loaded;
-    status = createStatus(rules, false, false);
-    if (!capabilities.nativeMessaging) {
-      status.lastError =
-        browserAdapter().family() === "firefox" ? UNSUPPORTED_BROWSER_MESSAGE : NATIVE_NOT_INSTALLED_MESSAGE;
-    }
-  });
+  rulesLoaded = loadRules()
+    .then((loaded) => {
+      rules = freezeRules(loaded);
+      status = createStatus(rules, false, false);
+      if (!capabilities.nativeMessaging) {
+        status.lastError =
+          browserAdapter().family() === "firefox" ? UNSUPPORTED_BROWSER_MESSAGE : NATIVE_NOT_INSTALLED_MESSAGE;
+      }
+    })
+    .catch(() => undefined)
+    .then(publish);
 }

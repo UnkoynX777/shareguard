@@ -55,7 +55,8 @@ bool isDescendantOf(std::uint32_t pid, std::uint32_t ancestor,
 
 std::vector<ApplicationGroup> groupProcesses(const std::vector<RawProcess>& processes,
                                              const std::unordered_set<std::uint32_t>& audioPids,
-                                             const std::unordered_set<std::uint32_t>& windowPids) {
+                                             const std::unordered_set<std::uint32_t>& windowPids,
+                                             const std::unordered_set<std::uint32_t>& sessionPids) {
   std::unordered_map<std::uint32_t, const RawProcess*> byPid;
   byPid.reserve(processes.size());
   for (const RawProcess& process : processes) {
@@ -82,6 +83,9 @@ std::vector<ApplicationGroup> groupProcesses(const std::vector<RawProcess>& proc
     }
     if (audioPids.contains(process.pid)) {
       group.audioActive = true;
+    }
+    if (audioPids.contains(process.pid) || sessionPids.contains(process.pid)) {
+      group.hasAudioSession = true;
     }
     if (windowPids.contains(process.pid)) {
       group.hasWindow = true;

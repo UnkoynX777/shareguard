@@ -45,6 +45,10 @@ npm run lint:firefox
 
 Details are in [docs/BUILDING.md](./docs/BUILDING.md) and [docs/DEVELOPMENT.md](./docs/DEVELOPMENT.md).
 
+## Protocol
+
+`protocol/messages.json` defines every message between the extension and the helper. After changing it, run `npm ci` in `extension` once, then `node scripts/generate-protocol.mjs`, and commit the generated files with the change. CI fails when they are out of date. Raise `protocolVersion` for a change an older peer cannot read, and keep `minProtocolVersion` at the oldest version both sides still accept. Generated files carry a header that names their source; that header is the only comment they have.
+
 ## Version
 
 `VERSION` is the source of truth. `scripts/apply-version.ps1` copies it into the manifest, package, CMake project, native protocol version, and installer. `scripts/check-version.ps1` fails when they differ.

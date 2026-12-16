@@ -4,7 +4,6 @@ import { natives } from "./natives";
 export interface ExtensionMessage {
   type?: string;
   requestId?: number;
-  enabled?: boolean;
   message?: string;
   pcm?: ArrayBuffer;
   sequence?: number;

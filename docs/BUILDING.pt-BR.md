@@ -82,6 +82,7 @@ powershell -ExecutionPolicy Bypass -File .\scripts\audio-harness.ps1 -Scenario s
 powershell -ExecutionPolicy Bypass -File .\scripts\audio-harness.ps1 -Scenario late-start
 powershell -ExecutionPolicy Bypass -File .\scripts\audio-harness.ps1 -Scenario mix
 powershell -ExecutionPolicy Bypass -File .\scripts\audio-harness.ps1 -Scenario device
+powershell -ExecutionPolicy Bypass -File .\scripts\audio-harness.ps1 -Scenario resume
 ```
 
 | Cenário | O que faz |
@@ -90,6 +91,7 @@ powershell -ExecutionPolicy Bypass -File .\scripts\audio-harness.ps1 -Scenario d
 | `late-start` | O tom bloqueado começa dois segundos depois do início da captura. Um silêncio de até 300 ms é aceito enquanto o privacy gate fecha e a exclusão começa |
 | `mix` | Acrescenta um segundo tom bloqueado em 900 Hz, então duas árvores de processos ficam bloqueadas e o helper mistura cada aplicativo permitido separadamente |
 | `device` | O tom bloqueado fica em silêncio e o tom de 2600 Hz toca numa saída que não é a padrão, então a captura precisa gravar todos os dispositivos |
+| `resume` | Como `mix`, mas o aplicativo de 2600 Hz abre a sessão de áudio na hora e começa a tocar dois segundos depois |
 
 Os tons tocam no dispositivo de saída padrão, então você os ouve. Pause outros áudios antes. O analisador compara cada tom bloqueado com duas frequências não usadas (1700 Hz e 3500 Hz), para que um trecho curto de outro som não seja apontado como vazamento. O relatório mostra, por tom, quando ele esteve presente, o nível e as quedas. O código de saída é 0 só quando nenhum tom bloqueado vazou, nenhum tom permitido faltou e não houve quedas.
 
