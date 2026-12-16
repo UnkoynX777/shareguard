@@ -6,6 +6,22 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Changed
+
+- The extension and the native helper no longer have to be the same release. They agree on a protocol version range, and the popup notes when the releases differ. This release needs a helper with protocol version 3; an older helper is asked to update.
+- Screen and window shares always go through the helper. With protection off the share carries every application, and turning protection on during a share applies the blocks at once.
+- New rules are sent to the helper before they are saved, and the popup shows `Applying rules...` until the helper confirms them.
+
+### Added
+
+- If the helper exits during a share, it is restarted and the same share continues after a short silence instead of losing its audio. The share fails closed only if the helper cannot come back within 5 seconds.
+- The popup shows a one-line playback summary during a share.
+
+### Fixed
+
+- An allowed application that has an audio session but is quiet is captured before it starts to play, so its first sound is not cut.
+- The helper uses less CPU while sharing, because it scans processes every 5 seconds instead of every second.
+
 ## [0.3.2] - 2026-09-30
 
 ### Fixed
