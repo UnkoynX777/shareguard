@@ -38,5 +38,11 @@ export interface BrowserAdapter {
   extensionVersion(): string;
   setBadge(text: string, color?: string, tabId?: number): Promise<void>;
   notify(id: string, title: string, message: string): Promise<void>;
+  setIcon(paths: Record<string, string>): Promise<void>;
+  openOptionsPage(): Promise<void>;
+  openTab(url: string): Promise<void>;
+  onCommand(listener: (command: string) => void): void;
+  onInstalled(listener: (reason: string) => void): void;
+  commandShortcut(name: string): Promise<string>;
   lastDisconnectReason(): string;
 }

@@ -84,6 +84,8 @@ powershell -ExecutionPolicy Bypass -File .\scripts\audio-harness.ps1 -Scenario l
 powershell -ExecutionPolicy Bypass -File .\scripts\audio-harness.ps1 -Scenario mix
 powershell -ExecutionPolicy Bypass -File .\scripts\audio-harness.ps1 -Scenario device
 powershell -ExecutionPolicy Bypass -File .\scripts\audio-harness.ps1 -Scenario resume
+powershell -ExecutionPolicy Bypass -File .\scripts\audio-harness.ps1 -Scenario legacy
+powershell -ExecutionPolicy Bypass -File .\scripts\audio-harness.ps1 -Scenario mute
 ```
 
 | Cenário | O que faz |
@@ -93,6 +95,8 @@ powershell -ExecutionPolicy Bypass -File .\scripts\audio-harness.ps1 -Scenario r
 | `mix` | Acrescenta um segundo tom bloqueado em 900 Hz, então duas árvores de processos ficam bloqueadas e o helper mistura cada aplicativo permitido separadamente |
 | `device` | O tom bloqueado fica em silêncio e o tom de 2600 Hz toca numa saída que não é a padrão, então a captura precisa gravar todos os dispositivos |
 | `resume` | Como `mix`, mas o aplicativo de 2600 Hz abre a sessão de áudio na hora e começa a tocar dois segundos depois |
+| `legacy` | Simula o Windows 10 versão 1909 e anteriores, que não capturam por aplicativo. Há um tom bloqueado tocando, então o compartilhamento precisa ficar em silêncio |
+| `mute` | A captura recebe o pedido de silenciar tudo, como faz o botão Silenciar, então nenhum tom pode ser ouvido |
 
 Os tons tocam no dispositivo de saída padrão, então você os ouve. Pause outros áudios antes. O analisador compara cada tom bloqueado com duas frequências não usadas (1700 Hz e 3500 Hz), para que um trecho curto de outro som não seja apontado como vazamento. O relatório mostra, por tom, quando ele esteve presente, o nível e as quedas. O código de saída é 0 só quando nenhum tom bloqueado vazou, nenhum tom permitido faltou e não houve quedas.
 

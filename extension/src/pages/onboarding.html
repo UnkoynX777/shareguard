@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>ShareGuard</title>
+    <link rel="stylesheet" href="tokens.css" />
+    <link rel="stylesheet" href="components.css" />
+    <link rel="stylesheet" href="pages.css" />
+  </head>
+  <body>
+    <main class="page">
+      <header class="hero">
+        <img src="icons/icon128.png" alt="" width="64" height="64" />
+        <h1 data-i18n="onboardingTitle">Welcome to ShareGuard</h1>
+        <p data-i18n="onboardingIntro"></p>
+      </header>
+      <ol class="steps">
+        <li class="step card" id="step-helper" data-state="waiting">
+          <span class="step-mark" aria-hidden="true">1</span>
+          <div class="step-body">
+            <h2 data-i18n="stepHelperTitle">Install ShareGuard for Windows</h2>
+            <p data-i18n="stepHelperBody"></p>
+            <p id="helper-status" class="step-status" role="status" aria-live="polite"></p>
+            <a id="helper-download" class="button primary" target="_blank" rel="noreferrer" data-i18n="stepHelperAction"
+              >Download ShareGuard for Windows</a
+            >
+          </div>
+        </li>
+        <li class="step card" data-state="info">
+          <span class="step-mark" aria-hidden="true">2</span>
+          <div class="step-body">
+            <h2 data-i18n="stepPinTitle">Pin ShareGuard to the toolbar</h2>
+            <p data-i18n="stepPinBody"></p>
+          </div>
+        </li>
+        <li class="step card" id="step-try" data-state="waiting">
+          <span class="step-mark" aria-hidden="true">3</span>
+          <div class="step-body">
+            <h2 data-i18n="stepTryTitle">Try it</h2>
+            <ul class="checklist" aria-live="polite">
+              <li id="check-play" data-i18n="stepTryPlay"></li>
+              <li id="check-block" data-i18n="stepTryBlock"></li>
+              <li id="check-share" data-i18n="stepTryShare"></li>
+            </ul>
+            <p id="try-done" class="step-status done" data-i18n="stepTryDone" hidden></p>
+          </div>
+        </li>
+      </ol>
+      <p id="firefox-note" class="note" hidden></p>
+    </main>
+    <script src="onboarding.js"></script>
+  </body>
+</html>

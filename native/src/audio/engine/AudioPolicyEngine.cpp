@@ -99,6 +99,10 @@ CapturePlan AudioPolicyEngine::mixPlan(const ProcessSnapshot& snapshot, const Au
 
 CapturePlan AudioPolicyEngine::plan(const ProcessSnapshot& snapshot, const AudioPolicy& policy) const {
   CapturePlan result;
+  if (policy.muteAll) {
+    result.strategy = CaptureStrategy::Muted;
+    return result;
+  }
   if (!policy.protectionEnabled) {
     return result;
   }
@@ -128,7 +132,7 @@ CapturePlan AudioPolicyEngine::plan(const ProcessSnapshot& snapshot, const Audio
 
 CapturePlan AudioPolicyEngine::sessionPlan(const ProcessSnapshot& snapshot, const AudioPolicy& policy,
                                            CaptureStrategy floor) const {
-  if (!policy.protectionEnabled) {
+  if (!policy.protectionEnabled && !policy.muteAll) {
     return {};
   }
   const CapturePlan raw = plan(snapshot, policy);

@@ -113,6 +113,7 @@ Continuous integration runs that command on every push to `main` and on pull req
 | [Building](./BUILDING.md) | [Compilação](./BUILDING.pt-BR.md) |
 | [Development](./DEVELOPMENT.md) | [Desenvolvimento](./DEVELOPMENT.pt-BR.md) |
 | [Architecture](./ARCHITECTURE.md) | [Arquitetura](./ARCHITECTURE.pt-BR.md) |
+| [Design](./DESIGN.md) | [Design](./DESIGN.pt-BR.md) |
 | [Troubleshooting](./TROUBLESHOOTING.md) | [Solução de problemas](./TROUBLESHOOTING.pt-BR.md) |
 | [Contributing](../CONTRIBUTING.md) | [Como contribuir](../CONTRIBUTING.pt-BR.md) |
 | [Security](../SECURITY.md) | [Segurança](../SECURITY.pt-BR.md) |

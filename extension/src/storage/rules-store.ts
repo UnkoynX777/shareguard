@@ -15,7 +15,7 @@ function isRules(value: unknown): value is ExtensionRules {
 }
 
 export function defaultRules(): ExtensionRules {
-  return { protectionEnabled: true, blockedApplications: [], showAllProcesses: false };
+  return { protectionEnabled: true, blockedApplications: [], showAllProcesses: false, shareMuted: false };
 }
 
 export async function loadRules(): Promise<ExtensionRules> {
@@ -29,6 +29,7 @@ export async function loadRules(): Promise<ExtensionRules> {
     protectionEnabled: value.protectionEnabled,
     blockedApplications: value.blockedApplications.map((name) => name.toLowerCase()),
     showAllProcesses: value.showAllProcesses,
+    shareMuted: (value as { shareMuted?: unknown }).shareMuted === true,
   };
 }
 

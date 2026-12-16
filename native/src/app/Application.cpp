@@ -179,12 +179,14 @@ void renderTone(std::stop_token stop, ToneSettings tone) {
   client->Stop();
 }
 
-int captureWav(const std::wstring& path, int seconds, const std::vector<std::string>& blocked, bool tone) {
+int captureWav(const std::wstring& path, int seconds, const std::vector<std::string>& blocked, bool tone,
+               bool muteAll) {
   ComRuntime com;
   ProcessCatalog catalog;
   AudioPolicy policy;
   policy.protectionEnabled = true;
   policy.blockedIds = blocked;
+  policy.muteAll = muteAll;
   WavWriter writer;
   std::string error;
   if (!writer.open(path, error)) {
@@ -401,6 +403,7 @@ int Application::run(int argc, wchar_t** argv) {
   bool debug = GetEnvironmentVariableW(L"SHAREGUARD_DEBUG", nullptr, 0) > 0;
   bool capture = false;
   bool tone = false;
+  bool muteAll = false;
   bool toneOnly = false;
   bool probe = false;
   ToneSettings toneSettings;
@@ -430,6 +433,8 @@ int Application::run(int argc, wchar_t** argv) {
       wavPath = argv[++index];
     } else if (arg == L"--seconds" && index + 1 < argc) {
       seconds = _wtoi(argv[++index]);
+    } else if (arg == L"--mute-all") {
+      muteAll = true;
     } else if (arg == L"--block" && index + 1 < argc) {
       blocked.push_back(processIdentity(argv[++index]));
     }
@@ -453,7 +458,7 @@ int Application::run(int argc, wchar_t** argv) {
     return 0;
   }
   if (capture) {
-    return captureWav(wavPath, seconds, blocked, tone);
+    return captureWav(wavPath, seconds, blocked, tone, muteAll);
   }
   return serve();
 }

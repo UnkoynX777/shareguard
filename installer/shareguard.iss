@@ -25,6 +25,8 @@ OutputBaseFilename=ShareGuard-Setup-v{#AppVersion}
 Compression=lzma2
 SolidCompression=yes
 UninstallDisplayName={#AppName}
+UninstallDisplayIcon={app}\shareguard.ico
+SetupIconFile=shareguard.ico
 WizardStyle=modern
 
 [Tasks]
@@ -33,6 +35,7 @@ Name: "allbrowsers"; Description: "Also register browsers that are not installed
 [Files]
 Source: "..\native\build\x64\Release\shareguard-native.exe"; DestDir: "{app}"; Flags: ignoreversion; Check: not IsArm64
 Source: "..\native\build\arm64\Release\shareguard-native.exe"; DestDir: "{app}"; Flags: ignoreversion; Check: IsArm64
+Source: "shareguard.ico"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\extension\dist\chromium\*"; DestDir: "{app}\Extension\Chromium"; Flags: ignoreversion recursesubdirs createallsubdirs; Excludes: "*.map,*.ts,*.tsx"
 
 [Icons]

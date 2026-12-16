@@ -73,8 +73,8 @@ Esses nomes são exemplos. O ShareGuard não trata nenhum executável de forma e
 
 1. Baixe e instale o ShareGuard na [última release](https://github.com/UnkoynX777/shareguard/releases/latest).
 2. Adicione a extensão no navegador. [Guia de instalação](./docs/INSTALLATION.pt-BR.md).
-3. Abra o ShareGuard. **Native** deve mostrar **Connected**.
-4. Ligue a proteção e marque como Blocked o que os outros não devem ouvir.
+3. Siga o guia que a extensão abre. O primeiro passo fica verde quando o helper conecta.
+4. Abra o ShareGuard na barra de ferramentas e marque como Bloqueado o que os outros não devem ouvir.
 5. Inicie um compartilhamento que inclua áudio.
 
 ## Navegadores
@@ -90,11 +90,13 @@ Os navegadores Chromium usam o modo de desenvolvedor e **Load unpacked** na past
 
 ## Uso
 
-O popup tem o interruptor de proteção, uma busca e Allow ou Blocked em cada linha. Quem está tocando aparece primeiro. Um executável bloqueado que está fechado fica em Blocked apps. Show all processes mostra o que fica oculto por não ter janela nem áudio.
+O popup abre com uma frase sobre o que está acontecendo, como Protegendo, 2 apps bloqueados, Compartilhando em meet.example. Abaixo ficam o interruptor de proteção, uma busca (a tecla `/` leva até ela) e Permitido ou Bloqueado em cada linha. Os aplicativos ficam em Tocando agora, Bloqueados e Outros aplicativos. Um executável bloqueado que está fechado continua em Bloqueados. Mostrar processos em segundo plano revela o que fica oculto por não ter janela nem áudio. Em Configurações ficam os aplicativos bloqueados, o atalho e um diagnóstico para copiar.
 
-Um aplicativo novo entra como Allowed até o executável ser bloqueado, inclusive um que roda na bandeja sem janela. Mudar a lista durante o compartilhamento reconfigura a captura. Fechar o popup não encerra o compartilhamento.
+Um aplicativo novo entra como Permitido até o executável ser bloqueado, inclusive um que roda na bandeja sem janela. Mudar a lista durante o compartilhamento reconfigura a captura. Fechar o popup não encerra o compartilhamento.
 
-Durante o compartilhamento, o ícone da extensão mostra ON naquela aba, e o popup mostra cada site que recebe o áudio filtrado, com um botão Stop. Compartilhar uma aba do navegador mantém o áudio da própria aba; o ShareGuard filtra telas e janelas.
+O ícone na barra mostra o estado: roxo protegendo, cinza desligado, um ponto verde durante o compartilhamento e um ponto âmbar quando algo precisa de atenção. Durante o compartilhamento, o popup mostra cada site que recebe o áudio filtrado, com um botão Parar.
+
+O botão Silenciar corta o áudio de todo o compartilhamento de uma vez, seja qual for a lista, e o ícone mostra MUDO. O atalho é Alt+Shift+M e funciona sem abrir o popup; a página de atalhos de extensões do navegador permite trocá-lo. O áudio volta quando o compartilhamento termina. Compartilhar uma aba do navegador mantém o áudio da própria aba; o ShareGuard filtra telas e janelas.
 
 Se a proteção não puder ser garantida, o ShareGuard tira o áudio compartilhado e mantém o vídeo. Se o compartilhamento não tiver faixa de áudio, ele não inventa uma. Cancelar o seletor de tela devolve ao site o erro original do navegador.
 

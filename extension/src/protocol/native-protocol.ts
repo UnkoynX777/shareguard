@@ -24,6 +24,7 @@ export function policyMessage(rules: ExtensionRules, revision: number): SetAudio
     protectionEnabled: rules.protectionEnabled,
     blocked: [...rules.blockedApplications],
     revision,
+    ...(rules.shareMuted ? { muteAll: true } : {}),
   };
 }
 

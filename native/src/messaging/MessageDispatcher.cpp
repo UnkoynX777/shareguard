@@ -13,6 +13,7 @@ AudioPolicy policyFromMessage(const protocol::SetAudioPolicyMessage& message) {
   AudioPolicy policy;
   policy.protectionEnabled = message.protectionEnabled;
   policy.clientRevision = message.revision;
+  policy.muteAll = message.muteAll.value_or(false);
   policy.blockedIds.reserve(message.blocked.size());
   for (const std::string& identity : message.blocked) {
     policy.blockedIds.push_back(normalizeIdentity(identity));

@@ -206,3 +206,12 @@ TEST_SUITE("protocol messages") {
     CHECK(std::get<protocol::ErrorMessage>(reply(sent[0])).code == "INVALID_MESSAGE");
   }
 }
+
+TEST_CASE("reads the mute all flag of a policy") {
+  const std::string muted =
+      R"({"type":"SET_AUDIO_POLICY","protectionEnabled":false,"blocked":[],"revision":2,"muteAll":true})";
+  const auto message = std::get<protocol::SetAudioPolicyMessage>(parse(muted));
+  CHECK(policyFromMessage(message).muteAll);
+  const std::string plain = R"({"type":"SET_AUDIO_POLICY","protectionEnabled":true,"blocked":[],"revision":3})";
+  CHECK_FALSE(policyFromMessage(std::get<protocol::SetAudioPolicyMessage>(parse(plain))).muteAll);
+}
