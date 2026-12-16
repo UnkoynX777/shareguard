@@ -66,7 +66,7 @@ De cima para baixo:
 3. Um aviso de problema com uma ação, quando há problema. Helper ausente abre o guia de configuração; desatualizado abre a página de releases.
 4. Durante o compartilhamento, os sites que recebem o áudio com botões Parar, e o botão Silenciar com o atalho.
 5. Avisos sobre o ambiente, como uma sessão de Área de Trabalho Remota.
-6. A busca e os aplicativos em três seções: Tocando agora, Bloqueados e Outros aplicativos.
+6. A busca e o seletor de perfil, e depois os aplicativos em três seções: Tocando agora, Bloqueados e Outros aplicativos. Cada linha mostra o ícone do próprio aplicativo, ou a primeira letra num quadrado colorido quando não há ícone, e um medidor de nível enquanto ele faz som. O medidor é verde para um aplicativo permitido e vermelho para um bloqueado, então dá para ver um aplicativo bloqueado tocando sem ouvi-lo no compartilhamento.
 7. Mostrar processos em segundo plano, Configurações, Ajuda e uma linha com números de reprodução durante o compartilhamento.
 
 Enquanto o primeiro estado carrega, o status e a lista mostram marcadores. Quando uma regra é aplicada, uma mensagem curta, Regras aplicadas, aparece e é lida pelos leitores de tela.

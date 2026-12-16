@@ -90,7 +90,9 @@ Chromium browsers use Developer mode and Load unpacked on the folder the setup i
 
 ## How to use
 
-The popup opens with one sentence on what is happening, such as Protecting, 2 apps blocked, Sharing on meet.example. Below it are a protection switch, a search box (press `/` to focus it), and Allowed or Blocked on each row. Applications are grouped into Playing now, Blocked, and Other applications. A blocked executable that is closed stays under Blocked. Show background processes reveals entries that are otherwise hidden because they have no window and no audio. Settings lists the blocked applications, the shortcut, and diagnostics you can copy.
+The popup opens with one sentence on what is happening, such as Protecting, 2 apps blocked, Sharing on meet.example. Below it are a protection switch, a search box (press `/` to focus it), and Allowed or Blocked on each row. Applications are grouped into Playing now, Blocked, and Other applications. A blocked executable that is closed stays under Blocked. Show background processes reveals entries that are otherwise hidden because they have no window and no audio. Each row shows the application's icon and, while it plays, a level meter that turns red when the application is blocked.
+
+Profiles such as Meeting, Game, and Stream each keep their own block list. Pick one next to the search box and its list applies at once, also during a share. Settings lists the profiles, the blocked applications, the shortcut, and diagnostics you can copy.
 
 A new application is Allowed until its executable is blocked, including one that runs in the tray without a window. Changing the list during a share updates the capture. Closing the popup does not stop the share.
 

@@ -90,7 +90,9 @@ Os navegadores Chromium usam o modo de desenvolvedor e **Load unpacked** na past
 
 ## Uso
 
-O popup abre com uma frase sobre o que está acontecendo, como Protegendo, 2 apps bloqueados, Compartilhando em meet.example. Abaixo ficam o interruptor de proteção, uma busca (a tecla `/` leva até ela) e Permitido ou Bloqueado em cada linha. Os aplicativos ficam em Tocando agora, Bloqueados e Outros aplicativos. Um executável bloqueado que está fechado continua em Bloqueados. Mostrar processos em segundo plano revela o que fica oculto por não ter janela nem áudio. Em Configurações ficam os aplicativos bloqueados, o atalho e um diagnóstico para copiar.
+O popup abre com uma frase sobre o que está acontecendo, como Protegendo, 2 apps bloqueados, Compartilhando em meet.example. Abaixo ficam o interruptor de proteção, uma busca (a tecla `/` leva até ela) e Permitido ou Bloqueado em cada linha. Os aplicativos ficam em Tocando agora, Bloqueados e Outros aplicativos. Um executável bloqueado que está fechado continua em Bloqueados. Mostrar processos em segundo plano revela o que fica oculto por não ter janela nem áudio. Cada linha mostra o ícone do aplicativo e, enquanto ele toca, um medidor de nível que fica vermelho quando o aplicativo está bloqueado.
+
+Perfis como Reunião, Jogo e Transmissão guardam cada um a própria lista de bloqueio. Escolha um ao lado da busca e a lista dele vale na hora, inclusive durante um compartilhamento. Em Configurações ficam os perfis, os aplicativos bloqueados, o atalho e um diagnóstico para copiar.
 
 Um aplicativo novo entra como Permitido até o executável ser bloqueado, inclusive um que roda na bandeja sem janela. Mudar a lista durante o compartilhamento reconfigura a captura. Fechar o popup não encerra o compartilhamento.
 
