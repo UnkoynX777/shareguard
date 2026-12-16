@@ -46,6 +46,7 @@ O script encontra o Visual Studio com `vswhere`, carrega o ambiente de desenvolv
 | `build-native.ps1 -Test` | A mesma build, depois os testes unitários |
 | `build-native.ps1 -Preset x64-asan -Test` | Build Debug com AddressSanitizer, depois os testes unitários |
 | `build-native.ps1 -Preset arm64` | `native\build\arm64\Release\shareguard-native.exe` |
+| `build-native.ps1 -Preset arm64 -Test` | A mesma build ARM64, depois os testes unitários, só num computador ARM64 |
 
 Sem o script, num prompt de desenvolvedor dentro de `native`:
 
@@ -134,13 +135,15 @@ Também existem `npm run build:chromium`, `npm run build:firefox`, `npm run dev:
 
 ## Instalador
 
-Compile a extensão e o helper nativo antes. O script copia `extension/dist/chromium` para o setup. Depois, com o Inno Setup 6 instalado:
+Compile antes a extensão e os dois helpers nativos, `build-native.ps1` e `build-native.ps1 -Preset arm64`. O setup leva os dois e instala o que corresponde ao Windows. Ele também copia `extension/dist/chromium`. Depois, com o Inno Setup 6 instalado:
 
 ```powershell
 & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" .\installer\shareguard.iss
 ```
 
-O resultado é `installer\Output\ShareGuard-Setup-v0.3.2-x64.exe`. A versão no nome do arquivo vem de `AppVersion` em `installer/shareguard.iss`.
+O resultado é `installer\Output\ShareGuard-Setup-v0.3.2.exe`. A versão no nome do arquivo vem de `AppVersion` em `installer/shareguard.iss`. `scripts\install-inno-setup.ps1` instala a versão fixada do Inno Setup depois de conferir o SHA-256.
+
+A CI roda `scripts\test-installer.ps1` em cada runner. Ele instala o setup em modo silencioso, confere a arquitetura do helper, os manifestos, as chaves de registro dos navegadores que encontra e uma resposta `HELLO` do helper instalado, depois desinstala e confere que nada do ShareGuard ficou. Ele altera o registro do usuário atual, então se recusa a rodar fora da CI.
 
 ## Build de release
 
@@ -148,7 +151,7 @@ O workflow de release, numa tag como `v0.3.2`, confere a versão, compila a exte
 
 Nomes publicados:
 
-- `ShareGuard-Setup-v0.3.2-x64.exe`
+- `ShareGuard-Setup-v0.3.2.exe`
 - `ShareGuard-Chromium-v0.3.2.zip`
 - `ShareGuard-Firefox-v0.3.2.xpi` só quando a assinatura da Mozilla deu certo
 - `SHA256SUMS.txt`

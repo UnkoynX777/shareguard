@@ -47,6 +47,12 @@
       "configurePreset": "x64-asan",
       "configuration": "Debug",
       "output": { "outputOnFailure": true }
+    },
+    {
+      "name": "arm64",
+      "configurePreset": "arm64",
+      "configuration": "Release",
+      "output": { "outputOnFailure": true }
     }
   ]
 }

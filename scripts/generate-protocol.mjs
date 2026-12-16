@@ -272,7 +272,8 @@ function cppStruct(name, fields, literalType) {
 }
 
 function cppReader(name, fields) {
-  const lines = [`bool read(const Json& value, const std::string& path, ${name}& out, std::string& error) {`];
+  const unused = fields.length === 0 ? "[[maybe_unused]] " : "";
+  const lines = [`bool read(const Json& value, const std::string& path, ${unused}${name}& out, std::string& error) {`];
   lines.push(`  if (!value.is_object()) return fail(error, path, "must be an object.");`);
   for (const field of fields) {
     const where = `path + ".${field.name}"`;
@@ -294,7 +295,8 @@ function cppReader(name, fields) {
 }
 
 function cppWriter(name, fields, literalType) {
-  const lines = [`Json write(const ${name}& value) {`];
+  const unused = fields.length === 0 ? "[[maybe_unused]] " : "";
+  const lines = [`Json write(${unused}const ${name}& value) {`];
   lines.push(`  Json json = Json::object();`);
   if (literalType) lines.push(`  json["type"] = "${literalType}";`);
   for (const field of fields) {

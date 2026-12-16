@@ -3,7 +3,7 @@
   "minProtocolVersion": 3,
   "enums": {
     "Browser": ["chromium", "firefox"],
-    "CaptureStrategy": ["SystemLoopback", "SingleProcessExclusion", "AllowedProcessMix"],
+    "CaptureStrategy": ["SystemLoopback", "SingleProcessExclusion", "AllowedProcessMix", "Muted"],
     "SampleFormat": ["s16le"]
   },
   "types": {
@@ -16,7 +16,9 @@
       "deviceIndependentCapture": "bool",
       "privacyGate": "bool",
       "architecture": { "type": "string", "maxLength": 16 },
-      "windowsBuild": "uint"
+      "windowsBuild": "uint",
+      "remoteSession": "bool",
+      "outputDevice": "bool"
     },
     "ProcessInfo": {
       "id": { "type": "string", "maxLength": 512 },

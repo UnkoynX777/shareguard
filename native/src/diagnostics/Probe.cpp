@@ -3,6 +3,7 @@
 #include "audio/capture/CaptureSource.hpp"
 #include "platform/windows/ComRuntime.hpp"
 #include "platform/windows/ProcessApi.hpp"
+#include "platform/windows/SystemInfo.hpp"
 #include "platform/windows/WinHandle.hpp"
 #include "platform/windows/WindowsVersion.hpp"
 
@@ -66,7 +67,10 @@ std::string windowsJson() {
          ",\"build\":" + std::to_string(version.build) +
          ",\"osArchitecture\":" + jsonString(machineName(nativeMachine)) +
          ",\"processArchitecture\":" + jsonString(processArchitecture()) +
-         ",\"processLoopbackDocumented\":" + boolean(windowsDocumentsProcessLoopback()) + "}";
+         ",\"processLoopbackDocumented\":" + boolean(windowsDocumentsProcessLoopback()) +
+         ",\"processLoopbackAvailable\":" + boolean(windowsMaySupportProcessLoopback()) +
+         ",\"remoteSession\":" + boolean(remoteSession()) + ",\"outputDevice\":" + boolean(hasActiveRenderEndpoint()) +
+         "}";
 }
 
 std::string formatJson(const WAVEFORMATEX* format) {

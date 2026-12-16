@@ -10,7 +10,9 @@ $vswhere = Join-Path ${env:ProgramFiles(x86)} "Microsoft Visual Studio\Installer
 if (-not (Test-Path $vswhere)) {
   throw "Visual Studio Installer (vswhere.exe) was not found."
 }
-$install = & $vswhere -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
+$armHost = $env:PROCESSOR_ARCHITECTURE -eq "ARM64" -or $env:PROCESSOR_ARCHITEW6432 -eq "ARM64"
+$component = if ($armHost) { "Microsoft.VisualStudio.Component.VC.Tools.ARM64" } else { "Microsoft.VisualStudio.Component.VC.Tools.x86.x64" }
+$install = & $vswhere -latest -products * -requires $component -property installationPath
 if (-not $install) {
   throw "Visual Studio with the Desktop development with C++ workload was not found."
 }
@@ -26,7 +28,11 @@ if (-not $env:VCPKG_ROOT) {
   }
 }
 
-$vcvars = if ($Preset -eq "arm64") { "vcvarsamd64_arm64.bat" } else { "vcvars64.bat" }
+$vcvars = if ($Preset -eq "arm64") {
+  if ($armHost) { "vcvarsarm64.bat" } else { "vcvarsamd64_arm64.bat" }
+} else {
+  if ($armHost) { "vcvarsarm64_amd64.bat" } else { "vcvars64.bat" }
+}
 $vcvarsPath = Join-Path $install "VC\Auxiliary\Build\$vcvars"
 $buildPreset = switch ($Preset) {
   "x64" { "x64-release" }
@@ -38,8 +44,8 @@ $env:PATH = "$(Split-Path -Parent $vswhere);$env:PATH"
 
 $commands = @("cmake --preset $Preset", "cmake --build --preset $buildPreset")
 if ($Test) {
-  if ($Preset -eq "arm64") {
-    throw "ARM64 tests cannot run on this host."
+  if ($Preset -eq "arm64" -and -not $armHost) {
+    throw "ARM64 tests run only on an ARM64 host."
   }
   $commands += "ctest --preset $testPreset"
 }

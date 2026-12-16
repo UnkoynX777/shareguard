@@ -46,6 +46,7 @@ The script finds Visual Studio with `vswhere`, loads the developer environment, 
 | `build-native.ps1 -Test` | Same build, then the unit tests |
 | `build-native.ps1 -Preset x64-asan -Test` | Debug build with AddressSanitizer, then the unit tests |
 | `build-native.ps1 -Preset arm64` | `native\build\arm64\Release\shareguard-native.exe` |
+| `build-native.ps1 -Preset arm64 -Test` | Same ARM64 build, then the unit tests, on an ARM64 computer only |
 
 Without the script, from a developer prompt in `native`:
 
@@ -134,13 +135,15 @@ Also available: `npm run build:chromium`, `npm run build:firefox`, `npm run dev:
 
 ## Installer
 
-Build the extension and the native helper first. The script copies `extension/dist/chromium` into the setup. Then, with Inno Setup 6 installed:
+Build the extension and both native helpers first, `build-native.ps1` and `build-native.ps1 -Preset arm64`. The setup carries both and installs the one that matches Windows. It also copies `extension/dist/chromium`. Then, with Inno Setup 6 installed:
 
 ```powershell
 & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" .\installer\shareguard.iss
 ```
 
-The result is `installer\Output\ShareGuard-Setup-v0.3.2-x64.exe`. The version in the file name comes from `AppVersion` in `installer/shareguard.iss`.
+The result is `installer\Output\ShareGuard-Setup-v0.3.2.exe`. The version in the file name comes from `AppVersion` in `installer/shareguard.iss`. `scripts\install-inno-setup.ps1` installs the pinned Inno Setup version after checking its SHA-256.
+
+CI runs `scripts\test-installer.ps1` on each runner. It installs the setup silently, checks the helper architecture, the manifests, the registry keys for the browsers it finds, and a `HELLO` answer from the installed helper, then uninstalls and checks that nothing of ShareGuard is left. It changes the current user's registration, so it refuses to run outside CI.
 
 ## Release build
 
@@ -148,7 +151,7 @@ The release workflow, on a tag such as `v0.3.2`, checks the version, builds the 
 
 Published names:
 
-- `ShareGuard-Setup-v0.3.2-x64.exe`
+- `ShareGuard-Setup-v0.3.2.exe`
 - `ShareGuard-Chromium-v0.3.2.zip`
 - `ShareGuard-Firefox-v0.3.2.xpi` only when Mozilla signing succeeded
 - `SHA256SUMS.txt`

@@ -64,8 +64,8 @@ TEST_SUITE("protocol messages") {
     const auto message =
         parse(R"({"client":{"browser":"chromium","type":"STOP_CAPTURE"},"type":"HELLO","protocolVersion":3})");
     CHECK(std::holds_alternative<protocol::HelloMessage>(message));
-    CHECK(
-        std::holds_alternative<protocol::PingMessage>(parse(R"({"note":"\"type\":\"STOP_CAPTURE\"","type":"PING"})")));
+    const std::string quoted = R"({"note":"\"type\":\"STOP_CAPTURE\"","type":"PING"})";
+    CHECK(std::holds_alternative<protocol::PingMessage>(parse(quoted)));
   }
 
   TEST_CASE("reads the hello range and client") {
@@ -119,9 +119,9 @@ TEST_SUITE("protocol messages") {
     json += "]}";
     CHECK_FALSE(rejection(json).empty());
     const std::string longName(513, 'a');
-    CHECK_FALSE(rejection(R"({"type":"SET_AUDIO_POLICY","protectionEnabled":true,"revision":1,"blocked":[")" +
-                          longName + "\"]}")
-                    .empty());
+    const std::string longPolicy =
+        R"({"type":"SET_AUDIO_POLICY","protectionEnabled":true,"revision":1,"blocked":[")" + longName + "\"]}";
+    CHECK_FALSE(rejection(longPolicy).empty());
   }
 
   TEST_CASE("every message the helper sends parses against the schema") {

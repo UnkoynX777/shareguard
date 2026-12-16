@@ -9,6 +9,7 @@ import {
 import type { ExtensionPort } from "../platform/browser/BrowserAdapter";
 import { browserAdapter } from "../platform/browser/adapters";
 import { detectCapabilities } from "../platform/capabilities/detectCapabilities";
+import { browserNotices, environmentNotices } from "../shared/environment";
 import type { ExtensionRules, PlaybackStats, PopupSnapshot, ShareStatus } from "../shared/types";
 import { helloMessage, policyMessage, protocolOverlaps, snapshotRequest } from "../protocol/native-protocol";
 import { loadRules, saveRules } from "../storage/rules-store";
@@ -256,7 +257,13 @@ async function handshake(): Promise<void> {
     throw new Error(hostMessage);
   }
   status.nativeVersion = ack.nativeVersion;
-  status.notice = versionNotice(ack.nativeVersion, adapter.extensionVersion());
+  status.notice = [
+    versionNotice(ack.nativeVersion, adapter.extensionVersion()),
+    ...environmentNotices(ack.capabilities),
+    ...browserNotices(adapter.family()),
+  ]
+    .filter(Boolean)
+    .join(" ");
   if (!snapshotSeen) {
     await session.waitFor((message) => message.type === "PROCESS_SNAPSHOT" || message.type === "ERROR", 8000);
   }

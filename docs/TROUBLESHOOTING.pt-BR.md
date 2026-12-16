@@ -8,7 +8,7 @@ O popup diz **Native helper not installed. Install ShareGuard for Windows to con
 
 Isso aparece quando o navegador não consegue iniciar `com.shareguard.native`.
 
-- Execute `ShareGuard-Setup-vX.Y.Z-x64.exe` da [última release](https://github.com/UnkoynX777/shareguard/releases/latest).
+- Execute `ShareGuard-Setup-vX.Y.Z.exe` da [última release](https://github.com/UnkoynX777/shareguard/releases/latest).
 - Feche o navegador pela bandeja, não só a janela, e abra de novo.
 - Chrome e Edge precisam de `com.shareguard.native.chromium.json`. O Firefox precisa de `com.shareguard.native.firefox.json`.
 
@@ -89,6 +89,22 @@ O site ainda deve receber a falha original de `getDisplayMedia`, inclusive `NotA
 ## O ShareGuard pede uma versão mais nova do Windows
 
 A ativação do process loopback falhou e a build do Windows é inferior a 20348. O helper tenta a partir da build 19041, que é anterior à build que a Microsoft documenta. Numa build abaixo de 20348, a falha vira `UNSUPPORTED_WINDOWS` com essa frase. Atualize o Windows, ou deixe a proteção desligada se você aceitar compartilhar o áudio de todos os aplicativos.
+
+Em builds abaixo de 19041, o ShareGuard não tenta a captura por aplicativo. O compartilhamento fica em silêncio enquanto um aplicativo bloqueado estiver aberto. Veja [COMPATIBILITY.pt-BR.md](./COMPATIBILITY.pt-BR.md).
+
+## O compartilhamento está em silêncio
+
+Se o popup disser que esta build do Windows não captura áudio por aplicativo, o compartilhamento fica em silêncio enquanto um aplicativo bloqueado estiver aberto. Feche o aplicativo, ou tire-o da lista de bloqueio.
+
+Se o popup disser que nenhum dispositivo de saída de áudio está ativo, conecte ou ative um nas configurações de som do Windows. O erro do helper é `NO_AUDIO_DEVICE`.
+
+Numa sessão de Área de Trabalho Remota, o ShareGuard só compartilha o áudio que o Windows toca nessa sessão. Configure a Área de Trabalho Remota para tocar o áudio no computador remoto, ou compartilhe a partir do computador local.
+
+Um aplicativo que usa o modo exclusivo do WASAPI passa por fora do mixer do Windows, então nunca é compartilhado.
+
+## Compartilhamentos no Firefox não têm áudio
+
+O Firefox ainda não inclui o áudio do sistema no compartilhamento de tela. O ShareGuard não tem o que filtrar ali e avisa isso no popup.
 
 ## A proteção de áudio falhou
 

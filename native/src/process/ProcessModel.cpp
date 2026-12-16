@@ -8,6 +8,8 @@ const char* captureStrategyName(CaptureStrategy strategy) {
       return "SingleProcessExclusion";
     case CaptureStrategy::AllowedProcessMix:
       return "AllowedProcessMix";
+    case CaptureStrategy::Muted:
+      return "Muted";
     default:
       return "SystemLoopback";
   }

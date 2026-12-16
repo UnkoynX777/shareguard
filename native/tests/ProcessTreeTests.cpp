@@ -26,7 +26,7 @@ TEST_SUITE("process tree") {
     snapshot.groups = groupProcesses(kTrayDiscord, {100}, {100});
     snapshot.parents = {{100, 1}, {200, 1}, {201, 200}};
 
-    const CapturePlan plan = AudioPolicyEngine{}.plan(snapshot, blocking({"discord.exe"}));
+    const CapturePlan plan = AudioPolicyEngine{true}.plan(snapshot, blocking({"discord.exe"}));
     CHECK(plan.strategy == CaptureStrategy::SingleProcessExclusion);
     CHECK(plan.excludeRootPid == 200);
   }
@@ -53,7 +53,7 @@ TEST_SUITE("process tree") {
     snapshot.groups = groupProcesses(processes, {100}, {}, {300});
     snapshot.parents = {{100, 1}, {200, 1}, {300, 1}, {400, 1}, {500, 1}};
 
-    const CapturePlan plan = AudioPolicyEngine{}.plan(snapshot, blocking({"discord.exe", "teams.exe"}));
+    const CapturePlan plan = AudioPolicyEngine{true}.plan(snapshot, blocking({"discord.exe", "teams.exe"}));
     CHECK(plan.strategy == CaptureStrategy::AllowedProcessMix);
     CHECK(plan.includeRootPids == std::vector<std::uint32_t>{100, 300});
   }

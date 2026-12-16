@@ -20,6 +20,8 @@ const ack: HelloAckMessage = {
     privacyGate: true,
     architecture: "x64",
     windowsBuild: 26100,
+    remoteSession: false,
+    outputDevice: true,
   },
 };
 

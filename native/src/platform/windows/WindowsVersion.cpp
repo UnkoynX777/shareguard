@@ -2,6 +2,8 @@
 
 #include <windows.h>
 
+#include <cstdlib>
+
 namespace shareguard {
 namespace {
 
@@ -30,7 +32,19 @@ WindowsVersion currentWindowsVersion() {
   return version;
 }
 
-bool windowsMaySupportProcessLoopback() { return currentWindowsVersion().build >= 19041; }
+bool simulatingLegacyWindows() {
+  char* value = nullptr;
+  std::size_t length = 0;
+  const bool set =
+      _dupenv_s(&value, &length, "SHAREGUARD_SIMULATE_LEGACY_WINDOWS") == 0 && value != nullptr && value[0] == '1';
+  std::free(value);
+  return set;
+}
+
+bool windowsMaySupportProcessLoopback() {
+  static const bool supported = !simulatingLegacyWindows() && currentWindowsVersion().build >= 19041;
+  return supported;
+}
 
 bool windowsDocumentsProcessLoopback() { return currentWindowsVersion().build >= 20348; }
 

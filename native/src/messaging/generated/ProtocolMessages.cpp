@@ -136,6 +136,16 @@ bool read(const Json& value, const std::string& path, Capabilities& out, std::st
   } else {
     return fail(error, path + ".windowsBuild", "is missing.");
   }
+  if (const Json* field = member(value, "remoteSession")) {
+    if (!readValue(*field, path + ".remoteSession", out.remoteSession, error)) return false;
+  } else {
+    return fail(error, path + ".remoteSession", "is missing.");
+  }
+  if (const Json* field = member(value, "outputDevice")) {
+    if (!readValue(*field, path + ".outputDevice", out.outputDevice, error)) return false;
+  } else {
+    return fail(error, path + ".outputDevice", "is missing.");
+  }
   return true;
 }
 
@@ -146,6 +156,8 @@ Json write(const Capabilities& value) {
   json["privacyGate"] = Json(value.privacyGate);
   json["architecture"] = Json(value.architecture);
   json["windowsBuild"] = Json(value.windowsBuild);
+  json["remoteSession"] = Json(value.remoteSession);
+  json["outputDevice"] = Json(value.outputDevice);
   return json;
 }
 
@@ -268,45 +280,45 @@ Json write(const SetAudioPolicyMessage& value) {
   return json;
 }
 
-bool read(const Json& value, const std::string& path, StartCaptureMessage& out, std::string& error) {
+bool read(const Json& value, const std::string& path, [[maybe_unused]] StartCaptureMessage& out, std::string& error) {
   if (!value.is_object()) return fail(error, path, "must be an object.");
   return true;
 }
 
-Json write(const StartCaptureMessage& value) {
+Json write([[maybe_unused]] const StartCaptureMessage& value) {
   Json json = Json::object();
   json["type"] = "START_CAPTURE";
   return json;
 }
 
-bool read(const Json& value, const std::string& path, StopCaptureMessage& out, std::string& error) {
+bool read(const Json& value, const std::string& path, [[maybe_unused]] StopCaptureMessage& out, std::string& error) {
   if (!value.is_object()) return fail(error, path, "must be an object.");
   return true;
 }
 
-Json write(const StopCaptureMessage& value) {
+Json write([[maybe_unused]] const StopCaptureMessage& value) {
   Json json = Json::object();
   json["type"] = "STOP_CAPTURE";
   return json;
 }
 
-bool read(const Json& value, const std::string& path, GetStatusMessage& out, std::string& error) {
+bool read(const Json& value, const std::string& path, [[maybe_unused]] GetStatusMessage& out, std::string& error) {
   if (!value.is_object()) return fail(error, path, "must be an object.");
   return true;
 }
 
-Json write(const GetStatusMessage& value) {
+Json write([[maybe_unused]] const GetStatusMessage& value) {
   Json json = Json::object();
   json["type"] = "GET_STATUS";
   return json;
 }
 
-bool read(const Json& value, const std::string& path, PingMessage& out, std::string& error) {
+bool read(const Json& value, const std::string& path, [[maybe_unused]] PingMessage& out, std::string& error) {
   if (!value.is_object()) return fail(error, path, "must be an object.");
   return true;
 }
 
-Json write(const PingMessage& value) {
+Json write([[maybe_unused]] const PingMessage& value) {
   Json json = Json::object();
   json["type"] = "PING";
   return json;
@@ -396,7 +408,7 @@ Json write(const ProcessDiffMessage& value) {
 bool read(const Json& value, const std::string& path, AudioPolicyAppliedMessage& out, std::string& error) {
   if (!value.is_object()) return fail(error, path, "must be an object.");
   if (const Json* field = member(value, "captureStrategy")) {
-    if (!readEnum(*field, path + ".captureStrategy", out.captureStrategy, {"SystemLoopback", "SingleProcessExclusion", "AllowedProcessMix"}, error)) return false;
+    if (!readEnum(*field, path + ".captureStrategy", out.captureStrategy, {"SystemLoopback", "SingleProcessExclusion", "AllowedProcessMix", "Muted"}, error)) return false;
   } else {
     return fail(error, path + ".captureStrategy", "is missing.");
   }
@@ -472,7 +484,7 @@ Json write(const AudioFrameMessage& value) {
 bool read(const Json& value, const std::string& path, CaptureStartedMessage& out, std::string& error) {
   if (!value.is_object()) return fail(error, path, "must be an object.");
   if (const Json* field = member(value, "captureStrategy")) {
-    if (!readEnum(*field, path + ".captureStrategy", out.captureStrategy, {"SystemLoopback", "SingleProcessExclusion", "AllowedProcessMix"}, error)) return false;
+    if (!readEnum(*field, path + ".captureStrategy", out.captureStrategy, {"SystemLoopback", "SingleProcessExclusion", "AllowedProcessMix", "Muted"}, error)) return false;
   } else {
     return fail(error, path + ".captureStrategy", "is missing.");
   }
@@ -489,7 +501,7 @@ Json write(const CaptureStartedMessage& value) {
 bool read(const Json& value, const std::string& path, CaptureStoppedMessage& out, std::string& error) {
   if (!value.is_object()) return fail(error, path, "must be an object.");
   if (const Json* field = member(value, "captureStrategy")) {
-    if (!readEnum(*field, path + ".captureStrategy", out.captureStrategy, {"SystemLoopback", "SingleProcessExclusion", "AllowedProcessMix"}, error)) return false;
+    if (!readEnum(*field, path + ".captureStrategy", out.captureStrategy, {"SystemLoopback", "SingleProcessExclusion", "AllowedProcessMix", "Muted"}, error)) return false;
   } else {
     return fail(error, path + ".captureStrategy", "is missing.");
   }
@@ -521,7 +533,7 @@ bool read(const Json& value, const std::string& path, StatusMessage& out, std::s
     return fail(error, path + ".protectionEnabled", "is missing.");
   }
   if (const Json* field = member(value, "captureStrategy")) {
-    if (!readEnum(*field, path + ".captureStrategy", out.captureStrategy, {"SystemLoopback", "SingleProcessExclusion", "AllowedProcessMix"}, error)) return false;
+    if (!readEnum(*field, path + ".captureStrategy", out.captureStrategy, {"SystemLoopback", "SingleProcessExclusion", "AllowedProcessMix", "Muted"}, error)) return false;
   } else {
     return fail(error, path + ".captureStrategy", "is missing.");
   }
@@ -559,7 +571,7 @@ Json write(const StatusMessage& value) {
 bool read(const Json& value, const std::string& path, StatsMessage& out, std::string& error) {
   if (!value.is_object()) return fail(error, path, "must be an object.");
   if (const Json* field = member(value, "captureStrategy")) {
-    if (!readEnum(*field, path + ".captureStrategy", out.captureStrategy, {"SystemLoopback", "SingleProcessExclusion", "AllowedProcessMix"}, error)) return false;
+    if (!readEnum(*field, path + ".captureStrategy", out.captureStrategy, {"SystemLoopback", "SingleProcessExclusion", "AllowedProcessMix", "Muted"}, error)) return false;
   } else {
     return fail(error, path + ".captureStrategy", "is missing.");
   }
@@ -656,12 +668,12 @@ Json write(const ErrorMessage& value) {
   return json;
 }
 
-bool read(const Json& value, const std::string& path, PongMessage& out, std::string& error) {
+bool read(const Json& value, const std::string& path, [[maybe_unused]] PongMessage& out, std::string& error) {
   if (!value.is_object()) return fail(error, path, "must be an object.");
   return true;
 }
 
-Json write(const PongMessage& value) {
+Json write([[maybe_unused]] const PongMessage& value) {
   Json json = Json::object();
   json["type"] = "PONG";
   return json;

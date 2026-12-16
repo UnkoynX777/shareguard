@@ -11,6 +11,7 @@ struct WindowsVersion {
 };
 
 WindowsVersion currentWindowsVersion();
+bool simulatingLegacyWindows();
 bool windowsMaySupportProcessLoopback();
 bool windowsDocumentsProcessLoopback();
 

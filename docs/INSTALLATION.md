@@ -7,12 +7,12 @@ ShareGuard on Windows has two parts.
 1. ShareGuard Native, installed by the Windows setup.
 2. The ShareGuard browser extension, added in the browser afterward.
 
-The setup configures the native component. It does not install the extension inside Chrome, Edge, or Firefox. The extension is distributed from GitHub, so the browser asks you to add it yourself.
+The setup configures the native component. It does not install the extension inside the browser. The extension is distributed from GitHub, so the browser asks you to add it yourself.
 
 ## Before you start
 
-- Windows 10 or 11, 64-bit.
-- Google Chrome 116 or newer, current Microsoft Edge, or Firefox 128 or newer.
+- Windows 10 or 11 on x64 or ARM64. 32-bit Windows is not supported. Filtering per application needs Windows 10 version 2004 or later; older builds use the silenced mode described in [COMPATIBILITY.md](./COMPATIBILITY.md).
+- Google Chrome 116 or newer, current Microsoft Edge, Brave, Opera, Opera GX, Vivaldi, Chromium, Arc, or Firefox 128 or newer. [COMPATIBILITY.md](./COMPATIBILITY.md) says which ones are tested.
 
 Firefox ESR 115 is not supported.
 
@@ -21,26 +21,28 @@ Download only from [github.com/UnkoynX777/shareguard/releases](https://github.co
 ## Step 1 — Install ShareGuard
 
 1. Open the [latest release](https://github.com/UnkoynX777/shareguard/releases/latest).
-2. Download `ShareGuard-Setup-vX.Y.Z-x64.exe`.
+2. Download `ShareGuard-Setup-vX.Y.Z.exe`.
 3. Run it and finish the setup.
 
-The setup does not need an administrator account. It installs the native helper for the current Windows user and copies the Chrome and Edge extension files to:
+The setup does not need an administrator account. It installs the native helper for the current Windows user, the ARM64 build on ARM64 Windows, and copies the Chromium extension files to:
 
 ```text
 %LOCALAPPDATA%\ShareGuard\Extension\Chromium
 ```
+
+The setup registers the helper only for the browsers it finds, and its last page lists them. If you install another browser later, run the setup again, or select **Also register browsers that are not installed yet** during setup.
 
 On the last page, ShareGuard tells you the extension is still required. Leave **Open the installation guide** selected if you want this page again.
 
 ShareGuard uses the [SignPath Foundation](https://signpath.org) for code signing. Windows SmartScreen can still say it protected your PC until that signature is familiar. Official builds are only the files on the GitHub Release above. If you want to check the file before you run it, compare its SHA-256 with `SHA256SUMS.txt` from that same release:
 
 ```powershell
-Get-FileHash .\ShareGuard-Setup-vX.Y.Z-x64.exe -Algorithm SHA256
+Get-FileHash .\ShareGuard-Setup-vX.Y.Z.exe -Algorithm SHA256
 ```
 
 Do not run a setup that came from somewhere else because a warning appeared, and do not run one that came from somewhere else because the warning did not appear.
 
-After setup, quit Chrome, Edge, and Firefox completely, including the tray icon, then open the browser again.
+After setup, quit your browsers completely, including any tray icon, then open the browser again.
 
 ## Step 2 — Install the browser extension
 
@@ -77,11 +79,24 @@ Edge uses the same Chromium extension. There is no separate Edge download.
 5. Select `%LOCALAPPDATA%\ShareGuard\Extension\Chromium`.
 6. Pin ShareGuard.
 
+### Brave, Opera, Opera GX, Vivaldi, Chromium, and Arc
+
+These browsers use the same Chromium extension and the same steps: open the extensions page, turn on **Developer mode**, click **Load unpacked**, and select `%LOCALAPPDATA%\ShareGuard\Extension\Chromium`.
+
+| Browser | Extensions page |
+| --- | --- |
+| Brave | `brave://extensions` |
+| Opera and Opera GX | `opera://extensions` |
+| Vivaldi | `vivaldi://extensions` |
+| Chromium and Arc | `chrome://extensions` |
+
 ### Firefox
 
 Firefox stable does not keep an unsigned extension after you install it. The user package is `ShareGuard-Firefox-vX.Y.Z.xpi` from the GitHub Release. That file is signed by Mozilla for distribution from GitHub. It is not a public store listing.
 
 If the release notes say the Firefox package is unavailable, there is no Firefox file to install for that version.
+
+Firefox does not include system audio in screen sharing yet, so ShareGuard has nothing to filter there. The popup says so. Filtering starts on its own once Firefox shares audio.
 
 1. Install ShareGuard Setup.
 2. Download `ShareGuard-Firefox-vX.Y.Z.xpi` from the same release as the setup.
@@ -106,9 +121,9 @@ Turn on protection. The line reads **Protection enabled**. Sharing reads **Not s
 
 ## Updating
 
-Download the newer `ShareGuard-Setup-vX.Y.Z-x64.exe` from the [latest release](https://github.com/UnkoynX777/shareguard/releases/latest) and run it. It replaces the native helper and the files in `%LOCALAPPDATA%\ShareGuard\Extension\Chromium`. That path does not change with the version number, so Chrome and Edge keep pointing at the same folder.
+Download the newer `ShareGuard-Setup-vX.Y.Z.exe` from the [latest release](https://github.com/UnkoynX777/shareguard/releases/latest) and run it. It replaces the native helper and the files in `%LOCALAPPDATA%\ShareGuard\Extension\Chromium`. That path does not change with the version number, so Chromium browsers keep pointing at the same folder.
 
-Then open `chrome://extensions` or `edge://extensions`, find ShareGuard, and click **Reload**. Restart the browser if it was already running during setup.
+Then open the browser's extensions page, find ShareGuard, and click **Reload**. Restart the browser if it was already running during setup.
 
 Your block list stays in the browser.
 
@@ -120,9 +135,9 @@ There is no separate updater.
 
 Use Windows Settings, Apps, ShareGuard. You can also use **ShareGuard → Uninstall ShareGuard** in the Start menu.
 
-That removes the native helper, the Native Messaging registration for Chrome, Edge, and Firefox, the extension files under `%LOCALAPPDATA%\ShareGuard\Extension`, and the Start menu shortcuts.
+That removes the native helper, the Native Messaging registrations the setup created, the extension files under `%LOCALAPPDATA%\ShareGuard\Extension`, and the Start menu shortcuts.
 
-Chrome or Edge can still list ShareGuard after that, because the setup does not edit the browser profile. Open the extensions page and remove ShareGuard there. Firefox: remove it from **Add-ons and themes**.
+A Chromium browser can still list ShareGuard after that, because the setup does not edit the browser profile. Open the extensions page and remove ShareGuard there. Firefox: remove it from **Add-ons and themes**.
 
 ## Troubleshooting
 

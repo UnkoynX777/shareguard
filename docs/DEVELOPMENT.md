@@ -27,7 +27,7 @@ The installer points the registry at `%LOCALAPPDATA%\ShareGuard\shareguard-nativ
 powershell -ExecutionPolicy Bypass -File .\scripts\install-native-host.ps1
 ```
 
-That writes two JSON manifests under `%LOCALAPPDATA%\ShareGuard` and points Chrome, Edge, and Firefox at `native\build\x64\Release\shareguard-native.exe`. Running the installer again points those same registry keys back at the copy under `%LOCALAPPDATA%\ShareGuard`. Use one of the two, then restart the browsers.
+That writes two JSON manifests under `%LOCALAPPDATA%\ShareGuard` and points the browsers it finds at `native\build\x64\Release\shareguard-native.exe`, or the ARM64 build on ARM64 Windows. `-AllBrowsers` registers every supported browser. The browser table is in `scripts\browser-hosts.ps1`; keep it in step with the `[Code]` section of `installer\shareguard.iss`. Running the installer again points those same registry keys back at the copy under `%LOCALAPPDATA%\ShareGuard`. Use one of the two, then restart the browsers.
 
 To remove the dev registration:
 
@@ -35,7 +35,7 @@ To remove the dev registration:
 powershell -ExecutionPolicy Bypass -File .\scripts\uninstall-native-host.ps1
 ```
 
-That removes the three registry keys, the JSON manifests, and `%LOCALAPPDATA%\ShareGuard\shareguard-native.exe`. It does not delete `native\build\x64\Release\shareguard-native.exe`.
+That removes the registry keys of every supported browser, the JSON manifests, and `%LOCALAPPDATA%\ShareGuard\shareguard-native.exe`. It does not delete `native\build\x64\Release\shareguard-native.exe`.
 
 ## Load the extension
 

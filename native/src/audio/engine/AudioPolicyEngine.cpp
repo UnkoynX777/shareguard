@@ -1,5 +1,6 @@
 #include "audio/engine/AudioPolicyEngine.hpp"
 
+#include "platform/windows/WindowsVersion.hpp"
 #include "process/ProcessTree.hpp"
 
 #include <algorithm>
@@ -64,11 +65,26 @@ bool planCaptures(const CapturePlan& plan, std::uint32_t pid,
       return true;
     case CaptureStrategy::SingleProcessExclusion:
       return pid != plan.excludeRootPid && !isDescendantOf(pid, plan.excludeRootPid, parents);
+    case CaptureStrategy::Muted:
+      return false;
     case CaptureStrategy::AllowedProcessMix:
       return std::any_of(plan.includeRootPids.begin(), plan.includeRootPids.end(),
                          [&](std::uint32_t root) { return pid == root || isDescendantOf(pid, root, parents); });
   }
   return true;
+}
+
+AudioPolicyEngine::AudioPolicyEngine() : processLoopback_(windowsMaySupportProcessLoopback()) {}
+
+AudioPolicyEngine::AudioPolicyEngine(bool processLoopback) : processLoopback_(processLoopback) {}
+
+CapturePlan AudioPolicyEngine::degrade(CapturePlan plan) const {
+  if (processLoopback_ || plan.strategy == CaptureStrategy::SystemLoopback) {
+    return plan;
+  }
+  CapturePlan muted;
+  muted.strategy = CaptureStrategy::Muted;
+  return muted;
 }
 
 CapturePlan AudioPolicyEngine::mixPlan(const ProcessSnapshot& snapshot, const AudioPolicy& policy) const {
@@ -105,9 +121,9 @@ CapturePlan AudioPolicyEngine::plan(const ProcessSnapshot& snapshot, const Audio
   if (blocked.size() == 1 && blockedRoots == 1 && !blocked.front()->rootPids.empty()) {
     result.strategy = CaptureStrategy::SingleProcessExclusion;
     result.excludeRootPid = blocked.front()->rootPids.front();
-    return result;
+    return degrade(result);
   }
-  return mixPlan(snapshot, policy);
+  return degrade(mixPlan(snapshot, policy));
 }
 
 CapturePlan AudioPolicyEngine::sessionPlan(const ProcessSnapshot& snapshot, const AudioPolicy& policy,
@@ -117,7 +133,7 @@ CapturePlan AudioPolicyEngine::sessionPlan(const ProcessSnapshot& snapshot, cons
   }
   const CapturePlan raw = plan(snapshot, policy);
   if (raw.strategy == CaptureStrategy::SingleProcessExclusion && floor == CaptureStrategy::AllowedProcessMix) {
-    return mixPlan(snapshot, policy);
+    return degrade(mixPlan(snapshot, policy));
   }
   return raw;
 }

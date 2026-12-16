@@ -109,6 +109,7 @@ A integração contínua roda esse comando em todo push para `main` e em pull re
 | --- | --- |
 | [README](../README.md) | [README](../README.pt-BR.md) |
 | [Installation](./INSTALLATION.md) | [Instalação](./INSTALLATION.pt-BR.md) |
+| [Compatibility](./COMPATIBILITY.md) | [Compatibilidade](./COMPATIBILITY.pt-BR.md) |
 | [Building](./BUILDING.md) | [Compilação](./BUILDING.pt-BR.md) |
 | [Development](./DEVELOPMENT.md) | [Desenvolvimento](./DEVELOPMENT.pt-BR.md) |
 | [Architecture](./ARCHITECTURE.md) | [Arquitetura](./ARCHITECTURE.pt-BR.md) |

@@ -5,6 +5,7 @@
 #include "logging/Logger.hpp"
 #include "platform/windows/ComRuntime.hpp"
 #include "platform/windows/ProcessApi.hpp"
+#include "platform/windows/SystemInfo.hpp"
 #include "platform/windows/WindowsVersion.hpp"
 #include "process/ProcessIdentity.hpp"
 #include "process/ProcessTree.hpp"
@@ -245,7 +246,11 @@ bool AudioEngine::openDirect(bool exclude, std::uint32_t pid, std::string& error
   if (exclude) {
     opened = source->startProcess(pid, true, error);
   } else {
-    opened = source->startProcess(GetCurrentProcessId(), true, error);
+    if (windowsMaySupportProcessLoopback()) {
+      opened = source->startProcess(GetCurrentProcessId(), true, error);
+    } else {
+      error = "process loopback is not available on this Windows build";
+    }
     if (opened) {
       Logger::info(sessionText(sessionId_.load()) + " full mix captured from every process on every device");
     } else {
@@ -395,6 +400,23 @@ bool AudioEngine::reconcile(std::stop_token stop, std::string& error) {
     return true;
   }
 
+  if (next.strategy == CaptureStrategy::Muted) {
+    if (sameStrategy) {
+      markApplied(seen, next.strategy, static_cast<int>(policy.blockedIds.size()));
+      return true;
+    }
+    pool_.stop();
+    direct_.reset();
+    auto muted = makeGraph(CaptureStrategy::Muted, {});
+    muted->generation = generation_.fetch_add(1) + 1;
+    fullRebuilds_.fetch_add(1);
+    publish(muted, "StrategyReplacement");
+    Logger::info(sessionText(sessionId_.load()) + " policy=" + std::to_string(seen) +
+                 " muted reason=process loopback unavailable and a blocked application is running");
+    markApplied(seen, next.strategy, static_cast<int>(policy.blockedIds.size()));
+    return true;
+  }
+
   const bool restrictive = current && next.strategy == CaptureStrategy::AllowedProcessMix &&
                            current->strategy != CaptureStrategy::AllowedProcessMix;
   if (restrictive) {
@@ -474,9 +496,14 @@ bool AudioEngine::reconcile(std::stop_token stop, std::string& error) {
     Logger::error(sessionText(sessionId_.load()) + " generation=" + std::to_string(candidate) +
                   " strategy=" + captureStrategyName(next.strategy) + " open failed " + error);
     if (!live_.load()) {
-      setFailure(next.strategy == CaptureStrategy::SystemLoopback
-                     ? "AUDIO_INITIALIZATION_FAILED"
-                     : (windowsDocumentsProcessLoopback() ? "PROCESS_CAPTURE_FAILED" : "UNSUPPORTED_WINDOWS"));
+      if (!hasActiveRenderEndpoint()) {
+        error = "No audio output device is active.";
+        setFailure("NO_AUDIO_DEVICE");
+      } else {
+        setFailure(next.strategy == CaptureStrategy::SystemLoopback
+                       ? "AUDIO_INITIALIZATION_FAILED"
+                       : (windowsDocumentsProcessLoopback() ? "PROCESS_CAPTURE_FAILED" : "UNSUPPORTED_WINDOWS"));
+      }
       return false;
     }
     return true;

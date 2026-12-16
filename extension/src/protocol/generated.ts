@@ -4,7 +4,12 @@ export const PROTOCOL_VERSION = 3;
 export const MIN_PROTOCOL_VERSION = 3;
 export const BROWSER_VALUES = ["chromium", "firefox"] as const;
 export type Browser = (typeof BROWSER_VALUES)[number];
-export const CAPTURE_STRATEGY_VALUES = ["SystemLoopback", "SingleProcessExclusion", "AllowedProcessMix"] as const;
+export const CAPTURE_STRATEGY_VALUES = [
+  "SystemLoopback",
+  "SingleProcessExclusion",
+  "AllowedProcessMix",
+  "Muted",
+] as const;
 export type CaptureStrategy = (typeof CAPTURE_STRATEGY_VALUES)[number];
 export const SAMPLE_FORMAT_VALUES = ["s16le"] as const;
 export type SampleFormat = (typeof SAMPLE_FORMAT_VALUES)[number];
@@ -68,6 +73,8 @@ export interface Capabilities {
   privacyGate: boolean;
   architecture: string;
   windowsBuild: number;
+  remoteSession: boolean;
+  outputDevice: boolean;
 }
 
 function readCapabilities(value: unknown, path: string): Capabilities {
@@ -78,6 +85,8 @@ function readCapabilities(value: unknown, path: string): Capabilities {
     privacyGate: readBool(source.privacyGate, `${path}.privacyGate`),
     architecture: readString(source.architecture, `${path}.architecture`, 16),
     windowsBuild: readUint(source.windowsBuild, `${path}.windowsBuild`),
+    remoteSession: readBool(source.remoteSession, `${path}.remoteSession`),
+    outputDevice: readBool(source.outputDevice, `${path}.outputDevice`),
   };
   return result;
 }
