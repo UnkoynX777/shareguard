@@ -33,17 +33,18 @@ A página cria a faixa de áudio protegida. Um `MediaStreamTrack` criado no serv
 
 | Módulo | Papel |
 | --- | --- |
-| `ProcessCatalog` | Monta o snapshot de processos |
+| `ProcessCatalog` | Monta o snapshot de processos. Ele sempre inclui processos em segundo plano, para o plano de captura enxergar um aplicativo bloqueado sem janela e sem som |
 | `ProcessTree` | Agrupa uma árvore que compartilha um executável num único aplicativo |
 | `ProcessIdentity` | Chave persistente: nome do executável em minúsculas. O nome de exibição vem da versão do arquivo e fica em cache |
 | `AudioSessionCatalog` | IDs de processo com sessão ativa no dispositivo de saída padrão |
-| `ProcessMonitor` | Varre cerca de uma vez por segundo e emite um diff quando algo mudou |
+| `ProcessMonitor` | Varre cerca de uma vez por segundo e emite um diff quando algo mudou. Show all processes só filtra a lista enviada ao popup |
 | `AudioPolicy` | Proteção ligada ou desligada, e identidades bloqueadas |
 | `AudioPolicyEngine` | O único lugar que escolhe a estratégia de captura |
 | `AudioEngine` | Um thread de controle aplica a policy mais recente. O thread de mix só lê o grafo publicado e empacota frames de 20 ms quando um bloco inteiro está disponível |
 | `ProcessCapturePool` | Abre e fecha capturas `INCLUDE` por árvore, sem capturar um filho de uma árvore que já está incluída |
 | `AudioMixer` | Soma amostras float e limita a -1..1 |
 | `NativeMessagingHost` | Transporte stdin/stdout, uma conexão |
+| `InboundMessage` | Lê cada mensagem com nlohmann/json e confere os tipos e tamanhos dos campos |
 | `MessageDispatcher` | Encaminha as mensagens do protocolo |
 
 Estratégias:
@@ -70,11 +71,19 @@ As regras ficam em `storage.local`, na chave `shareguardRules`: `protectionEnabl
 
 O popup observa esse estado. Fechar o popup não encerra um compartilhamento ativo. Sem compartilhamento e sem popup, a conexão nativa pode cair para o helper ficar ocioso.
 
-`page/display-media-hook.ts` envolve `getDisplayMedia` no mundo MAIN da página. O content script é só uma ponte. A página não pode enviar comandos arbitrários ao helper nativo. As mensagens aceitas da página são `get-enabled`, `begin-share`, `end-share` e `protect-failed`.
+`page/display-media-hook.ts` envolve `getDisplayMedia` no mundo MAIN da página. Os dois content scripts rodam em `document_start`, antes de qualquer script da página. O content script isolado começa a escutar primeiro; em seguida o gancho do mundo MAIN cria um `MessageChannel` e entrega uma porta a ele num evento síncrono em `document`. O content script aceita uma única porta, só durante essa primeira tarefa, e nunca lê `window.postMessage`. Scripts da página não alcançam a porta, então não conseguem enviar `begin-share` nem ler os frames de áudio. As mensagens aceitas da página são `get-enabled`, `begin-share`, `end-share`, `protect-failed` e `heartbeat`.
+
+O gancho guarda, antes de os scripts da página rodarem, o `getDisplayMedia` do próprio navegador, `Promise.prototype.then` e os métodos de `MediaStream` e `MediaStreamTrack` que usa. `begin-share` só é enviado para um stream que o `getDisplayMedia` do navegador resolveu, ou seja, quando a pessoa escolheu algo no seletor do navegador. Uma página que troca `Promise.prototype.then` não consegue entregar ao gancho um stream feito por ela.
+
+O content script decodifica cada frame em Base64 para um `ArrayBuffer` e o transfere ao gancho, então a thread principal da página não decodifica Base64.
+
+Um compartilhamento termina quando todas as faixas de áudio protegidas (clones incluídos) ou todas as faixas de vídeo terminaram. O gancho envolve `MediaStreamTrack.prototype.stop` e `clone`, porque `ended` não dispara quando o site chama `stop()`. Ele também confere `readyState` uma vez por segundo e envia `heartbeat`. O background encerra um compartilhamento que não enviou nada por 75 segundos, mais do que o limite de um minuto que o navegador aplica aos timers de abas ocultas.
+
+O background registra a origem e a aba de cada compartilhamento a partir do remetente da porta. O ícone da extensão mostra `ON` nessa aba, e o popup lista cada site que recebe o áudio filtrado com um botão Stop. Stop remove o áudio filtrado daquele compartilhamento e mantém o vídeo.
 
 Os content scripts combinam com `http://*/*` e `https://*/*` para o gancho existir em sites comuns. Os manifestos não pedem `<all_urls>`.
 
-Com a proteção desligada, ou quando o stream não tem faixa de áudio, o stream original é devolvido. O ShareGuard não inventa uma faixa de áudio. Se a pessoa cancelar o seletor, o erro original de `getDisplayMedia`, inclusive `NotAllowedError`, volta para o site. Se a proteção estiver ligada e o helper falhar, as faixas de áudio originais são removidas e o vídeo permanece.
+Com a proteção desligada, quando o stream não tem faixa de áudio ou quando a pessoa compartilhou uma aba do navegador, o stream original é devolvido. Uma aba compartilhada mantém o próprio áudio, decidido pela `displaySurface` da faixa de vídeo. Uma tela ou janela, ou um stream que não informa a superfície, recebe o áudio filtrado. O ShareGuard não inventa uma faixa de áudio. Se a pessoa cancelar o seletor, o erro original de `getDisplayMedia`, inclusive `NotAllowedError`, volta para o site. Se a proteção estiver ligada e o helper falhar, as faixas de áudio originais são removidas e o vídeo permanece.
 
 ## Protocolo
 
@@ -84,6 +93,6 @@ Mensagens: `GET_PROCESS_SNAPSHOT`, `PROCESS_SNAPSHOT`, `PROCESS_DIFF`, `SET_AUDI
 
 Um snapshot lista aplicativos agrupados: `id`, `rootPid`, `name`, `executable`, `audioActive`, `processCount`. `id` é o executável em minúsculas. PIDs não são gravados como regras.
 
-Códigos de erro do helper: `UNSUPPORTED_WINDOWS`, `AUDIO_INITIALIZATION_FAILED`, `PROCESS_CAPTURE_FAILED`, `PROTOCOL_VERSION_MISMATCH`, `CAPTURE_STOPPED_UNEXPECTEDLY`. Se o host não estiver registrado, o popup mostra `Native helper unavailable`. O processo do helper não está em execução, então ele não pode enviar essa frase.
+Códigos de erro do helper: `UNSUPPORTED_WINDOWS`, `AUDIO_INITIALIZATION_FAILED`, `PROCESS_CAPTURE_FAILED`, `PROTOCOL_VERSION_MISMATCH`, `CAPTURE_STOPPED_UNEXPECTEDLY`, `INVALID_MESSAGE`. `INVALID_MESSAGE` responde a uma mensagem que não é um objeto JSON, não tem `type` em texto ou tem um campo do tipo errado; a conexão continua aberta. Se o host não estiver registrado, o popup mostra `Native helper unavailable`. O processo do helper não está em execução, então ele não pode enviar essa frase.
 
 `UNSUPPORTED_WINDOWS` é usado quando a ativação do process loopback falha e a build do Windows é inferior a 20348. A mensagem é `ShareGuard requires a newer version of Windows.` O helper ainda tenta a ativação a partir da build 19041. A Microsoft documenta a API a partir da build 20348.

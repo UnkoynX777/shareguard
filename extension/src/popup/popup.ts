@@ -1,4 +1,4 @@
-import type { ExtensionRules, PopupSnapshot, ProcessView } from "../shared/types";
+import type { ActiveShare, ExtensionRules, PopupSnapshot, ProcessView } from "../shared/types";
 import { browserAdapter } from "../platform/browser/adapters";
 
 const protection = document.querySelector<HTMLElement>("#protection");
@@ -12,6 +12,7 @@ const search = document.querySelector<HTMLInputElement>("#search");
 const protectionToggle = document.querySelector<HTMLInputElement>("#protection-toggle");
 const showAll = document.querySelector<HTMLInputElement>("#show-all");
 const guide = document.querySelector<HTMLElement>("#guide");
+const sharesSection = document.querySelector<HTMLElement>("#shares");
 
 let current: PopupSnapshot | null = null;
 const port = browserAdapter().connect("popup");
@@ -51,6 +52,32 @@ function section(title: string, apps: ProcessView[], blocked: Set<string>, query
   }
 }
 
+function renderShares(shares: ActiveShare[]): void {
+  if (!sharesSection) return;
+  sharesSection.hidden = shares.length === 0;
+  sharesSection.replaceChildren();
+  if (shares.length === 0) return;
+  const heading = document.createElement("div");
+  heading.className = "section";
+  heading.textContent = "Sending filtered audio to";
+  sharesSection.append(heading);
+  for (const share of shares) {
+    const row = document.createElement("div");
+    row.className = "row";
+    const name = document.createElement("div");
+    name.className = "name";
+    name.textContent = share.origin ? new URL(share.origin).host : "Unknown site";
+    const stop = document.createElement("button");
+    stop.className = "block";
+    stop.textContent = "Stop";
+    stop.addEventListener("click", () => {
+      port.postMessage({ type: "stop-share", tabId: share.tabId, origin: share.origin });
+    });
+    row.append(name, stop);
+    sharesSection.append(row);
+  }
+}
+
 function render(): void {
   if (!current?.rules || !current.processes || !current.status) return;
   if (!list || !protection || !dot || !nativeLabel || !sharingLabel || !blockedLabel || !message) return;
@@ -72,6 +99,7 @@ function render(): void {
   blockedLabel.textContent = String(rules.blockedApplications.length);
   message.textContent = current.status.lastError;
   if (guide) guide.hidden = current.status.nativeConnected;
+  renderShares(current.status.shares);
   if (protectionToggle) protectionToggle.checked = rules.protectionEnabled;
   if (showAll) showAll.checked = rules.showAllProcesses;
   list.replaceChildren();

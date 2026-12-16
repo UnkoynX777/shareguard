@@ -1,63 +1,159 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { FakeStream, FakeTrack, flush, installPageEnvironment, type PageEnvironment } from "./support/page-environment";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  acceptAsContentScript,
+  flush,
+  installPageEnvironment,
+  type FakeContentScript,
+  type FakeStream,
+  type FakeTrack,
+  type PageEnvironment,
+} from "./support/page-environment";
 
 let page: PageEnvironment;
+let content: FakeContentScript;
 
-async function shareScreen(surface: DisplayCaptureSurfaceType): Promise<{ stream: FakeStream; original: FakeTrack }> {
-  const original = new FakeTrack("audio");
-  page.displayMediaResult = new FakeStream([new FakeTrack("video", { displaySurface: surface }), original]);
-  const devices = (globalThis as unknown as { navigator: { mediaDevices: MediaDevices } }).navigator.mediaDevices;
-  const stream = (await devices.getDisplayMedia({ video: true, audio: true })) as unknown as FakeStream;
+function devices(): MediaDevices {
+  return (globalThis as unknown as { navigator: { mediaDevices: MediaDevices } }).navigator.mediaDevices;
+}
+
+function sentTypes(): (string | undefined)[] {
+  return content.received.map((message) => message.type);
+}
+
+async function share(surface: DisplayCaptureSurfaceType): Promise<{ stream: FakeStream; original: FakeTrack }> {
+  const original = page.createTrack("audio");
+  page.setDisplayMedia(page.createStream([page.createTrack("video", { displaySurface: surface }), original]));
+  const stream = (await devices().getDisplayMedia({ video: true, audio: true })) as FakeStream;
   await flush();
   return { stream, original };
 }
 
 beforeEach(async () => {
   vi.resetModules();
-  page = installPageEnvironment({ answerExtension: true });
+  page = installPageEnvironment();
+  content = acceptAsContentScript();
   await import("../src/page/display-media-hook");
   await flush();
 });
 
-afterEach(() => {
-  vi.useRealTimers();
-});
-
 describe("display media hook", () => {
-  it("replaces the system audio of a monitor share with the filtered track", async () => {
-    const { stream, original } = await shareScreen("monitor");
+  it("passes the receiver and constraints to the browser", async () => {
+    const constraints = { video: true, audio: true };
+    page.setDisplayMedia(page.createStream([page.createTrack("video", { displaySurface: "monitor" })]));
 
-    expect(page.sent.map((message) => message.type)).toContain("begin-share");
+    await devices().getDisplayMedia(constraints);
+
+    expect(page.displayMediaCalls).toEqual([{ receiver: devices(), constraints }]);
+  });
+
+  it("passes a cancelled picker through unchanged", async () => {
+    const error = new DOMException("Permission denied", "NotAllowedError");
+    page.setDisplayMedia(error);
+
+    await expect(devices().getDisplayMedia({ video: true, audio: true })).rejects.toBe(error);
+    expect(sentTypes()).not.toContain("begin-share");
+  });
+
+  it("replaces the system audio of a monitor share with the filtered track", async () => {
+    const { stream, original } = await share("monitor");
+
+    expect(sentTypes()).toContain("begin-share");
     expect(stream.getAudioTracks()).toHaveLength(1);
     expect(stream.getAudioTracks()[0]).not.toBe(original);
     expect(original.readyState).toBe("ended");
   });
 
-  it("ends the share when the source ends the protected track", async () => {
-    const { stream } = await shareScreen("monitor");
-    const [protectedTrack] = stream.getAudioTracks();
+  it("replaces the audio of a window share", async () => {
+    const { stream, original } = await share("window");
 
-    protectedTrack?.endBySource();
-    await flush();
-
-    expect(page.sent.map((message) => message.type)).toContain("end-share");
+    expect(stream.getAudioTracks()[0]).not.toBe(original);
   });
 
-  it.fails("P1: keeps the tab's own audio when a browser tab is shared", async () => {
-    const { stream, original } = await shareScreen("browser");
+  it("keeps the tab's own audio when a browser tab is shared", async () => {
+    const { stream, original } = await share("browser");
 
     expect(stream.getAudioTracks()).toHaveLength(1);
     expect(stream.getAudioTracks()[0]).toBe(original);
-    expect(page.sent.map((message) => message.type)).not.toContain("begin-share");
+    expect(sentTypes()).not.toContain("begin-share");
   });
 
-  it.fails("L1: ends the share when the site calls stop() on the protected track", async () => {
-    const { stream } = await shareScreen("monitor");
+  it("ends the share when the source ends the video track", async () => {
+    const { stream } = await share("monitor");
+
+    stream.getVideoTracks()[0]?.endBySource();
+    await flush();
+
+    expect(sentTypes()).toContain("end-share");
+  });
+
+  it("ends the share when the site calls stop() on the protected track", async () => {
+    const { stream } = await share("monitor");
+
+    stream.getAudioTracks()[0]?.stop();
+    await flush();
+
+    expect(sentTypes()).toContain("end-share");
+  });
+
+  it("ends the share when the site stops the video track", async () => {
+    const { stream } = await share("monitor");
+
+    stream.getVideoTracks()[0]?.stop();
+    await flush();
+
+    expect(sentTypes()).toContain("end-share");
+  });
+
+  it("keeps the share while a clone of the protected track is live", async () => {
+    const { stream } = await share("monitor");
     const [protectedTrack] = stream.getAudioTracks();
+    const copy = protectedTrack?.clone();
 
     protectedTrack?.stop();
     await flush();
+    expect(sentTypes()).not.toContain("end-share");
 
-    expect(page.sent.map((message) => message.type)).toContain("end-share");
+    copy?.stop();
+    await flush();
+    expect(sentTypes()).toContain("end-share");
+  });
+
+  it("removes the filtered audio when the extension stops the share", async () => {
+    const { stream } = await share("monitor");
+
+    content.send({ type: "stop-share" });
+    await flush();
+
+    expect(stream.getAudioTracks()).toHaveLength(0);
+    expect(sentTypes()).toContain("end-share");
+  });
+
+  it("ignores a fake stream injected through a patched Promise.prototype.then", async () => {
+    const fake = page.createStream([
+      page.createTrack("video", { displaySurface: "monitor" }),
+      page.createTrack("audio"),
+    ]);
+    page.setDisplayMedia(new DOMException("Permission denied", "NotAllowedError"));
+    // eslint-disable-next-line @typescript-eslint/unbound-method -- restored below, never called unbound
+    const nativeThen = Promise.prototype.then;
+    const patched = function (this: Promise<unknown>, fulfilled?: (value: unknown) => unknown) {
+      return nativeThen.call(
+        this,
+        () => fulfilled?.(fake),
+        () => fulfilled?.(fake),
+      );
+    };
+
+    Promise.prototype.then = patched as typeof Promise.prototype.then;
+    let result: Promise<MediaStream>;
+    try {
+      result = devices().getDisplayMedia({ video: true, audio: true });
+    } finally {
+      Promise.prototype.then = nativeThen;
+    }
+
+    await expect(result).rejects.toThrow("Permission denied");
+    await flush();
+    expect(sentTypes()).not.toContain("begin-share");
   });
 });

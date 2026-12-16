@@ -1,36 +1,38 @@
-import { FAILURE_MESSAGE, PAGE_CHANNEL, SAMPLE_RATE } from "../shared/constants";
+import { onExtensionMessage, postToExtension, type ExtensionMessage } from "./page-connection";
+import { natives } from "./natives";
+import { FAILURE_MESSAGE, SAMPLE_RATE } from "../shared/constants";
 import { PAGE_EVENT, PAGE_REQUEST } from "../protocol/page-protocol";
 import { PageAudioRuntime } from "./audio-runtime";
-import { invokeDisplayMedia, shouldReplaceAudio } from "./share-decision";
+import { shouldReplaceAudio } from "./share-decision";
 
 type GetDisplayMedia = (this: MediaDevices, constraints?: DisplayMediaStreamOptions) => Promise<MediaStream>;
 
-interface PageMessage {
-  channel?: string;
-  direction?: string;
-  type?: string;
-  requestId?: number;
-  enabled?: boolean;
-  message?: string;
-  data?: string;
-  sequence?: number;
+interface Share {
+  stream: MediaStream;
+  audio: Set<MediaStreamTrack>;
+  video: MediaStreamTrack[];
+  ended: boolean;
 }
 
+const SHARE_CHECK_MS = 1000;
+
 const runtime = new PageAudioRuntime();
-const pending = new Map<number, (message: PageMessage) => void>();
-const protectedStreams = new Set<MediaStream>();
+const pending = new Map<number, (message: ExtensionMessage) => void>();
+const shares = new Set<Share>();
+const managed = new WeakMap<MediaStreamTrack, Share>();
 let nextRequestId = 1;
 let enabledCache: boolean | null = null;
-let shares = 0;
 let prepared: Promise<AudioContext> | null = null;
+let checkTimer: number | null = null;
+let wrapped: GetDisplayMedia | null = null;
 
 function post(type: string, extra: Record<string, unknown> = {}): number {
   const requestId = nextRequestId++;
-  window.postMessage({ channel: PAGE_CHANNEL, direction: "page", type, requestId, ...extra }, "*");
+  postToExtension({ type, requestId, ...extra });
   return requestId;
 }
 
-function request(type: string, timeoutMs: number): Promise<PageMessage> {
+function request(type: string, timeoutMs: number): Promise<ExtensionMessage> {
   const requestId = post(type);
   return new Promise((resolve, reject) => {
     const timer = window.setTimeout(() => {
@@ -46,9 +48,9 @@ function request(type: string, timeoutMs: number): Promise<PageMessage> {
 }
 
 function stripAudio(stream: MediaStream): void {
-  for (const track of stream.getAudioTracks()) {
-    stream.removeTrack(track);
-    track.stop();
+  for (const track of natives.audioTracks(stream)) {
+    natives.removeTrack(stream, track);
+    natives.stop(track);
   }
 }
 
@@ -66,32 +68,58 @@ function prepareContext(): Promise<AudioContext> {
 async function discardPrepared(): Promise<void> {
   const pendingContext = prepared;
   prepared = null;
-  if (!pendingContext || shares > 0) return;
+  if (!pendingContext || shares.size > 0) return;
   const context = await pendingContext.catch(() => null);
-  if (context && shares === 0) await context.close().catch(() => undefined);
+  if (context && shares.size === 0) await context.close().catch(() => undefined);
+}
+
+function endShare(share: Share): void {
+  if (share.ended) return;
+  share.ended = true;
+  shares.delete(share);
+  for (const track of share.audio) natives.stop(track);
+  runtime.release();
+  post(PAGE_REQUEST.endShare);
+  if (shares.size === 0) {
+    prepared = null;
+    if (checkTimer !== null) window.clearInterval(checkTimer);
+    checkTimer = null;
+  }
+}
+
+function checkShare(share: Share): void {
+  const audioLive = [...share.audio].some((track) => natives.isLive(track));
+  const videoLive = share.video.length === 0 || share.video.some((track) => natives.isLive(track));
+  if (!audioLive || !videoLive) endShare(share);
+}
+
+function checkShares(): void {
+  for (const share of [...shares]) checkShare(share);
+  if (shares.size > 0) post(PAGE_REQUEST.heartbeat);
+}
+
+function adopt(share: Share, track: MediaStreamTrack): void {
+  managed.set(track, share);
+  natives.onEnded(track, () => {
+    checkShare(share);
+  });
 }
 
 function watchShare(stream: MediaStream, track: MediaStreamTrack): void {
-  let released = false;
-  const release = () => {
-    if (released) return;
-    released = true;
-    protectedStreams.delete(stream);
-    shares = Math.max(0, shares - 1);
-    track.stop();
-    runtime.release();
-    post("end-share");
-    if (shares === 0) prepared = null;
-  };
-  track.addEventListener("ended", release);
-  for (const video of stream.getVideoTracks()) video.addEventListener("ended", release);
+  const share: Share = { stream, audio: new Set([track]), video: natives.videoTracks(stream), ended: false };
+  shares.add(share);
+  adopt(share, track);
+  for (const video of share.video) adopt(share, video);
+  checkTimer ??= window.setInterval(checkShares, SHARE_CHECK_MS);
 }
 
 async function protect(stream: MediaStream, contextPromise: Promise<AudioContext>): Promise<MediaStream> {
   const enabledMessage = await request(PAGE_REQUEST.getEnabled, 1500).catch(() => null);
   const enabled = enabledMessage ? enabledMessage.enabled !== false : enabledCache !== false;
   enabledCache = enabled;
-  if (!shouldReplaceAudio(enabled, stream.getAudioTracks().length)) {
+  const [video] = natives.videoTracks(stream);
+  const surface = video ? natives.settings(video).displaySurface : undefined;
+  if (!shouldReplaceAudio(enabled, natives.audioTracks(stream).length, surface)) {
     await discardPrepared();
     return stream;
   }
@@ -117,13 +145,11 @@ async function protect(stream: MediaStream, contextPromise: Promise<AudioContext
     }
     const track = await runtime.createTrack();
     stripAudio(stream);
-    stream.addTrack(track);
-    shares += 1;
-    protectedStreams.add(stream);
+    natives.addTrack(stream, track);
     watchShare(stream, track);
     return stream;
   } catch {
-    post("end-share");
+    post(PAGE_REQUEST.endShare);
     await runtime.close();
     await discardPrepared();
     stripAudio(stream);
@@ -132,50 +158,81 @@ async function protect(stream: MediaStream, contextPromise: Promise<AudioContext
   }
 }
 
+function stopAllShares(): void {
+  for (const share of [...shares]) {
+    stripAudio(share.stream);
+    endShare(share);
+  }
+}
+
+function patchTrackLifecycle(): void {
+  const prototype = MediaStreamTrack.prototype;
+  prototype.stop = function (this: MediaStreamTrack) {
+    natives.apply(natives.trackStop, this, []);
+    const share = managed.get(this);
+    if (share) checkShare(share);
+  };
+  prototype.clone = function (this: MediaStreamTrack) {
+    const copy = natives.apply(natives.trackClone, this, []);
+    const share = managed.get(this);
+    if (share && !share.ended) {
+      if (copy.kind === "audio") share.audio.add(copy);
+      else share.video.push(copy);
+      adopt(share, copy);
+    }
+    return copy;
+  };
+}
+
 function install(): void {
   const prototype = window.MediaDevices?.prototype;
   if (!prototype || typeof prototype.getDisplayMedia !== "function") return;
-  const original = Reflect.get(prototype, "getDisplayMedia") as GetDisplayMedia & { __shareguard?: boolean };
-  if (original.__shareguard) return;
-  const wrapped: GetDisplayMedia & { __shareguard?: boolean } = function (constraints) {
-    if (enabledCache === false) return original.call(this, constraints);
+  const current: GetDisplayMedia = Reflect.get(prototype, "getDisplayMedia");
+  if (current === wrapped) return;
+  const original = current;
+  const hook: GetDisplayMedia = function (constraints) {
+    if (enabledCache === false) return natives.apply(original, this, [constraints]);
     const contextPromise = prepareContext();
-    return invokeDisplayMedia(original, this, constraints).then(
+    const result = natives.apply(original, this, [constraints]);
+    return natives.then(
+      result,
       (stream) => protect(stream, contextPromise),
       (error: unknown) => {
         void discardPrepared();
-        return Promise.reject(error);
+        throw error;
       },
     );
   };
-  wrapped.__shareguard = true;
-  Object.defineProperty(wrapped, "name", { value: "getDisplayMedia" });
-  prototype.getDisplayMedia = wrapped;
+  Object.defineProperty(hook, "name", { value: "getDisplayMedia" });
+  wrapped = hook;
+  prototype.getDisplayMedia = hook;
   const devices = navigator.mediaDevices;
-  if (devices && devices.getDisplayMedia !== wrapped) {
+  if (devices && devices.getDisplayMedia !== hook) {
     try {
-      devices.getDisplayMedia = wrapped;
+      devices.getDisplayMedia = hook;
     } catch {
       return;
     }
   }
 }
 
-window.addEventListener("message", (event) => {
-  if (event.source !== window) return;
-  const data = event.data as PageMessage;
-  if (data?.channel !== PAGE_CHANNEL || data.direction !== "extension") return;
-  if (data.type === PAGE_EVENT.audio && typeof data.data === "string" && shares > 0) {
-    runtime.pushBase64(data.data, typeof data.sequence === "number" ? data.sequence : 0);
+onExtensionMessage((message) => {
+  if (message.type === PAGE_EVENT.audio && message.pcm instanceof ArrayBuffer && shares.size > 0) {
+    runtime.pushPcm(message.pcm, message.sequence ?? 0);
     return;
   }
-  if (data.type === PAGE_EVENT.captureError) {
-    for (const stream of protectedStreams) stripAudio(stream);
+  if (message.type === PAGE_EVENT.captureError) {
+    for (const share of shares) stripAudio(share.stream);
     return;
   }
-  if (data.requestId != null && pending.has(data.requestId)) pending.get(data.requestId)?.(data);
+  if (message.type === PAGE_EVENT.stopShare) {
+    stopAllShares();
+    return;
+  }
+  if (message.requestId != null) pending.get(message.requestId)?.(message);
 });
 
+patchTrackLifecycle();
 install();
 window.addEventListener("DOMContentLoaded", install, { once: true });
 void request(PAGE_REQUEST.getEnabled, 1500)

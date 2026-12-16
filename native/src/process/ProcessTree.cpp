@@ -5,6 +5,7 @@
 
 #include <algorithm>
 #include <cwctype>
+#include <iterator>
 
 namespace shareguard {
 namespace {
@@ -54,8 +55,7 @@ bool isDescendantOf(std::uint32_t pid, std::uint32_t ancestor,
 
 std::vector<ApplicationGroup> groupProcesses(const std::vector<RawProcess>& processes,
                                              const std::unordered_set<std::uint32_t>& audioPids,
-                                             const std::unordered_set<std::uint32_t>& windowPids,
-                                             bool includeBackground) {
+                                             const std::unordered_set<std::uint32_t>& windowPids) {
   std::unordered_map<std::uint32_t, const RawProcess*> byPid;
   byPid.reserve(processes.size());
   for (const RawProcess& process : processes) {
@@ -96,9 +96,6 @@ std::vector<ApplicationGroup> groupProcesses(const std::vector<RawProcess>& proc
   for (auto& entry : grouped) {
     ApplicationGroup& group = entry.second;
     group.interactive = group.audioActive || group.hasWindow;
-    if (!includeBackground && !group.interactive) {
-      continue;
-    }
     if (group.displayName.empty()) {
       group.displayName = group.executableName;
     }
@@ -113,6 +110,14 @@ std::vector<ApplicationGroup> groupProcesses(const std::vector<RawProcess>& proc
     return left.displayName < right.displayName;
   });
   return result;
+}
+
+std::vector<ApplicationGroup> visibleGroups(const std::vector<ApplicationGroup>& groups, bool includeBackground) {
+  if (includeBackground) return groups;
+  std::vector<ApplicationGroup> visible;
+  std::copy_if(groups.begin(), groups.end(), std::back_inserter(visible),
+               [](const ApplicationGroup& group) { return group.interactive; });
+  return visible;
 }
 
 }

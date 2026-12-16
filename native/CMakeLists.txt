@@ -60,9 +60,11 @@ add_library(shareguard_core STATIC
   src/messaging/Protocol.cpp
   src/messaging/NativeMessagingHost.cpp
   src/messaging/MessageDispatcher.cpp
+  src/messaging/InboundMessage.cpp
 )
 shareguard_configure(shareguard_core)
-target_link_libraries(shareguard_core PUBLIC mmdevapi ole32 avrt uuid version)
+find_package(nlohmann_json CONFIG REQUIRED)
+target_link_libraries(shareguard_core PUBLIC mmdevapi ole32 avrt uuid version PRIVATE nlohmann_json::nlohmann_json)
 
 add_executable(shareguard-native src/main.cpp)
 shareguard_configure(shareguard-native)

@@ -21,13 +21,29 @@ let hostMessage = "";
 let policyRevision = 0;
 let seenPolicyRevision = 0;
 const popups = new Set<ExtensionPort>();
+const badgedTabs = new Set<number>();
+const SWEEP_INTERVAL_MS = 15000;
 
 const session = new SessionController(native, () => {
   status.sharing = session.sharing();
   status.capturing = session.isCapturing();
   status.lastError = session.error();
+  updateShareBadges();
   publish();
 });
+
+function updateShareBadges(): void {
+  const adapter = browserAdapter();
+  const active = new Set(session.activeShares().flatMap((share) => (share.tabId === null ? [] : [share.tabId])));
+  for (const tabId of active) {
+    if (!badgedTabs.has(tabId)) void adapter.setBadge("ON", "#15803d", tabId).catch(() => undefined);
+  }
+  for (const tabId of badgedTabs) {
+    if (!active.has(tabId)) void adapter.setBadge("", undefined, tabId).catch(() => undefined);
+  }
+  badgedTabs.clear();
+  for (const tabId of active) badgedTabs.add(tabId);
+}
 
 native.addListener((message) => {
   if (message.type === "PROCESS_SNAPSHOT") {
@@ -82,6 +98,7 @@ function snapshot(): PopupSnapshot {
   status.protectionEnabled = rules.protectionEnabled;
   status.sharing = session.sharing();
   status.blockedCount = rules.blockedApplications.length;
+  status.shares = session.activeShares();
   return { rules, processes: processes.list(), status };
 }
 
@@ -181,9 +198,17 @@ export function startBackground(): void {
       });
       port.onMessage.addListener((message: unknown) => {
         if (!message || typeof message !== "object") return;
-        const popupMessage = message as { type?: string; rules?: ExtensionRules };
+        const popupMessage = message as {
+          type?: string;
+          rules?: ExtensionRules;
+          tabId?: number | null;
+          origin?: string;
+        };
         if (popupMessage.type === "get-state") port.postMessage({ type: "state", state: snapshot() });
         if (popupMessage.type === "set-rules" && popupMessage.rules) void applyRules(popupMessage.rules);
+        if (popupMessage.type === "stop-share" && typeof popupMessage.origin === "string") {
+          session.stop(popupMessage.tabId ?? null, popupMessage.origin);
+        }
       });
       port.postMessage({ type: "state", state: snapshot() });
       return;
@@ -194,6 +219,8 @@ export function startBackground(): void {
     port.onMessage.addListener((message: unknown) => {
       if (!message || typeof message !== "object") return;
       const contentMessage = message as { type?: string; requestId?: number; message?: string };
+      client.lastSeen = Date.now();
+      if (contentMessage.type === "heartbeat") return;
       if (contentMessage.type === "get-enabled") {
         port.postMessage({ type: "enabled", requestId: contentMessage.requestId, enabled: rules.protectionEnabled });
         return;
@@ -233,6 +260,10 @@ export function startBackground(): void {
       if (contentMessage.type === "protect-failed") notify(contentMessage.message || FAILURE_MESSAGE);
     });
   });
+
+  setInterval(() => {
+    session.sweep();
+  }, SWEEP_INTERVAL_MS);
 
   void loadRules().then((loaded) => {
     rules = loaded;

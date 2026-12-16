@@ -7,8 +7,8 @@ interface StorageArea {
 }
 
 interface ActionApi {
-  setBadgeText(details: { text: string }): Promise<void> | void;
-  setBadgeBackgroundColor(details: { color: string }): Promise<void> | void;
+  setBadgeText(details: { text: string; tabId?: number }): Promise<void> | void;
+  setBadgeBackgroundColor(details: { color: string; tabId?: number }): Promise<void> | void;
 }
 
 interface NotificationApi {
@@ -73,11 +73,11 @@ class WebExtensionAdapter implements BrowserAdapter {
     return this.namespace.runtime.getManifest().version;
   }
 
-  async setBadge(text: string, color?: string): Promise<void> {
-    const textResult = this.namespace.action.setBadgeText({ text });
+  async setBadge(text: string, color?: string, tabId?: number): Promise<void> {
+    const textResult = this.namespace.action.setBadgeText({ text, tabId });
     if (isPromise(textResult)) await textResult;
     if (!color) return;
-    const colorResult = this.namespace.action.setBadgeBackgroundColor({ color });
+    const colorResult = this.namespace.action.setBadgeBackgroundColor({ color, tabId });
     if (isPromise(colorResult)) await colorResult;
   }
 

@@ -62,7 +62,7 @@ That text is shown when Firefox cannot use Native Messaging for this extension. 
 
 ## An application is missing
 
-The list shows processes that are playing audio or have a visible window. Services without a window stay hidden until you enable **Show all processes**. Search matches the display name and the executable name.
+The list shows processes that are playing audio or have a visible window. Services without a window stay hidden until you enable **Show all processes**. That switch only changes the list: a blocked application is excluded from the share whether it is listed or not. Search matches the display name and the executable name.
 
 A blocked executable that is not running stays under **Blocked apps**.
 
@@ -71,6 +71,8 @@ A blocked executable that is not running stays under **Blocked apps**.
 Protection has to be on before or during the share. With protection off, the original stream is used. The line reads **Protection enabled** or **Protection disabled**.
 
 Windows process-loopback exclusion takes one target process tree per capture. Several blocked applications use a mix of the allowed applications that are producing audio. A root that also contains a blocked process is dropped. If that cannot be done, the extension removes shared audio instead of sending the system mix.
+
+If you shared a browser tab, viewers hear that tab's own audio, as the browser captured it. ShareGuard filters screen and window shares.
 
 Local playback is not muted. Hearing the application yourself does not mean viewers hear it.
 

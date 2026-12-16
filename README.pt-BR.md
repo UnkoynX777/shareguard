@@ -91,7 +91,9 @@ Chrome e Edge usam o modo de desenvolvedor e **Load unpacked** na pasta que o in
 
 O popup tem o interruptor de proteção, uma busca e Allow ou Blocked em cada linha. Quem está tocando aparece primeiro. Um executável bloqueado que está fechado fica em Blocked apps. Show all processes mostra o que fica oculto por não ter janela nem áudio.
 
-Um aplicativo novo entra como Allowed até o executável ser bloqueado. Mudar a lista durante o compartilhamento reconfigura a captura. Fechar o popup não encerra o compartilhamento.
+Um aplicativo novo entra como Allowed até o executável ser bloqueado, inclusive um que roda na bandeja sem janela. Mudar a lista durante o compartilhamento reconfigura a captura. Fechar o popup não encerra o compartilhamento.
+
+Durante o compartilhamento, o ícone da extensão mostra ON naquela aba, e o popup mostra cada site que recebe o áudio filtrado, com um botão Stop. Compartilhar uma aba do navegador mantém o áudio da própria aba; o ShareGuard filtra telas e janelas.
 
 Se a proteção não puder ser garantida, o ShareGuard tira o áudio compartilhado e mantém o vídeo. Se o compartilhamento não tiver faixa de áudio, ele não inventa uma. Cancelar o seletor de tela devolve ao site o erro original do navegador.
 

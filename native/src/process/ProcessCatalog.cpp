@@ -5,7 +5,7 @@
 
 namespace shareguard {
 
-ProcessSnapshot ProcessCatalog::snapshot(bool includeBackground) const {
+ProcessSnapshot ProcessCatalog::snapshot() const {
   const std::vector<RawProcess> processes = enumerateProcesses();
   ProcessSnapshot snapshot;
   snapshot.parents.reserve(processes.size());
@@ -13,8 +13,7 @@ ProcessSnapshot ProcessCatalog::snapshot(bool includeBackground) const {
     snapshot.parents.emplace(process.pid, process.parentPid);
   }
   AudioSessionCatalog sessions;
-  snapshot.groups =
-      groupProcesses(processes, sessions.activeProcessIds(), visibleWindowProcessIds(), includeBackground);
+  snapshot.groups = groupProcesses(processes, sessions.activeProcessIds(), visibleWindowProcessIds());
   return snapshot;
 }
 

@@ -13,10 +13,6 @@ namespace shareguard {
 constexpr int kProtocolVersion = 2;
 constexpr const char* kNativeVersion = "0.3.2";
 
-std::optional<std::string> jsonStringField(const std::string& json, const std::string& key);
-std::optional<bool> jsonBoolField(const std::string& json, const std::string& key);
-std::optional<int> jsonIntField(const std::string& json, const std::string& key);
-std::vector<std::string> jsonStringArray(const std::string& json, const std::string& key);
 std::string normalizeIdentity(std::string identity);
 
 std::string helloAckJson();

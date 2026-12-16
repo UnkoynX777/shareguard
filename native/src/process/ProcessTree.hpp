@@ -19,8 +19,9 @@ struct RawProcess {
 
 std::vector<ApplicationGroup> groupProcesses(const std::vector<RawProcess>& processes,
                                              const std::unordered_set<std::uint32_t>& audioPids,
-                                             const std::unordered_set<std::uint32_t>& windowPids,
-                                             bool includeBackground);
+                                             const std::unordered_set<std::uint32_t>& windowPids);
+
+std::vector<ApplicationGroup> visibleGroups(const std::vector<ApplicationGroup>& groups, bool includeBackground);
 
 bool isDescendantOf(std::uint32_t pid, std::uint32_t ancestor,
                     const std::unordered_map<std::uint32_t, std::uint32_t>& parents);

@@ -16,13 +16,11 @@ ProcessMonitor::~ProcessMonitor() {
   }
 }
 
-void ProcessMonitor::setIncludeBackground(bool includeBackground) { includeBackground_.store(includeBackground); }
-
 void ProcessMonitor::loop(std::stop_token stop) {
   ComRuntime com;
   std::string previous;
   while (!stop.stop_requested()) {
-    const ProcessSnapshot snapshot = catalog_.snapshot(includeBackground_.load());
+    const ProcessSnapshot snapshot = catalog_.snapshot();
     const std::string next = signature(snapshot.groups);
     if (next != previous) {
       previous = next;
