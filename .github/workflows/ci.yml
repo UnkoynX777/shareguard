@@ -11,7 +11,11 @@ permissions:
 
 jobs:
   build:
-    runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-2022, windows-2025]
+    runs-on: ${{ matrix.os }}
     env:
       VCPKG_ROOT: C:\vcpkg
     steps:
@@ -69,7 +73,19 @@ jobs:
           ./scripts/package-release.ps1
           ./scripts/validate-packages.ps1
 
+      - name: Compile installer
+        shell: pwsh
+        run: |
+          $iscc = ./scripts/install-inno-setup.ps1 | Select-Object -Last 1
+          & $iscc .\installer\shareguard.iss
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Install and uninstall
+        shell: pwsh
+        run: ./scripts/test-installer.ps1 -Setup (Get-ChildItem .\installer\Output\ShareGuard-Setup-v*.exe).FullName
+
       - name: Upload Chromium package
+        if: matrix.os == 'windows-2025'
         uses: actions/upload-artifact@v4
         with:
           name: chromium-package
@@ -77,8 +93,48 @@ jobs:
           if-no-files-found: error
 
       - name: Upload Firefox development build
+        if: matrix.os == 'windows-2025'
         uses: actions/upload-artifact@v4
         with:
           name: firefox-dev-build
           path: extension/dist/firefox
           if-no-files-found: error
+
+  arm64:
+    runs-on: windows-11-arm
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Build and test native helper on ARM64
+        shell: pwsh
+        run: ./scripts/build-native.ps1 -Preset arm64 -Test
+
+      - name: Build native helper for x64
+        shell: pwsh
+        run: ./scripts/build-native.ps1
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: extension/package-lock.json
+
+      - name: Build the extension
+        working-directory: extension
+        run: |
+          npm ci
+          npm test
+          npm run build
+
+      - name: Compile installer
+        shell: pwsh
+        run: |
+          $iscc = ./scripts/install-inno-setup.ps1 | Select-Object -Last 1
+          & $iscc .\installer\shareguard.iss
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Install and uninstall
+        shell: pwsh
+        run: ./scripts/test-installer.ps1 -Setup (Get-ChildItem .\installer\Output\ShareGuard-Setup-v*.exe).FullName

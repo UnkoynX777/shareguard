@@ -66,25 +66,14 @@ jobs:
 
       - name: Build native helper
         shell: pwsh
-        run: ./scripts/build-native.ps1
-
-      - name: Install Inno Setup
-        shell: pwsh
         run: |
-          $version = "6.7.3"
-          $expected = "9c73c3bae7ed48d44112a0f48e66742c00090bdb5bef71d9d3c056c66e97b732"
-          $installer = Join-Path $env:RUNNER_TEMP "innosetup-$version.exe"
-          Invoke-WebRequest -Uri "https://github.com/jrsoftware/issrc/releases/download/is-6_7_3/innosetup-$version.exe" -OutFile $installer
-          $actual = (Get-FileHash -Algorithm SHA256 $installer).Hash.ToLowerInvariant()
-          if ($actual -ne $expected) { throw "Inno Setup hash mismatch: $actual" }
-          $process = Start-Process -FilePath $installer -ArgumentList @("/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/SP-") -Wait -PassThru
-          if ($process.ExitCode -ne 0) { throw "Inno Setup installer exited $($process.ExitCode)" }
+          ./scripts/build-native.ps1
+          ./scripts/build-native.ps1 -Preset arm64
 
       - name: Compile installer
         shell: pwsh
         run: |
-          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
-          if (-not (Test-Path $iscc)) { throw "ISCC.exe was not found." }
+          $iscc = ./scripts/install-inno-setup.ps1 | Select-Object -Last 1
           & $iscc .\installer\shareguard.iss
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
@@ -94,7 +83,7 @@ jobs:
           $version = "$(./scripts/check-version.ps1)".Trim()
           $out = Join-Path $env:RUNNER_TEMP "shareguard-publish"
           New-Item -ItemType Directory -Force -Path $out | Out-Null
-          $setup = ".\installer\Output\ShareGuard-Setup-v$version-x64.exe"
+          $setup = ".\installer\Output\ShareGuard-Setup-v$version.exe"
           $chromium = ".\release\ShareGuard-Chromium-v$version.zip"
           if (-not (Test-Path $setup)) { throw "Installer was not produced." }
           if (-not (Test-Path $chromium)) { throw "Chromium package was not produced." }
@@ -117,11 +106,11 @@ jobs:
             ""
             "## Installation"
             ""
-            "1. Download ``ShareGuard-Setup-v$version-x64.exe``."
+            "1. Download ``ShareGuard-Setup-v$version.exe``."
             "2. Install ShareGuard."
             "3. Add the browser extension."
             ""
-            "Chrome and Edge load the folder the installer copies to ``%LOCALAPPDATA%\ShareGuard\Extension\Chromium``. Developer mode and Load unpacked are required because the extension is distributed from GitHub. ``ShareGuard-Chromium-v$version.zip`` is the same extension if you want a separate copy."
+            "Chromium browsers (Chrome, Edge, Brave, Opera, Vivaldi) load the folder the installer copies to ``%LOCALAPPDATA%\ShareGuard\Extension\Chromium``. Developer mode and Load unpacked are required because the extension is distributed from GitHub. ``ShareGuard-Chromium-v$version.zip`` is the same extension if you want a separate copy."
             ""
             $firefoxNote
             ""
