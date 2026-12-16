@@ -5,6 +5,9 @@
 #define ExtensionId "bdkcdhphggeglifemnakdlcfbhcoempk"
 #define FirefoxId "shareguard@shareguard.local"
 #define InstallGuide "https://github.com/UnkoynX777/shareguard/blob/main/docs/INSTALLATION.md"
+#ifndef SourceDate
+  #define SourceDate "2000-01-01"
+#endif
 
 [Setup]
 AppId={{A7E3C1D4-6B58-4F0E-9C2A-1D5E8F0A3B71}
@@ -28,15 +31,18 @@ UninstallDisplayName={#AppName}
 UninstallDisplayIcon={app}\shareguard.ico
 SetupIconFile=shareguard.ico
 WizardStyle=modern
+TouchDate={#SourceDate}
+TouchTime=00:00:00
+TimeStampsInUTC=yes
 
 [Tasks]
 Name: "allbrowsers"; Description: "Also register browsers that are not installed yet"; Flags: unchecked
 
 [Files]
-Source: "..\native\build\x64\Release\shareguard-native.exe"; DestDir: "{app}"; Flags: ignoreversion; Check: not IsArm64
-Source: "..\native\build\arm64\Release\shareguard-native.exe"; DestDir: "{app}"; Flags: ignoreversion; Check: IsArm64
-Source: "shareguard.ico"; DestDir: "{app}"; Flags: ignoreversion
-Source: "..\extension\dist\chromium\*"; DestDir: "{app}\Extension\Chromium"; Flags: ignoreversion recursesubdirs createallsubdirs; Excludes: "*.map,*.ts,*.tsx"
+Source: "..\native\build\x64\Release\shareguard-native.exe"; DestDir: "{app}"; Flags: ignoreversion touch; Check: not IsArm64
+Source: "..\native\build\arm64\Release\shareguard-native.exe"; DestDir: "{app}"; Flags: ignoreversion touch; Check: IsArm64
+Source: "shareguard.ico"; DestDir: "{app}"; Flags: ignoreversion touch
+Source: "..\extension\dist\chromium\*"; DestDir: "{app}\Extension\Chromium"; Flags: ignoreversion touch recursesubdirs createallsubdirs; Excludes: "*.map,*.ts,*.tsx"
 
 [Icons]
 Name: "{group}\{#AppName}"; Filename: "{win}\explorer.exe"; Parameters: "{#InstallGuide}"
