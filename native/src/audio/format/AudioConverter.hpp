@@ -10,6 +10,9 @@
 
 #include <mmreg.h>
 
+#include "audio/format/ChannelDownmix.hpp"
+#include "audio/format/Resampler.hpp"
+
 #include <cstdint>
 #include <string>
 #include <vector>
@@ -24,15 +27,15 @@ class AudioConverter {
 
  private:
   float readSample(const uint8_t* frame, int channel) const;
-  void appendSourceFrame(float left, float right, std::vector<float>& output);
 
   int sourceRate_ = 0;
   int sourceChannels_ = 0;
   int containerBits_ = 0;
   int blockAlign_ = 0;
   bool isFloat_ = false;
-  std::vector<float> fifo_;
-  double position_ = 0.0;
+  std::vector<StereoGain> downmix_;
+  std::vector<float> stereo_;
+  Resampler resampler_;
 };
 
 }

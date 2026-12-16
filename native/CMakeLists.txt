@@ -47,6 +47,8 @@ add_library(shareguard_core STATIC
   src/process/ProcessMonitor.cpp
   src/policy/AudioPolicy.cpp
   src/audio/format/AudioConverter.cpp
+  src/audio/format/ChannelDownmix.cpp
+  src/audio/format/Resampler.cpp
   src/audio/format/AudioFrame.cpp
   src/audio/format/WavWriter.cpp
   src/audio/buffer/AudioRingBuffer.cpp
