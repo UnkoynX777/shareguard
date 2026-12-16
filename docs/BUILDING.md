@@ -7,8 +7,9 @@ Commands below are run from the repository root unless a step says otherwise.
 ## Requirements
 
 - Windows 10 or 11, 64-bit
-- Visual Studio 2022 with the Desktop development with C++ workload and the Windows SDK
-- CMake 3.20 or newer. The Visual Studio CMake is enough when it is installed with that workload
+- Visual Studio 2022 or newer with the Desktop development with C++ workload, the Windows SDK, and the ARM64 build tools for ARM64 builds
+- CMake 3.25 or newer. The Visual Studio CMake is enough when it is installed with that workload
+- vcpkg. Set `VCPKG_ROOT`, or use the copy that ships with Visual Studio
 - Node.js 22 or newer
 - Inno Setup 6.7, only for the installer
 
@@ -37,19 +38,29 @@ Change `VERSION`, then run `scripts/apply-version.ps1`. Do not edit the other fi
 powershell -ExecutionPolicy Bypass -File .\scripts\build-native.ps1
 ```
 
-The script finds Visual Studio with `vswhere`, loads the x64 developer environment, then runs:
+The script finds Visual Studio with `vswhere`, loads the developer environment, and builds a preset from `native/CMakePresets.json`. vcpkg installs the test dependencies from `native/vcpkg.json`.
+
+| Command | Output |
+| --- | --- |
+| `build-native.ps1` | `native\build\x64\Release\shareguard-native.exe` |
+| `build-native.ps1 -Test` | Same build, then the unit tests |
+| `build-native.ps1 -Preset x64-asan -Test` | Debug build with AddressSanitizer, then the unit tests |
+| `build-native.ps1 -Preset arm64` | `native\build\arm64\Release\shareguard-native.exe` |
+
+Without the script, from a developer prompt in `native`:
 
 ```text
-cmake -S native -B native/build -A x64
-cmake --build native/build --config Release
+cmake --preset x64
+cmake --build --preset x64-release
+ctest --preset x64-release
 ```
 
-The executable is `native\build\Release\shareguard-native.exe`.
+The unit tests live in `native/tests` and use doctest.
 
 A capture that does not use a browser:
 
 ```powershell
-.\native\build\Release\shareguard-native.exe --capture-wav .\filtered.wav --seconds 5 --block App.exe --debug
+.\native\build\x64\Release\shareguard-native.exe --capture-wav .\filtered.wav --seconds 5 --block App.exe --debug
 ```
 
 `--block` repeats. `--seconds` is clamped to 1..30. The WAV is 48 kHz stereo PCM. Debug logs go to stderr and, when debug is on, to `%LOCALAPPDATA%\ShareGuard\shareguard.log`. Audio samples are not written to the log. `SHAREGUARD_DEBUG` also turns debug logging on.
@@ -60,6 +71,8 @@ A capture that does not use a browser:
 cd extension
 npm ci
 npm run typecheck
+npm run lint
+npm run format:check
 npm test
 npm run build
 npm run lint:firefox
@@ -83,7 +96,9 @@ That writes `release/ShareGuard-Chromium-v0.3.2.zip`. Inside it, `ShareGuard-Chr
 
 Also available: `npm run build:chromium`, `npm run build:firefox`, `npm run dev:chromium`, and `npm run dev:firefox`.
 
-`npm test` runs `extension/test/display-media-contract.test.ts`. It checks the `getDisplayMedia` wrapper contract. It does not open a browser.
+`npm test` runs the Vitest suites in `extension/test`. They do not open a browser.
+
+`npm run lint` runs ESLint. `npm run format:check` checks Prettier formatting, and `npm run format` applies it. The native code uses `clang-format` with the repository `.clang-format`.
 
 `npm run lint:firefox` runs `web-ext lint` on `extension/dist/firefox`.
 

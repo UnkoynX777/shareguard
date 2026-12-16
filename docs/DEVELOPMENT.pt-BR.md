@@ -27,7 +27,7 @@ O instalador aponta o registro para `%LOCALAPPDATA%\ShareGuard\shareguard-native
 powershell -ExecutionPolicy Bypass -File .\scripts\install-native-host.ps1
 ```
 
-Isso grava dois manifestos JSON em `%LOCALAPPDATA%\ShareGuard` e aponta Chrome, Edge e Firefox para `native\build\Release\shareguard-native.exe`. Rodar o instalador de novo aponta essas mesmas chaves de registro de volta para a cópia em `%LOCALAPPDATA%\ShareGuard`. Use um dos dois e reinicie os navegadores.
+Isso grava dois manifestos JSON em `%LOCALAPPDATA%\ShareGuard` e aponta Chrome, Edge e Firefox para `native\build\x64\Release\shareguard-native.exe`. Rodar o instalador de novo aponta essas mesmas chaves de registro de volta para a cópia em `%LOCALAPPDATA%\ShareGuard`. Use um dos dois e reinicie os navegadores.
 
 Para remover o registro de desenvolvimento:
 
@@ -35,7 +35,7 @@ Para remover o registro de desenvolvimento:
 powershell -ExecutionPolicy Bypass -File .\scripts\uninstall-native-host.ps1
 ```
 
-Isso remove as três chaves de registro, os manifestos JSON e `%LOCALAPPDATA%\ShareGuard\shareguard-native.exe`. Não apaga `native\build\Release\shareguard-native.exe`.
+Isso remove as três chaves de registro, os manifestos JSON e `%LOCALAPPDATA%\ShareGuard\shareguard-native.exe`. Não apaga `native\build\x64\Release\shareguard-native.exe`.
 
 ## Carregar a extensão
 

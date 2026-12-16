@@ -27,7 +27,7 @@ UninstallDisplayName={#AppName}
 WizardStyle=modern
 
 [Files]
-Source: "..\native\build\Release\shareguard-native.exe"; DestDir: "{app}"; Flags: ignoreversion
+Source: "..\native\build\x64\Release\shareguard-native.exe"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\extension\dist\chromium\*"; DestDir: "{app}\Extension\Chromium"; Flags: ignoreversion recursesubdirs createallsubdirs; Excludes: "*.map,*.ts,*.tsx"
 
 [Registry]
