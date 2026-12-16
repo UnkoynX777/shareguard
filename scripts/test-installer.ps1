@@ -17,6 +17,12 @@ $foreignKey = $NativeHostKeys["Brave"]
 $foreignValue = "C:\Elsewhere\$HostName.json"
 $log = Join-Path ([System.IO.Path]::GetTempPath()) "shareguard-setup.log"
 
+function Get-Default([string]$path) {
+  $item = Get-Item -Path $path -ErrorAction SilentlyContinue
+  if ($null -eq $item) { return $null }
+  $item.GetValue("")
+}
+
 function Assert($condition, [string]$message) {
   if (-not $condition) { throw $message }
 }
@@ -70,7 +76,7 @@ Assert ($firefox.allowed_extensions -contains "shareguard@shareguard.local") "Fi
 
 foreach ($name in $NativeHostKeys.Keys) {
   $path = $NativeHostKeys[$name]
-  $value = (Get-Item -Path $path -ErrorAction SilentlyContinue).GetValue("")
+  $value = Get-Default $path
   if ($wanted -contains $name) {
     $manifest = if ($name -eq "Mozilla") { $firefoxManifest } else { $chromiumManifest }
     Assert ($value -eq $manifest) "$path is '$value', expected $manifest."
@@ -118,7 +124,7 @@ Assert (-not (Test-Path (Join-Path $dir "Extension"))) "The extension folder is 
 foreach ($name in $NativeHostKeys.Keys) {
   $path = $NativeHostKeys[$name]
   if ($name -eq "Brave" -and $checkForeign) {
-    Assert ((Get-Item -Path $path).GetValue("") -eq $foreignValue) "Uninstall removed a registration it does not own."
+    Assert ((Get-Default $path) -eq $foreignValue) "Uninstall removed a registration it does not own."
     Remove-Item -Path $path -Recurse -Force
   } else {
     Assert (-not (Test-Path $path)) "$path is still registered after uninstall."
