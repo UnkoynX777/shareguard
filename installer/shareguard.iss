@@ -1,5 +1,5 @@
 #define AppName "ShareGuard"
-#define AppVersion "0.3.2"
+#define AppVersion "0.4.0"
 #define AppPublisher "UnkoynX777"
 #define HostName "com.shareguard.native"
 #define ExtensionId "bdkcdhphggeglifemnakdlcfbhcoempk"

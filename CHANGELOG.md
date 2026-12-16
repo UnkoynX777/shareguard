@@ -6,11 +6,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-16
+
 ### Changed
 
 - The extension and the native helper no longer have to be the same release. They agree on a protocol version range, and the popup notes when the releases differ. This release needs a helper with protocol version 3; an older helper is asked to update.
 - Screen and window shares always go through the helper. With protection off the share carries every application, and turning protection on during a share applies the blocks at once.
-- New rules are sent to the helper before they are saved, and the popup shows `Applying rules...` until the helper confirms them.
+- New rules are sent to the helper before they are saved, and the popup shows `Applying rules…` until the helper confirms them.
 - The setup is one file, `ShareGuard-Setup-vX.Y.Z.exe`, for x64 and ARM64 Windows. It installs the matching helper, registers only the browsers it finds, and on uninstall removes only the registrations it created. 32-bit Windows is refused.
 - ShareGuard ships only through GitHub Releases. Code signing and browser store listings are not planned, and the docs no longer promise them.
 
@@ -64,7 +66,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - A per-user installer that registers the native host for Chrome, Edge, and Firefox and copies the Chromium extension to `%LOCALAPPDATA%\ShareGuard\Extension\Chromium`.
 - GitHub Release packages `ShareGuard-Setup-vX.Y.Z-x64.exe`, `ShareGuard-Chromium-vX.Y.Z.zip`, and, when Mozilla unlisted signing is configured, `ShareGuard-Firefox-vX.Y.Z.xpi`.
 
-[Unreleased]: https://github.com/UnkoynX777/shareguard/compare/v0.3.2...HEAD
+[Unreleased]: https://github.com/UnkoynX777/shareguard/compare/v0.4.0...HEAD
+[0.4.0]: https://github.com/UnkoynX777/shareguard/releases/tag/v0.4.0
 [0.3.2]: https://github.com/UnkoynX777/shareguard/releases/tag/v0.3.2
 [0.3.1]: https://github.com/UnkoynX777/shareguard/releases/tag/v0.3.1
 [0.3.0]: https://github.com/UnkoynX777/shareguard/releases/tag/v0.3.0
