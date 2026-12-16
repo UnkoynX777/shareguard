@@ -63,9 +63,13 @@ Esses nomes são exemplos. O ShareGuard não trata nenhum executável de forma e
 
 - Bloquear ou permitir cada aplicativo pelo nome do executável
 - O áudio local não muda
-- A lista de processos acompanha o compartilhamento
+- A lista de processos acompanha o compartilhamento, com o ícone de cada aplicativo e um medidor de nível ao vivo
+- Um aplicativo que abre durante o compartilhamento é silenciado antes de ser ouvido
 - A regra continua valendo se o programa abrir de novo com outro PID
-- Um único helper para Chrome, Edge e Firefox
+- Perfis, cada um com a própria lista de bloqueio
+- Silenciar todo o compartilhamento com um atalho
+- Falha fechado: se a proteção não pode ser garantida, quem assiste fica sem áudio em vez de ouvir o áudio errado
+- Um único helper para Chrome, Edge e Firefox, em x64 e ARM64
 - Loopback de processo via WASAPI, sem cabo de áudio virtual
 - Sem processamento na nuvem
 
@@ -86,7 +90,20 @@ Esses nomes são exemplos. O ShareGuard não trata nenhum executável de forma e
 | Brave, Opera, Opera GX, Vivaldi, Chromium, Arc | Chromium | Manual, ainda não testado |
 | Mozilla Firefox | Firefox | XPI assinado, sem áudio para filtrar por enquanto |
 
-Os navegadores Chromium usam o modo de desenvolvedor e **Load unpacked** na pasta que o instalador copia. O setup roda no Windows 10 e 11, em x64 e ARM64; o Windows 10 versão 1909 e anteriores usam um modo silenciado. Os detalhes estão em [COMPATIBILITY.pt-BR.md](./docs/COMPATIBILITY.pt-BR.md). O Firefox usa o XPI assinado da mesma release, quando esse arquivo é publicado. O Firefox ESR 115 não serve. O passo a passo está no [guia de instalação](./docs/INSTALLATION.pt-BR.md).
+Os navegadores Chromium usam o modo de desenvolvedor e **Load unpacked** na pasta que o instalador copia. O Firefox usa o XPI assinado da mesma release, quando esse arquivo é publicado. O Firefox ESR 115 não serve. O passo a passo está no [guia de instalação](./docs/INSTALLATION.pt-BR.md).
+
+## Windows
+
+| Windows | Resultado | Como foi verificado |
+| --- | --- | --- |
+| Windows 11, x64 | Filtro por aplicativo | Todos os cenários do harness de áudio, build 26300 |
+| Windows 11, ARM64 | Filtro por aplicativo | CI: build, testes unitários, instalação e remoção do setup |
+| Windows Server 2022 e 2025 | Filtro por aplicativo | CI: build, testes unitários com AddressSanitizer, instalação e remoção do setup |
+| Windows 10 versão 2004 a 22H2 | Filtro por aplicativo | Ainda não testado numa máquina real |
+| Windows 10 versão 1909 e anteriores | Modo silenciado: o compartilhamento fica em silêncio enquanto um aplicativo bloqueado roda | Simulado no Windows 11 com o cenário `legacy` do harness |
+| Windows de 32 bits | Não suportado | O setup recusa a instalação |
+
+Área de Trabalho Remota, falta de dispositivo de saída, modo exclusivo e modo S estão em [COMPATIBILITY.pt-BR.md](./docs/COMPATIBILITY.pt-BR.md). Os motivos dessas escolhas estão nos [registros de decisão](./docs/adr/README.pt-BR.md).
 
 ## Uso
 
@@ -136,11 +153,11 @@ npm run build
 
 ## Problemas
 
-Se **Native** continuar **Unavailable**, comece por [Solução de problemas](./docs/TROUBLESHOOTING.pt-BR.md). Vulnerabilidades vão para [SECURITY.pt-BR.md](./SECURITY.pt-BR.md), não para uma issue pública.
+Se o popup disser **O ShareGuard para Windows não está conectado**, comece por [Solução de problemas](./docs/TROUBLESHOOTING.pt-BR.md). As Configurações têm uma seção Diagnóstico que você pode copiar numa issue. Vulnerabilidades vão para [SECURITY.pt-BR.md](./SECURITY.pt-BR.md), não para uma issue pública.
 
 ## Roteiro
 
-Já existe: filtro por aplicativo, instalador por usuário no Windows e pacotes da extensão nas Releases do GitHub.
+Já existe: filtro por aplicativo, perfis, medidores de nível, atalho para silenciar o compartilhamento, instalador por usuário no Windows para x64 e ARM64 e pacotes da extensão nas Releases do GitHub.
 
 Ainda não existe: assinatura de código do instalador. O pacote do Firefox só entra na release depois que a Mozilla assina essa versão.
 

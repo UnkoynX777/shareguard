@@ -38,7 +38,7 @@ The page creates the protected audio track. A `MediaStreamTrack` created in the 
 | `ProcessIdentity` | Persistent key: lowercase executable name. The display name comes from the file version and is cached |
 | `AudioSessionCatalog` | Process IDs with an active session on any active output device |
 | `AudioSessionWatcher` | Follows session creation and state changes on every active output device, and device changes. A new session goes to the engine's privacy gate first, then starts a scan |
-| `ProcessMonitor` | Scans at once when the watcher reports a change, and every 5 seconds as a safety net. A scan every second cost about 3.5 percent of a core. Emits a diff when something changed. Show all processes only filters the list sent to the popup |
+| `ProcessMonitor` | Scans at once when the watcher reports a change, and every 5 seconds as a safety net. A scan every second cost about 3.5 percent of a core. Emits a diff when something changed. Show background processes only filters the list sent to the popup |
 | `AudioPolicy` | Protection on or off, and blocked identities |
 | `AudioPolicyEngine` | The only place that chooses a capture strategy |
 | `AudioEngine` | A control thread applies the latest policy. The mix thread wakes every 20 ms on a high-resolution timer, reads the published graph, and sends each packet through a 60 ms privacy delay line |
@@ -72,7 +72,7 @@ The helper does not branch on Chrome, Edge, or Firefox. The browser only changes
 
 Chrome and Edge load the same bundle as a Manifest V3 service worker. Firefox 128 or newer loads that bundle as a background script. Browser API access stays in `extension/src/platform/browser`. Feature checks live in `detectCapabilities.ts`. Audio decisions do not branch on the browser name.
 
-Rules are stored in `storage.local` under `shareguardRules`: `protectionEnabled`, `blockedApplications`, and `showAllProcesses`. The key is the executable identity, not the PID.
+Rules are stored in `storage.local` under `shareguardRules`: `protectionEnabled`, `blockedApplications`, `showAllProcesses`, `shareMuted`, `profiles`, and `activeProfile`. Each profile is an id, a name, and a block list; `blockedApplications` is always the list of the active profile. The key of a blocked entry is the executable identity, not the PID.
 
 The popup watches that state. Closing the popup does not end an active share. With no share and no popup, the native connection can drop so the helper is idle.
 
@@ -84,11 +84,11 @@ The content script decodes each Base64 frame into an `ArrayBuffer` and transfers
 
 A share ends when every protected audio track (the clones included) or every video track has ended. The hook wraps `MediaStreamTrack.prototype.stop` and `clone`, because `ended` does not fire when the site calls `stop()`. It also checks `readyState` once a second and sends `heartbeat`. The background ends a share that has sent nothing for 75 seconds, which is longer than the one-minute timer throttling of hidden tabs.
 
-A rule change goes to the helper first. The popup shows `Applying rules...` until the helper reports that revision as settled, and only then are the rules saved. If the helper does not confirm within 8 seconds, the rules are saved anyway and the popup says so; the next handshake applies them. Stored rules are frozen objects that are replaced, never changed in place.
+A rule change goes to the helper first. The popup shows `Applying rules…` until the helper reports that revision as settled, and only then are the rules saved. If the helper does not confirm within 8 seconds, the rules are saved anyway and the popup says so; the next handshake applies them. Stored rules are frozen objects that are replaced, never changed in place.
 
 If the helper exits during a share, the background starts a new one at once and retries with growing pauses (100 ms up to 1 s) for at most 5 seconds. Each attempt repeats the handshake, applies the policy, and only then restarts the capture. Meanwhile the page keeps the same track and plays silence, because no frames arrive. A new helper sends its first frame about 0.2 seconds after it starts. When the budget runs out, or the helper is not installed, the share fails closed as before. If the service worker restarts, the content script connects again and sends `resume-share` with its number of shares; the background waits for the stored rules, connects to the helper, and resumes them. The content script gives up after 8 seconds and fails closed. Rules are read before any handshake or rule change, so a restarted worker never acts on defaults.
 
-The background records the origin and tab of each share from the port's sender. The extension icon shows `ON` on that tab, and the popup lists each site that receives filtered audio with a Stop button. Stop removes the filtered audio from that share and keeps the video.
+The background records the origin and tab of each share from the port's sender. The toolbar icon gets a green dot during a share, and the popup lists each site that receives filtered audio with a Stop button. Stop removes the filtered audio from that share and keeps the video.
 
 Content scripts match `http://*/*` and `https://*/*` so the hook exists on ordinary websites. The manifests do not request `<all_urls>`.
 
@@ -106,6 +106,6 @@ A snapshot lists grouped applications: `id`, `rootPid`, `name`, `executable`, `a
 
 Version 4 adds icons and level meters, and the extension uses them only when both sides speak version 4. `GET_APP_ICONS` asks for up to 32 applications by `id`; `APP_ICONS` answers with a 32 pixel PNG in base64 for each one, or an empty string when the executable has no icon or the icon would exceed 16 KB of text. The helper extracts icons with the Windows shell and WIC and keeps them in memory; the extension keeps them in memory too and never stores them. `SET_LEVEL_METERS` turns metering on or off. While it is on, the helper reads `IAudioMeterInformation` for every audio session eight times a second and sends `AUDIO_LEVELS` when the levels change: one entry per application that is making sound, with `level` from 0 to 100 on a 60 dB scale. The extension turns metering on while the popup is open and off when it closes. Profiles live only in the extension: the helper always receives one block list, the one of the active profile.
 
-Helper error codes: `UNSUPPORTED_WINDOWS`, `NO_AUDIO_DEVICE`, `AUDIO_INITIALIZATION_FAILED`, `PROCESS_CAPTURE_FAILED`, `PROTOCOL_UNSUPPORTED`, `CAPTURE_STOPPED_UNEXPECTEDLY`, `INVALID_MESSAGE`. `INVALID_MESSAGE` answers a message that is not a JSON object, has an unknown or missing `type`, lacks a required field, or has a field of the wrong type; the connection stays open. If the host is not registered, the popup shows `Native helper unavailable`. The helper process is not running, so it cannot send that string itself.
+Helper error codes: `UNSUPPORTED_WINDOWS`, `NO_AUDIO_DEVICE`, `AUDIO_INITIALIZATION_FAILED`, `PROCESS_CAPTURE_FAILED`, `PROTOCOL_UNSUPPORTED`, `CAPTURE_STOPPED_UNEXPECTEDLY`, `INVALID_MESSAGE`. `INVALID_MESSAGE` answers a message that is not a JSON object, has an unknown or missing `type`, lacks a required field, or has a field of the wrong type; the connection stays open. If the host is not registered, the popup says that ShareGuard for Windows is not installed and links to the setup. The helper process is not running, so that text comes from the extension.
 
 `UNSUPPORTED_WINDOWS` is used when process-loopback activation fails and the Windows build is below 20348. The message is `ShareGuard requires a newer version of Windows.` The helper still attempts activation from build 19041 upward. Microsoft documents the API from build 20348. Below build 19041 the helper does not try it and plans `Muted` instead. `NO_AUDIO_DEVICE` replaces the other capture errors when no output device is active. The extension turns `processLoopback`, `remoteSession`, and `outputDevice` into popup notices.
