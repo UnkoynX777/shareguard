@@ -48,7 +48,7 @@ class AudioEngine {
   void noteAudioSession(std::uint32_t pid);
   void setAppliedHandler(AppliedHandler handler);
   bool capturing() const { return capturing_.load(); }
-  const std::string& failureCode() const { return failureCode_; }
+  std::string failureCode() const;
   CaptureStrategy strategy() const;
   int sourceCount() const { return sourceCount_.load(); }
 
@@ -63,6 +63,8 @@ class AudioEngine {
   bool openMix(const std::vector<std::uint32_t>& rootPids, std::string& error);
   void markApplied(std::uint64_t revision, CaptureStrategy strategy, int blockedCount);
   void checkHealth();
+  void setFailure(const std::string& code);
+  bool hasFailure() const;
   void reviewGate();
   std::shared_ptr<AudioGraph> makeGraph(CaptureStrategy strategy,
                                         std::vector<std::shared_ptr<CaptureSource>> sources) const;
@@ -86,6 +88,7 @@ class AudioEngine {
   bool startFinished_ = false;
   bool startOk_ = false;
   std::string startError_;
+  mutable std::mutex failureMutex_;
   std::string failureCode_;
   std::mutex controlMutex_;
   std::condition_variable_any controlCv_;

@@ -258,6 +258,7 @@ int serve() {
   ShareSession session;
   AudioPolicy policy;
   RuntimeState runtime;
+  std::mutex runtimeMutex;
   std::mutex snapshotMutex;
   ProcessSnapshot latest;
   std::vector<ApplicationGroup> published;
@@ -265,7 +266,10 @@ int serve() {
   std::atomic<bool> includeBackground{false};
   NativeMessagingHost host;
   engine.setAppliedHandler([&](std::uint64_t revision, CaptureStrategy strategy, int blockedCount) {
-    runtime.captureStrategy = strategy;
+    {
+      std::lock_guard<std::mutex> lock(runtimeMutex);
+      runtime.captureStrategy = strategy;
+    }
     host.send(policyAppliedJson(captureStrategyName(strategy), blockedCount, revision, true));
   });
 
@@ -311,8 +315,11 @@ int serve() {
   actions.setIncludeBackground = [&](bool include) { includeBackground.store(include); };
   actions.applyPolicy = [&](const AudioPolicy& incoming) {
     policy = incoming;
-    runtime.protectionEnabled = incoming.protectionEnabled;
-    runtime.blockedCount = static_cast<int>(incoming.blockedIds.size());
+    {
+      std::lock_guard<std::mutex> lock(runtimeMutex);
+      runtime.protectionEnabled = incoming.protectionEnabled;
+      runtime.blockedCount = static_cast<int>(incoming.blockedIds.size());
+    }
     return engine.applyPolicy(incoming);
   };
   actions.capturing = [&] { return engine.capturing(); };
@@ -320,17 +327,25 @@ int serve() {
     const bool started = engine.start(
         policy, currentSnapshot, [&](const AudioFrame& frame) { host.send(audioFrameJson(frame)); },
         [&](const std::string& failureCode, const std::string& message) {
-          runtime.lastError = message;
+          {
+            std::lock_guard<std::mutex> lock(runtimeMutex);
+            runtime.lastError = message;
+          }
           host.send(errorJson(failureCode, message));
         },
         error);
     if (!started) {
-      code = engine.failureCode().empty() ? "AUDIO_INITIALIZATION_FAILED" : engine.failureCode();
-      runtime.lastError = error;
+      code = engine.failureCode();
+      if (code.empty()) code = "AUDIO_INITIALIZATION_FAILED";
+      {
+        std::lock_guard<std::mutex> lock(runtimeMutex);
+        runtime.lastError = error;
+      }
       session.setActive(false);
       return false;
     }
     session.setActive(true);
+    std::lock_guard<std::mutex> lock(runtimeMutex);
     runtime.lastError.clear();
     runtime.captureStrategy = engine.strategy();
     return true;
@@ -346,12 +361,14 @@ int serve() {
   };
   actions.blockedCount = [&] { return static_cast<int>(policy.blockedIds.size()); };
   actions.status = [&] {
-    runtime.capturing = engine.capturing();
-    runtime.sharing = session.active();
-    runtime.captureStrategy =
+    const CaptureStrategy strategy =
         engine.capturing()
             ? engine.strategy()
             : policyEngine.sessionPlan(currentSnapshot(), policy, CaptureStrategy::SystemLoopback).strategy;
+    std::lock_guard<std::mutex> lock(runtimeMutex);
+    runtime.capturing = engine.capturing();
+    runtime.sharing = session.active();
+    runtime.captureStrategy = strategy;
     runtime.activeSourceCount = engine.sourceCount();
     runtime.blockedCount = static_cast<int>(policy.blockedIds.size());
     return statusJson(runtime.capturing, runtime.sharing, runtime.protectionEnabled,

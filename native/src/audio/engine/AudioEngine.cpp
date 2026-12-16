@@ -29,7 +29,7 @@ AudioEngine::~AudioEngine() { stop(); }
 bool AudioEngine::start(const AudioPolicy& policy, SnapshotHandler snapshot, FrameHandler onFrame, ErrorHandler onError,
                         std::string& error) {
   stop();
-  failureCode_.clear();
+  setFailure({});
   sessionId_.fetch_add(1);
   generation_.store(0);
   appliedRevision_.store(0);
@@ -162,6 +162,21 @@ void AudioEngine::noteSnapshot() {
 }
 
 void AudioEngine::setAppliedHandler(AppliedHandler handler) { onApplied_ = std::move(handler); }
+
+std::string AudioEngine::failureCode() const {
+  std::lock_guard<std::mutex> lock(failureMutex_);
+  return failureCode_;
+}
+
+void AudioEngine::setFailure(const std::string& code) {
+  std::lock_guard<std::mutex> lock(failureMutex_);
+  failureCode_ = code;
+}
+
+bool AudioEngine::hasFailure() const {
+  std::lock_guard<std::mutex> lock(failureMutex_);
+  return !failureCode_.empty();
+}
 
 CaptureStrategy AudioEngine::strategy() const {
   if (const auto graph = published_.load()) {
@@ -329,8 +344,8 @@ void AudioEngine::checkHealth() {
       Logger::error(sessionText(sessionId_.load()) + " generation=" + std::to_string(graph->generation) +
                     " strategy=" + captureStrategyName(graph->strategy) + " reason=UnexpectedTermination");
       if (count >= 5 && capturing_.load()) {
-        failureCode_ = "CAPTURE_UNEXPECTED_TERMINATION";
-        if (onError_) onError_(failureCode_, "Capture stopped unexpectedly.");
+        setFailure("CAPTURE_UNEXPECTED_TERMINATION");
+        if (onError_) onError_("CAPTURE_UNEXPECTED_TERMINATION", "Capture stopped unexpectedly.");
         capturing_.store(false);
       } else {
         dirty_.store(true);
@@ -430,7 +445,7 @@ bool AudioEngine::reconcile(std::stop_token stop, std::string& error) {
       error = openError.empty() ? "Audio capture failed." : openError;
       Logger::error(sessionText(sessionId_.load()) + " generation=" + std::to_string(candidate) +
                     " strategy=" + captureStrategyName(next.strategy) + " open failed " + error);
-      failureCode_ = windowsDocumentsProcessLoopback() ? "PROCESS_CAPTURE_FAILED" : "UNSUPPORTED_WINDOWS";
+      setFailure(windowsDocumentsProcessLoopback() ? "PROCESS_CAPTURE_FAILED" : "UNSUPPORTED_WINDOWS");
       return false;
     }
     if (!opened) {
@@ -457,9 +472,9 @@ bool AudioEngine::reconcile(std::stop_token stop, std::string& error) {
     Logger::error(sessionText(sessionId_.load()) + " generation=" + std::to_string(candidate) +
                   " strategy=" + captureStrategyName(next.strategy) + " open failed " + error);
     if (!live_.load()) {
-      failureCode_ = next.strategy == CaptureStrategy::SystemLoopback
-                         ? "AUDIO_INITIALIZATION_FAILED"
-                         : (windowsDocumentsProcessLoopback() ? "PROCESS_CAPTURE_FAILED" : "UNSUPPORTED_WINDOWS");
+      setFailure(next.strategy == CaptureStrategy::SystemLoopback
+                     ? "AUDIO_INITIALIZATION_FAILED"
+                     : (windowsDocumentsProcessLoopback() ? "PROCESS_CAPTURE_FAILED" : "UNSUPPORTED_WINDOWS"));
       return false;
     }
     return true;
@@ -524,8 +539,8 @@ void AudioEngine::controlLoop(std::stop_token stop) {
       std::string error;
       if (!reconcile(stop, error)) {
         capturing_.store(false);
-        if (failureCode_.empty()) failureCode_ = "AUDIO_INITIALIZATION_FAILED";
-        if (announced && onError_) onError_(failureCode_, error);
+        if (!hasFailure()) setFailure("AUDIO_INITIALIZATION_FAILED");
+        if (announced && onError_) onError_(failureCode(), error);
         announce(false, error);
         break;
       }
