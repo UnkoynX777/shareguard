@@ -33,17 +33,18 @@ The page creates the protected audio track. A `MediaStreamTrack` created in the 
 
 | Module | Role |
 | --- | --- |
-| `ProcessCatalog` | Builds the process snapshot |
+| `ProcessCatalog` | Builds the process snapshot. It always includes background processes, so the capture plan sees a blocked application that has no window and no sound |
 | `ProcessTree` | Groups a tree that shares one executable into one application |
 | `ProcessIdentity` | Persistent key: lowercase executable name. The display name comes from the file version and is cached |
 | `AudioSessionCatalog` | Process IDs with an active session on the default output device |
-| `ProcessMonitor` | Scans about once a second and emits a diff when something changed |
+| `ProcessMonitor` | Scans about once a second and emits a diff when something changed. Show all processes only filters the list sent to the popup |
 | `AudioPolicy` | Protection on or off, and blocked identities |
 | `AudioPolicyEngine` | The only place that chooses a capture strategy |
 | `AudioEngine` | A control thread applies the latest policy. The mix thread only reads the published graph and packetizes 20 ms frames when a full block is available |
 | `ProcessCapturePool` | Opens and closes `INCLUDE` captures per tree, without capturing a child of a tree that is already included |
 | `AudioMixer` | Sums float samples and clamps them to -1..1 |
 | `NativeMessagingHost` | stdin/stdout transport, one connection |
+| `InboundMessage` | Parses each message with nlohmann/json and checks field types and sizes |
 | `MessageDispatcher` | Routes protocol messages |
 
 Strategies:
@@ -70,11 +71,19 @@ Rules are stored in `storage.local` under `shareguardRules`: `protectionEnabled`
 
 The popup watches that state. Closing the popup does not end an active share. With no share and no popup, the native connection can drop so the helper is idle.
 
-`page/display-media-hook.ts` wraps `getDisplayMedia` in the page MAIN world. The content script is only a bridge. The page cannot send arbitrary commands to the native helper. Accepted page messages are `get-enabled`, `begin-share`, `end-share`, and `protect-failed`.
+`page/display-media-hook.ts` wraps `getDisplayMedia` in the page MAIN world. Both content scripts run at `document_start`, before any page script. The isolated content script listens first; the MAIN-world hook then creates a `MessageChannel` and hands one port to it in a synchronous event on `document`. The content script accepts one port, only during that first task, and never reads `window.postMessage`. Page scripts cannot reach the port, so they can neither send `begin-share` nor read audio frames. Accepted page messages are `get-enabled`, `begin-share`, `end-share`, `protect-failed`, and `heartbeat`.
+
+The hook keeps the browser's own `getDisplayMedia`, `Promise.prototype.then`, and the `MediaStream` and `MediaStreamTrack` methods it uses from before page scripts run. `begin-share` is sent only for a stream that the browser's `getDisplayMedia` resolved, which means the user picked something in the browser's picker. A page that replaces `Promise.prototype.then` cannot hand the hook a stream of its own.
+
+The content script decodes each Base64 frame into an `ArrayBuffer` and transfers it to the hook, so the page's main thread does not decode Base64.
+
+A share ends when every protected audio track (the clones included) or every video track has ended. The hook wraps `MediaStreamTrack.prototype.stop` and `clone`, because `ended` does not fire when the site calls `stop()`. It also checks `readyState` once a second and sends `heartbeat`. The background ends a share that has sent nothing for 75 seconds, which is longer than the one-minute timer throttling of hidden tabs.
+
+The background records the origin and tab of each share from the port's sender. The extension icon shows `ON` on that tab, and the popup lists each site that receives filtered audio with a Stop button. Stop removes the filtered audio from that share and keeps the video.
 
 Content scripts match `http://*/*` and `https://*/*` so the hook exists on ordinary websites. The manifests do not request `<all_urls>`.
 
-When protection is off, or the stream has no audio track, the original stream is returned. ShareGuard does not invent an audio track. If the user cancels the picker, the original `getDisplayMedia` error, including `NotAllowedError`, is returned to the site. If protection is on and the helper fails, the original audio tracks are removed and the video stays.
+When protection is off, the stream has no audio track, or the user shared a browser tab, the original stream is returned. A tab share keeps the tab's own audio, decided by the video track's `displaySurface`. A screen or window share, or a stream that reports no surface, gets the filtered audio. ShareGuard does not invent an audio track. If the user cancels the picker, the original `getDisplayMedia` error, including `NotAllowedError`, is returned to the site. If protection is on and the helper fails, the original audio tracks are removed and the video stays.
 
 ## Protocol
 
@@ -84,6 +93,6 @@ Messages: `GET_PROCESS_SNAPSHOT`, `PROCESS_SNAPSHOT`, `PROCESS_DIFF`, `SET_AUDIO
 
 A snapshot lists grouped applications: `id`, `rootPid`, `name`, `executable`, `audioActive`, `processCount`. `id` is the lowercase executable. PIDs are not saved as rules.
 
-Helper error codes: `UNSUPPORTED_WINDOWS`, `AUDIO_INITIALIZATION_FAILED`, `PROCESS_CAPTURE_FAILED`, `PROTOCOL_VERSION_MISMATCH`, `CAPTURE_STOPPED_UNEXPECTEDLY`. If the host is not registered, the popup shows `Native helper unavailable`. The helper process is not running, so it cannot send that string itself.
+Helper error codes: `UNSUPPORTED_WINDOWS`, `AUDIO_INITIALIZATION_FAILED`, `PROCESS_CAPTURE_FAILED`, `PROTOCOL_VERSION_MISMATCH`, `CAPTURE_STOPPED_UNEXPECTEDLY`, `INVALID_MESSAGE`. `INVALID_MESSAGE` answers a message that is not a JSON object, has no string `type`, or has a field of the wrong type; the connection stays open. If the host is not registered, the popup shows `Native helper unavailable`. The helper process is not running, so it cannot send that string itself.
 
 `UNSUPPORTED_WINDOWS` is used when process-loopback activation fails and the Windows build is below 20348. The message is `ShareGuard requires a newer version of Windows.` The helper still attempts activation from build 19041 upward. Microsoft documents the API from build 20348.

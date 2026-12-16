@@ -91,7 +91,9 @@ Chrome and Edge use Developer mode and Load unpacked on the folder the setup ins
 
 The popup has a protection switch, a search box, and Allow or Blocked on each row. Playing audio is listed first. A blocked executable that is closed stays under Blocked apps. Show all processes reveals entries that are otherwise hidden because they have no window and no audio.
 
-A new application is Allowed until its executable is blocked. Changing the list during a share updates the capture. Closing the popup does not stop the share.
+A new application is Allowed until its executable is blocked, including one that runs in the tray without a window. Changing the list during a share updates the capture. Closing the popup does not stop the share.
+
+During a share the extension icon shows ON on that tab, and the popup names each site receiving filtered audio, with a Stop button. Sharing a browser tab keeps that tab's own audio; ShareGuard filters screen and window shares.
 
 If protection cannot be enforced, ShareGuard removes the shared audio and keeps the video. If the share has no audio track, it does not add one. Cancelling the screen picker still returns the browser's original error to the site.
 

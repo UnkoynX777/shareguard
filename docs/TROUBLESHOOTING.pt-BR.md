@@ -62,7 +62,7 @@ Esse texto aparece quando o Firefox não consegue usar Native Messaging para est
 
 ## Falta um aplicativo
 
-A lista mostra processos que estão tocando áudio ou têm uma janela visível. Serviços sem janela ficam ocultos até você ativar **Show all processes**. A busca compara o nome de exibição e o nome do executável.
+A lista mostra processos que estão tocando áudio ou têm uma janela visível. Serviços sem janela ficam ocultos até você ativar **Show all processes**. Essa opção só muda a lista: um aplicativo bloqueado fica fora do compartilhamento esteja ele na lista ou não. A busca compara o nome de exibição e o nome do executável.
 
 Um executável bloqueado que não está em execução permanece em **Blocked apps**.
 
@@ -71,6 +71,8 @@ Um executável bloqueado que não está em execução permanece em **Blocked app
 A proteção precisa estar ligada antes ou durante o compartilhamento. Com a proteção desligada, o stream original é usado. A linha mostra **Protection enabled** ou **Protection disabled**.
 
 A exclusão por process loopback do Windows usa uma árvore de processo por captura. Vários aplicativos bloqueados usam um mix dos aplicativos permitidos que estão produzindo áudio. Uma raiz que também contém um processo bloqueado é deixada de fora. Se isso não puder ser feito, a extensão remove o áudio compartilhado em vez de enviar o mix do sistema.
+
+Se você compartilhou uma aba do navegador, quem assiste ouve o áudio da própria aba, como o navegador o capturou. O ShareGuard filtra telas e janelas.
 
 A reprodução local não é silenciada. Ouvir o aplicativo no seu computador não significa que quem assiste também ouve.
 
