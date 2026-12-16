@@ -8,7 +8,7 @@ The popup says **Native helper not installed. Install ShareGuard for Windows to 
 
 That appears when the browser cannot start `com.shareguard.native`.
 
-- Run `ShareGuard-Setup-vX.Y.Z-x64.exe` from the [latest release](https://github.com/UnkoynX777/shareguard/releases/latest).
+- Run `ShareGuard-Setup-vX.Y.Z.exe` from the [latest release](https://github.com/UnkoynX777/shareguard/releases/latest).
 - Quit the browser from the tray, not only the window, and open it again.
 - Chrome and Edge need `com.shareguard.native.chromium.json`. Firefox needs `com.shareguard.native.firefox.json`.
 
@@ -89,6 +89,22 @@ The site should still receive the original `getDisplayMedia` failure, including 
 ## ShareGuard requires a newer version of Windows
 
 Process-loopback activation failed and the Windows build is below 20348. The helper tries from build 19041, which is earlier than the build Microsoft documents. On a build below 20348, failure becomes `UNSUPPORTED_WINDOWS` with that sentence. Update Windows, or leave protection off if you accept sharing every application's audio.
+
+On builds below 19041 ShareGuard does not try per-application capture. The share is silent while a blocked application runs. See [COMPATIBILITY.md](./COMPATIBILITY.md).
+
+## The share is silent
+
+If the popup says this Windows build cannot capture audio per application, the share stays silent while a blocked application runs. Close it, or remove it from the block list.
+
+If the popup says no audio output device is active, connect or enable one in Windows sound settings. The helper error is `NO_AUDIO_DEVICE`.
+
+In a Remote Desktop session, ShareGuard can only share audio that Windows plays in that session. Set Remote Desktop to play audio on the remote computer, or share from the local computer.
+
+An application that uses WASAPI exclusive mode bypasses the Windows mixer, so it is never shared.
+
+## Firefox shares have no audio
+
+Firefox does not include system audio in screen sharing yet. ShareGuard has nothing to filter there and says so in the popup.
 
 ## Audio protection failed
 

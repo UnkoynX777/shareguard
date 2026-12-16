@@ -11,11 +11,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - The extension and the native helper no longer have to be the same release. They agree on a protocol version range, and the popup notes when the releases differ. This release needs a helper with protocol version 3; an older helper is asked to update.
 - Screen and window shares always go through the helper. With protection off the share carries every application, and turning protection on during a share applies the blocks at once.
 - New rules are sent to the helper before they are saved, and the popup shows `Applying rules...` until the helper confirms them.
+- The setup is one file, `ShareGuard-Setup-vX.Y.Z.exe`, for x64 and ARM64 Windows. It installs the matching helper, registers only the browsers it finds, and on uninstall removes only the registrations it created. 32-bit Windows is refused.
 
 ### Added
 
 - If the helper exits during a share, it is restarted and the same share continues after a short silence instead of losing its audio. The share fails closed only if the helper cannot come back within 5 seconds.
 - The popup shows a one-line playback summary during a share.
+- Brave, Opera, Opera GX, Vivaldi, Chromium, and Arc are registered for Native Messaging.
+- On Windows 10 version 1909 and earlier, which cannot capture audio per application, the share is silent while a blocked application runs instead of failing, and the popup explains why.
+- The popup notes a Remote Desktop session, a missing output device, and that Firefox does not share system audio yet. A capture that fails because no output device is active reports `NO_AUDIO_DEVICE`.
+- A compatibility guide with the Windows and browser matrix.
 
 ### Fixed
 

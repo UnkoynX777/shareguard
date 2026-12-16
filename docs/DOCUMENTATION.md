@@ -109,6 +109,7 @@ Continuous integration runs that command on every push to `main` and on pull req
 | --- | --- |
 | [README](../README.md) | [README](../README.pt-BR.md) |
 | [Installation](./INSTALLATION.md) | [Instalação](./INSTALLATION.pt-BR.md) |
+| [Compatibility](./COMPATIBILITY.md) | [Compatibilidade](./COMPATIBILITY.pt-BR.md) |
 | [Building](./BUILDING.md) | [Compilação](./BUILDING.pt-BR.md) |
 | [Development](./DEVELOPMENT.md) | [Desenvolvimento](./DEVELOPMENT.pt-BR.md) |
 | [Architecture](./ARCHITECTURE.md) | [Arquitetura](./ARCHITECTURE.pt-BR.md) |

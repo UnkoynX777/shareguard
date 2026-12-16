@@ -40,7 +40,7 @@ Baixe a última release do ShareGuard para Windows.
 
 [Baixar o ShareGuard](https://github.com/UnkoynX777/shareguard/releases/latest)
 
-Execute `ShareGuard-Setup-vX.Y.Z-x64.exe`. Ele instala o helper nativo e copia a extensão do Chrome e do Edge para uma pasta fixa do usuário. Depois, adicione a extensão no navegador:
+Execute `ShareGuard-Setup-vX.Y.Z.exe`. Ele instala o helper nativo e copia a extensão Chromium para uma pasta fixa do usuário. Depois, adicione a extensão no navegador:
 
 Chrome · Edge · Firefox
 
@@ -83,9 +83,10 @@ Esses nomes são exemplos. O ShareGuard não trata nenhum executável de forma e
 | --- | --- | --- |
 | Google Chrome | Chromium | Manual |
 | Microsoft Edge | Chromium | Manual |
-| Mozilla Firefox | Firefox | XPI assinado |
+| Brave, Opera, Opera GX, Vivaldi, Chromium, Arc | Chromium | Manual, ainda não testado |
+| Mozilla Firefox | Firefox | XPI assinado, sem áudio para filtrar por enquanto |
 
-Chrome e Edge usam o modo de desenvolvedor e **Load unpacked** na pasta que o instalador copia. O Firefox usa o XPI assinado da mesma release, quando esse arquivo é publicado. O Firefox ESR 115 não serve. O passo a passo está no [guia de instalação](./docs/INSTALLATION.pt-BR.md).
+Os navegadores Chromium usam o modo de desenvolvedor e **Load unpacked** na pasta que o instalador copia. O setup roda no Windows 10 e 11, em x64 e ARM64; o Windows 10 versão 1909 e anteriores usam um modo silenciado. Os detalhes estão em [COMPATIBILITY.pt-BR.md](./docs/COMPATIBILITY.pt-BR.md). O Firefox usa o XPI assinado da mesma release, quando esse arquivo é publicado. O Firefox ESR 115 não serve. O passo a passo está no [guia de instalação](./docs/INSTALLATION.pt-BR.md).
 
 ## Uso
 

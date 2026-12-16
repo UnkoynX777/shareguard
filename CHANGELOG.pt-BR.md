@@ -13,11 +13,16 @@ A versão em inglês é canônica. Esta página acompanha as mesmas releases.
 - A extensão e o helper nativo não precisam mais ser da mesma versão. Eles combinam uma faixa de versões do protocolo, e o popup avisa quando as versões diferem. Esta versão precisa de um helper com protocolo versão 3; um helper mais antigo recebe o pedido de atualização.
 - Compartilhamentos de tela e de janela sempre passam pelo helper. Com a proteção desligada o compartilhamento leva todos os aplicativos, e ligar a proteção durante um compartilhamento aplica os bloqueios na hora.
 - Regras novas são enviadas ao helper antes de serem salvas, e o popup mostra `Applying rules...` até o helper confirmar.
+- O setup é um arquivo só, `ShareGuard-Setup-vX.Y.Z.exe`, para Windows x64 e ARM64. Ele instala o helper correspondente, registra só os navegadores que encontra e, na desinstalação, remove só os registros que criou. Windows de 32 bits é recusado.
 
 ### Adicionado
 
 - Se o helper encerrar durante um compartilhamento, ele é reiniciado e o mesmo compartilhamento continua depois de um silêncio curto, em vez de perder o áudio. O compartilhamento só falha fechado se o helper não voltar em 5 segundos.
 - O popup mostra um resumo de uma linha da reprodução durante um compartilhamento.
+- Brave, Opera, Opera GX, Vivaldi, Chromium e Arc são registrados para Native Messaging.
+- No Windows 10 versão 1909 e anteriores, que não capturam áudio por aplicativo, o compartilhamento fica em silêncio enquanto um aplicativo bloqueado estiver aberto, em vez de falhar, e o popup explica o motivo.
+- O popup avisa sobre sessão de Área de Trabalho Remota, falta de dispositivo de saída e que o Firefox ainda não compartilha o áudio do sistema. Uma captura que falha por não haver dispositivo de saída ativo informa `NO_AUDIO_DEVICE`.
+- Um guia de compatibilidade com a matriz de Windows e navegadores.
 
 ### Corrigido
 
