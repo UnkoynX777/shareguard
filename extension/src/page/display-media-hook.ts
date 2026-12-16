@@ -21,7 +21,6 @@ const pending = new Map<number, (message: ExtensionMessage) => void>();
 const shares = new Set<Share>();
 const managed = new WeakMap<MediaStreamTrack, Share>();
 let nextRequestId = 1;
-let enabledCache: boolean | null = null;
 let prepared: Promise<AudioContext> | null = null;
 let checkTimer: number | null = null;
 let wrapped: GetDisplayMedia | null = null;
@@ -114,18 +113,15 @@ function watchShare(stream: MediaStream, track: MediaStreamTrack): void {
 }
 
 async function protect(stream: MediaStream, contextPromise: Promise<AudioContext>): Promise<MediaStream> {
-  const enabledMessage = await request(PAGE_REQUEST.getEnabled, 1500).catch(() => null);
-  const enabled = enabledMessage ? enabledMessage.enabled !== false : enabledCache !== false;
-  enabledCache = enabled;
   const [video] = natives.videoTracks(stream);
   const surface = video ? natives.settings(video).displaySurface : undefined;
-  if (!shouldReplaceAudio(enabled, natives.audioTracks(stream).length, surface)) {
+  if (!shouldReplaceAudio(natives.audioTracks(stream).length, surface)) {
     await discardPrepared();
     return stream;
   }
 
   const started = await request(PAGE_REQUEST.beginShare, 16000).catch(() => null);
-  if (started?.type === "share-skipped") {
+  if (started?.type === PAGE_EVENT.shareSkipped) {
     await discardPrepared();
     return stream;
   }
@@ -191,7 +187,6 @@ function install(): void {
   if (current === wrapped) return;
   const original = current;
   const hook: GetDisplayMedia = function (constraints) {
-    if (enabledCache === false) return natives.apply(original, this, [constraints]);
     const contextPromise = prepareContext();
     const result = natives.apply(original, this, [constraints]);
     return natives.then(
@@ -235,8 +230,3 @@ onExtensionMessage((message) => {
 patchTrackLifecycle();
 install();
 window.addEventListener("DOMContentLoaded", install, { once: true });
-void request(PAGE_REQUEST.getEnabled, 1500)
-  .then((message) => {
-    enabledCache = message.enabled !== false;
-  })
-  .catch(() => undefined);

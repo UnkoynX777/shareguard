@@ -12,6 +12,14 @@ import {
 let page: PageEnvironment;
 let content: FakeContentScript;
 
+async function loadHook(shareReply?: string): Promise<void> {
+  vi.resetModules();
+  page = installPageEnvironment();
+  content = acceptAsContentScript(shareReply);
+  await import("../src/page/display-media-hook");
+  await flush();
+}
+
 function devices(): MediaDevices {
   return (globalThis as unknown as { navigator: { mediaDevices: MediaDevices } }).navigator.mediaDevices;
 }
@@ -29,11 +37,7 @@ async function share(surface: DisplayCaptureSurfaceType): Promise<{ stream: Fake
 }
 
 beforeEach(async () => {
-  vi.resetModules();
-  page = installPageEnvironment();
-  content = acceptAsContentScript();
-  await import("../src/page/display-media-hook");
-  await flush();
+  await loadHook();
 });
 
 describe("display media hook", () => {
@@ -67,6 +71,23 @@ describe("display media hook", () => {
     const { stream, original } = await share("window");
 
     expect(stream.getAudioTracks()[0]).not.toBe(original);
+  });
+
+  it("keeps the original audio when the helper is unavailable and protection is off", async () => {
+    await loadHook("share-skipped");
+    const { stream, original } = await share("monitor");
+
+    expect(sentTypes()).toContain("begin-share");
+    expect(stream.getAudioTracks()).toEqual([original]);
+    expect(original.readyState).toBe("live");
+  });
+
+  it("removes the audio when protection is on and the helper fails", async () => {
+    await loadHook("share-failed");
+    const { stream } = await share("monitor");
+
+    expect(stream.getAudioTracks()).toHaveLength(0);
+    expect(stream.getVideoTracks()).toHaveLength(1);
   });
 
   it("keeps the tab's own audio when a browser tab is shared", async () => {

@@ -136,7 +136,7 @@ describe("background relay", () => {
       () => undefined,
       fastRetry,
     );
-    relay.fromPage({ type: "get-enabled", requestId: 1 });
+    relay.fromPage({ type: "heartbeat", requestId: 1 });
     first.drop();
     await settle();
     expect(connects).toBe(1);

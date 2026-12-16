@@ -88,10 +88,9 @@ export class BackgroundRelay {
 
   private releaseIfIdle(messageType: string | undefined): void {
     const idle =
-      messageType === PAGE_EVENT.enabled ||
       messageType === PAGE_REQUEST.endShare ||
       messageType === PAGE_EVENT.shareFailed ||
-      messageType === "share-skipped";
+      messageType === PAGE_EVENT.shareSkipped;
     if (this.sessions === 0 && idle && !this.resuming) {
       const port = this.background;
       this.background = null;

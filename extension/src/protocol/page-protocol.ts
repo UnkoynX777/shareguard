@@ -1,5 +1,4 @@
 export const PAGE_REQUEST = {
-  getEnabled: "get-enabled",
   beginShare: "begin-share",
   endShare: "end-share",
   protectFailed: "protect-failed",
@@ -13,9 +12,9 @@ export function isPageRequest(type: string): boolean {
 }
 
 export const PAGE_EVENT = {
-  enabled: "enabled",
   shareReady: "share-ready",
   shareFailed: "share-failed",
+  shareSkipped: "share-skipped",
   audio: "audio",
   captureError: "capture-error",
   stopShare: "stop-share",

@@ -68,7 +68,7 @@ A blocked executable that is not running stays under **Blocked apps**.
 
 ## Viewers still hear a blocked application
 
-Protection has to be on before or during the share. With protection off, the original stream is used. The line reads **Protection enabled** or **Protection disabled**.
+Protection can be turned on before or during the share; during a share, the blocks apply at once. With protection off, the share carries every application. The line reads **Protection enabled** or **Protection disabled**.
 
 Windows process-loopback exclusion takes one target process tree per capture. Several blocked applications use a mix of the allowed applications that are producing audio. A root that also contains a blocked process is dropped. If that cannot be done, the extension removes shared audio instead of sending the system mix.
 
@@ -88,7 +88,7 @@ The site should still receive the original `getDisplayMedia` failure, including 
 
 ## ShareGuard requires a newer version of Windows
 
-Process-loopback activation failed and the Windows build is below 20348. The helper tries from build 19041, which is earlier than the build Microsoft documents. On a build below 20348, failure becomes `UNSUPPORTED_WINDOWS` with that sentence. Update Windows, or leave protection off if you accept the original share audio.
+Process-loopback activation failed and the Windows build is below 20348. The helper tries from build 19041, which is earlier than the build Microsoft documents. On a build below 20348, failure becomes `UNSUPPORTED_WINDOWS` with that sentence. Update Windows, or leave protection off if you accept sharing every application's audio.
 
 ## Audio protection failed
 

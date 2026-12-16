@@ -68,7 +68,7 @@ Um executável bloqueado que não está em execução permanece em **Blocked app
 
 ## Quem assiste ainda ouve um aplicativo bloqueado
 
-A proteção precisa estar ligada antes ou durante o compartilhamento. Com a proteção desligada, o stream original é usado. A linha mostra **Protection enabled** ou **Protection disabled**.
+A proteção pode ser ligada antes ou durante o compartilhamento; durante um compartilhamento, os bloqueios valem na hora. Com a proteção desligada, o compartilhamento leva todos os aplicativos. A linha mostra **Protection enabled** ou **Protection disabled**.
 
 A exclusão por process loopback do Windows usa uma árvore de processo por captura. Vários aplicativos bloqueados usam um mix dos aplicativos permitidos que estão produzindo áudio. Uma raiz que também contém um processo bloqueado é deixada de fora. Se isso não puder ser feito, a extensão remove o áudio compartilhado em vez de enviar o mix do sistema.
 
@@ -88,7 +88,7 @@ O site ainda deve receber a falha original de `getDisplayMedia`, inclusive `NotA
 
 ## O ShareGuard pede uma versão mais nova do Windows
 
-A ativação do process loopback falhou e a build do Windows é inferior a 20348. O helper tenta a partir da build 19041, que é anterior à build que a Microsoft documenta. Numa build abaixo de 20348, a falha vira `UNSUPPORTED_WINDOWS` com essa frase. Atualize o Windows, ou deixe a proteção desligada se você aceitar o áudio original do compartilhamento.
+A ativação do process loopback falhou e a build do Windows é inferior a 20348. O helper tenta a partir da build 19041, que é anterior à build que a Microsoft documenta. Numa build abaixo de 20348, a falha vira `UNSUPPORTED_WINDOWS` com essa frase. Atualize o Windows, ou deixe a proteção desligada se você aceitar compartilhar o áudio de todos os aplicativos.
 
 ## A proteção de áudio falhou
 

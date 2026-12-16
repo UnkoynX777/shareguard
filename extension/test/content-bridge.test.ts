@@ -45,10 +45,10 @@ describe("content bridge", () => {
   it("forwards requests from the page hook", async () => {
     const hook = await connectHook();
 
-    hook.port.postMessage({ type: "get-enabled", requestId: 1 });
+    hook.port.postMessage({ type: "heartbeat", requestId: 1 });
     await flush();
 
-    expect(types(toBackground)).toEqual(["get-enabled"]);
+    expect(types(toBackground)).toEqual(["heartbeat"]);
   });
 
   it("ignores begin-share posted with window.postMessage", async () => {
@@ -82,7 +82,7 @@ describe("content bridge", () => {
 
   it("delivers audio to the hook only during a share, as transferred PCM", async () => {
     const hook = await connectHook();
-    hook.port.postMessage({ type: "get-enabled", requestId: 1 });
+    hook.port.postMessage({ type: "heartbeat", requestId: 1 });
     await flush();
 
     fromBackground({ type: "audio", data: "AQACAA==", sequence: 1 });

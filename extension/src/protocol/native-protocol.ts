@@ -22,7 +22,7 @@ export function policyMessage(rules: ExtensionRules, revision: number): SetAudio
   return {
     type: "SET_AUDIO_POLICY",
     protectionEnabled: rules.protectionEnabled,
-    blocked: rules.blockedApplications,
+    blocked: [...rules.blockedApplications],
     revision,
   };
 }

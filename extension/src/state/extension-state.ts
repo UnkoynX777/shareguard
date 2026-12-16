@@ -4,6 +4,7 @@ export function createStatus(rules: ExtensionRules, nativeConnected: boolean, sh
   return {
     nativeConnected,
     reconnecting: false,
+    applying: false,
     protectionEnabled: rules.protectionEnabled,
     sharing,
     capturing: false,

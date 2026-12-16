@@ -52,14 +52,14 @@ function section(title: string, apps: ProcessView[], blocked: Set<string>, query
   }
 }
 
-function renderShares(shares: ActiveShare[]): void {
+function renderShares(shares: ActiveShare[], filtered: boolean): void {
   if (!sharesSection) return;
   sharesSection.hidden = shares.length === 0;
   sharesSection.replaceChildren();
   if (shares.length === 0) return;
   const heading = document.createElement("div");
   heading.className = "section";
-  heading.textContent = "Sending filtered audio to";
+  heading.textContent = filtered ? "Sending filtered audio to" : "Sending unfiltered audio to";
   sharesSection.append(heading);
   for (const share of shares) {
     const row = document.createElement("div");
@@ -92,14 +92,27 @@ function render(): void {
     .filter((id) => !runningIds.has(id))
     .map((id) => ({ id, rootPid: 0, name: id, executable: id, audioActive: false, processCount: 0 }));
 
-  protection.textContent = rules.protectionEnabled ? "Protection enabled" : "Protection disabled";
-  dot.dataset.tone = !rules.protectionEnabled ? "off" : current.status.lastError ? "warn" : "ok";
-  nativeLabel.textContent = current.status.nativeConnected ? "Connected" : "Unavailable";
+  const status = current.status;
+  protection.textContent = status.applying
+    ? "Applying rules..."
+    : rules.protectionEnabled
+      ? "Protection enabled"
+      : "Protection disabled";
+  dot.dataset.tone = !rules.protectionEnabled
+    ? "off"
+    : current.status.lastError || current.status.reconnecting || current.status.applying
+      ? "warn"
+      : "ok";
+  nativeLabel.textContent = status.reconnecting
+    ? "Reconnecting..."
+    : status.nativeConnected
+      ? "Connected"
+      : "Unavailable";
   sharingLabel.textContent = current.status.sharing ? "Active" : "Not sharing";
   blockedLabel.textContent = String(rules.blockedApplications.length);
   message.textContent = current.status.lastError || current.status.notice;
   if (guide) guide.hidden = current.status.nativeConnected;
-  renderShares(current.status.shares);
+  renderShares(status.shares, rules.protectionEnabled);
   if (protectionToggle) protectionToggle.checked = rules.protectionEnabled;
   if (showAll) showAll.checked = rules.showAllProcesses;
   list.replaceChildren();

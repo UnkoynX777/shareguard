@@ -2,6 +2,7 @@ import {
   FAILURE_MESSAGE,
   HELPER_OUTDATED_MESSAGE,
   NATIVE_NOT_INSTALLED_MESSAGE,
+  POLICY_UNCONFIRMED_MESSAGE,
   PROTOCOL_UNSUPPORTED_MESSAGE,
   UNSUPPORTED_BROWSER_MESSAGE,
 } from "../shared/constants";
@@ -19,7 +20,15 @@ import { SessionController } from "./session-controller";
 
 const native = new NativeConnection();
 const processes = new ProcessStore();
-let rules: ExtensionRules = { protectionEnabled: true, blockedApplications: [], showAllProcesses: false };
+function freezeRules(next: ExtensionRules): ExtensionRules {
+  return Object.freeze({
+    protectionEnabled: next.protectionEnabled,
+    blockedApplications: Object.freeze([...new Set(next.blockedApplications.map((name) => name.toLowerCase()))]),
+    showAllProcesses: next.showAllProcesses,
+  });
+}
+
+let rules: ExtensionRules = freezeRules({ protectionEnabled: true, blockedApplications: [], showAllProcesses: false });
 let status: ShareStatus = createStatus(rules, false, false);
 let ready: Promise<void> | null = null;
 let recovering: Promise<void> | null = null;
@@ -229,16 +238,27 @@ function ensureReady(): Promise<void> {
 
 async function applyRules(next: ExtensionRules): Promise<void> {
   await rulesLoaded;
-  rules = {
-    protectionEnabled: next.protectionEnabled,
-    blockedApplications: [...new Set(next.blockedApplications.map((name) => name.toLowerCase()))],
-    showAllProcesses: next.showAllProcesses,
-  };
-  await saveRules(rules);
-  if (native.connected()) {
-    native.send(policyMessage(rules, ++policyRevision));
+  rules = freezeRules(next);
+  if (native.connected() && status.nativeConnected) {
+    const revision = ++policyRevision;
+    status.applying = true;
+    publish();
+    native.send(policyMessage(rules, revision));
     native.send(snapshotRequest(rules.showAllProcesses));
+    const confirmed = await session
+      .waitFor(
+        (message) => message.type === "AUDIO_POLICY_APPLIED" && message.settled && message.revision >= revision,
+        8000,
+      )
+      .then(
+        () => true,
+        () => false,
+      );
+    if (revision !== policyRevision) return;
+    status.applying = false;
+    if (!confirmed) status.lastError = POLICY_UNCONFIRMED_MESSAGE;
   }
+  await saveRules(rules);
   publish();
 }
 
@@ -285,32 +305,23 @@ export function startBackground(): void {
       const contentMessage = message as { type?: string; requestId?: number; message?: string; sessions?: number };
       client.lastSeen = Date.now();
       if (contentMessage.type === "heartbeat") return;
-      if (contentMessage.type === "get-enabled") {
-        void rulesLoaded.then(() => {
-          try {
-            port.postMessage({
-              type: "enabled",
-              requestId: contentMessage.requestId,
-              enabled: rules.protectionEnabled,
-            });
-          } catch {
-            return;
-          }
-        });
-        return;
-      }
       if (contentMessage.type === "begin-share") {
         void (async () => {
           try {
             await ensureReady();
-            if (!rules.protectionEnabled) {
-              port.postMessage({ type: "share-skipped", requestId: contentMessage.requestId });
-              return;
-            }
             await session.begin(client);
             port.postMessage({ type: "share-ready", requestId: contentMessage.requestId });
             publish();
           } catch (error) {
+            if (!rules.protectionEnabled) {
+              try {
+                port.postMessage({ type: "share-skipped", requestId: contentMessage.requestId });
+              } catch {
+                return;
+              }
+              publish();
+              return;
+            }
             const text = error instanceof Error ? error.message : FAILURE_MESSAGE;
             notify(text);
             try {
@@ -357,7 +368,7 @@ export function startBackground(): void {
 
   rulesLoaded = loadRules()
     .then((loaded) => {
-      rules = loaded;
+      rules = freezeRules(loaded);
       status = createStatus(rules, false, false);
       if (!capabilities.nativeMessaging) {
         status.lastError =

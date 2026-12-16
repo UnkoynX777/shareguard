@@ -5,9 +5,9 @@ export type ProcessView = ProcessInfo;
 export type NativeMessage = HelperMessage;
 
 export interface ExtensionRules {
-  protectionEnabled: boolean;
-  blockedApplications: string[];
-  showAllProcesses: boolean;
+  readonly protectionEnabled: boolean;
+  readonly blockedApplications: readonly string[];
+  readonly showAllProcesses: boolean;
 }
 
 export interface ActiveShare {
@@ -18,6 +18,7 @@ export interface ActiveShare {
 export interface ShareStatus {
   nativeConnected: boolean;
   reconnecting: boolean;
+  applying: boolean;
   protectionEnabled: boolean;
   sharing: boolean;
   capturing: boolean;

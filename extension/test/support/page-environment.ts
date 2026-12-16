@@ -1,7 +1,6 @@
 export interface PageMessage {
   type?: string;
   requestId?: number;
-  enabled?: boolean;
   pcm?: ArrayBuffer;
   sequence?: number;
 }
@@ -154,7 +153,7 @@ export interface FakeContentScript {
   send(message: PageMessage): void;
 }
 
-export function acceptAsContentScript(): FakeContentScript {
+export function acceptAsContentScript(shareReply = "share-ready"): FakeContentScript {
   const content: FakeContentScript = { received: [], send: () => undefined };
   document.addEventListener("shareguard:connect", (event) => {
     const port = (event as MessageEvent).ports[0];
@@ -164,11 +163,8 @@ export function acceptAsContentScript(): FakeContentScript {
     };
     port.onmessage = (message: MessageEvent<PageMessage>) => {
       content.received.push(message.data);
-      if (message.data.type === "get-enabled") {
-        port.postMessage({ type: "enabled", requestId: message.data.requestId, enabled: true });
-      }
       if (message.data.type === "begin-share") {
-        port.postMessage({ type: "share-ready", requestId: message.data.requestId });
+        port.postMessage({ type: shareReply, requestId: message.data.requestId });
       }
     };
   });
