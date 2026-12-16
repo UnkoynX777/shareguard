@@ -6,7 +6,7 @@ namespace shareguard {
 
 class ProcessCatalog {
  public:
-  ProcessSnapshot snapshot(bool includeBackground) const;
+  ProcessSnapshot snapshot() const;
 };
 
 }

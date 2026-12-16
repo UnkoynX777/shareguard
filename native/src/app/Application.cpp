@@ -13,6 +13,7 @@
 #include "process/ProcessCatalog.hpp"
 #include "process/ProcessIdentity.hpp"
 #include "process/ProcessMonitor.hpp"
+#include "process/ProcessTree.hpp"
 #include "session/ShareSession.hpp"
 #include "state/RuntimeState.hpp"
 
@@ -177,7 +178,7 @@ int captureWav(const std::wstring& path, int seconds, const std::vector<std::str
   }
   AudioEngine engine;
   std::mutex snapshotMutex;
-  ProcessSnapshot latest = catalog.snapshot(false);
+  ProcessSnapshot latest = catalog.snapshot();
   auto currentSnapshot = [&] {
     std::lock_guard<std::mutex> lock(snapshotMutex);
     return latest;
@@ -242,7 +243,7 @@ int serve() {
   auto currentSnapshot = [&] {
     std::lock_guard<std::mutex> lock(snapshotMutex);
     if (latest.groups.empty()) {
-      latest = catalog.snapshot(includeBackground.load());
+      latest = catalog.snapshot();
     }
     return latest;
   };
@@ -255,31 +256,27 @@ int serve() {
       if (!accepted) {
         return;
       }
-      diff = processDiffJson(published, snapshot.groups);
-      published = snapshot.groups;
+      std::vector<ApplicationGroup> visible = visibleGroups(snapshot.groups, includeBackground.load());
+      diff = processDiffJson(published, visible);
+      published = std::move(visible);
     }
     engine.noteSnapshot();
     if (!diff.empty()) {
       host.send(diff);
     }
   });
-  monitor.setIncludeBackground(false);
 
   MessageDispatcher dispatcher;
   MessageDispatcher::Actions actions;
   actions.snapshot = [&](bool include) {
     includeBackground.store(include);
-    monitor.setIncludeBackground(include);
     std::lock_guard<std::mutex> lock(snapshotMutex);
-    latest = catalog.snapshot(include);
-    published = latest.groups;
+    latest = catalog.snapshot();
+    published = visibleGroups(latest.groups, include);
     accepted = true;
-    return latest;
+    return ProcessSnapshot{published, latest.parents};
   };
-  actions.setIncludeBackground = [&](bool include) {
-    includeBackground.store(include);
-    monitor.setIncludeBackground(include);
-  };
+  actions.setIncludeBackground = [&](bool include) { includeBackground.store(include); };
   actions.applyPolicy = [&](const AudioPolicy& incoming) {
     policy = incoming;
     runtime.protectionEnabled = incoming.protectionEnabled;
