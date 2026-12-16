@@ -16,7 +16,15 @@ function loadProcessor(): Processor {
   const register = (_name: string, processor: new () => Processor) => {
     registered = processor;
   };
-  runInNewContext(workletSource, { AudioWorkletProcessor, registerProcessor: register, Float32Array, Math, JSON });
+  runInNewContext(workletSource, {
+    AudioWorkletProcessor,
+    registerProcessor: register,
+    Float32Array,
+    ArrayBuffer,
+    DataView,
+    Math,
+    JSON,
+  });
   if (!registered) throw new Error("The worklet did not register a processor.");
   return new (registered as new () => Processor)();
 }
@@ -32,5 +40,21 @@ describe("worklet source", () => {
 
     expect(left[127]).toBeCloseTo(0.25, 5);
     expect(right[127]).toBeCloseTo(0.25, 5);
+  });
+
+  it("decodes raw s16 packets inside the worklet", () => {
+    const processor = loadProcessor();
+    const frames = PLAYBACK_OPTIONS.targetFrames + 200;
+    const pcm = new ArrayBuffer(frames * 4);
+    const view = new DataView(pcm);
+    for (let index = 0; index < frames * 2; index++) view.setInt16(index * 2, -16384, true);
+    processor.port.onmessage?.({ data: pcm });
+    const left = new Float32Array(128);
+    const right = new Float32Array(128);
+
+    processor.process([], [[left, right]]);
+
+    expect(left[127]).toBeCloseTo(-0.5, 5);
+    expect(right[127]).toBeCloseTo(-0.5, 5);
   });
 });

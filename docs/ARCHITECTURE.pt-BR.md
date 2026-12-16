@@ -79,7 +79,7 @@ O popup observa esse estado. Fechar o popup não encerra um compartilhamento ati
 
 O gancho guarda, antes de os scripts da página rodarem, o `getDisplayMedia` do próprio navegador, `Promise.prototype.then` e os métodos de `MediaStream` e `MediaStreamTrack` que usa. `begin-share` só é enviado para um stream que o `getDisplayMedia` do navegador resolveu, ou seja, quando a pessoa escolheu algo no seletor do navegador. Uma página que troca `Promise.prototype.then` não consegue entregar ao gancho um stream feito por ela.
 
-O content script decodifica cada frame em Base64 para um `ArrayBuffer` e o transfere ao gancho, então a thread principal da página não decodifica Base64.
+O content script decodifica cada frame em Base64 para um `ArrayBuffer` e o transfere ao gancho, que o transfere em seguida ao AudioWorklet. O próprio worklet converte as amostras de 16 bits. A decodificação do Base64, no mundo isolado do content script, é o único trabalho por pacote que sobra na thread principal da página; as amostras nunca são copiadas nem convertidas ali.
 
 Um compartilhamento termina quando todas as faixas de áudio protegidas (clones incluídos) ou todas as faixas de vídeo terminaram. O gancho envolve `MediaStreamTrack.prototype.stop` e `clone`, porque `ended` não dispara quando o site chama `stop()`. Ele também confere `readyState` uma vez por segundo e envia `heartbeat`. O background encerra um compartilhamento que não enviou nada por 75 segundos, mais do que o limite de um minuto que o navegador aplica aos timers de abas ocultas.
 

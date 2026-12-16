@@ -1,8 +1,10 @@
 import { PlaybackBuffer } from "../audio/PlaybackBuffer";
+import { decodeS16Le } from "../audio/pcm";
 import { PLAYBACK_OPTIONS } from "../shared/constants";
 
 export const workletSource = `
 const PlaybackBuffer = (${PlaybackBuffer.toString()});
+const decodeS16Le = ${decodeS16Le.toString()};
 
 class ShareGuardProcessor extends AudioWorkletProcessor {
   constructor() {
@@ -10,7 +12,8 @@ class ShareGuardProcessor extends AudioWorkletProcessor {
     this.playback = new PlaybackBuffer(${JSON.stringify(PLAYBACK_OPTIONS)});
     this.callbacks = 0;
     this.port.onmessage = (event) => {
-      if (event.data instanceof Float32Array) this.playback.push(event.data);
+      if (event.data instanceof ArrayBuffer) this.playback.push(decodeS16Le(event.data));
+      else if (event.data instanceof Float32Array) this.playback.push(event.data);
     };
   }
 

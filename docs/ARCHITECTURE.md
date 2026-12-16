@@ -79,7 +79,7 @@ The popup watches that state. Closing the popup does not end an active share. Wi
 
 The hook keeps the browser's own `getDisplayMedia`, `Promise.prototype.then`, and the `MediaStream` and `MediaStreamTrack` methods it uses from before page scripts run. `begin-share` is sent only for a stream that the browser's `getDisplayMedia` resolved, which means the user picked something in the browser's picker. A page that replaces `Promise.prototype.then` cannot hand the hook a stream of its own.
 
-The content script decodes each Base64 frame into an `ArrayBuffer` and transfers it to the hook, so the page's main thread does not decode Base64.
+The content script decodes each Base64 frame into an `ArrayBuffer` and transfers it to the hook, which transfers it on to the AudioWorklet. The worklet converts the 16-bit samples itself. Base64 decoding, in the content script's isolated world, is the only per-packet work left on the page's main thread; samples are never copied or converted there.
 
 A share ends when every protected audio track (the clones included) or every video track has ended. The hook wraps `MediaStreamTrack.prototype.stop` and `clone`, because `ended` does not fire when the site calls `stop()`. It also checks `readyState` once a second and sends `heartbeat`. The background ends a share that has sent nothing for 75 seconds, which is longer than the one-minute timer throttling of hidden tabs.
 

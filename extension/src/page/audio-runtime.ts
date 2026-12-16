@@ -1,15 +1,8 @@
 import type { AudioRuntime } from "../audio/AudioRuntime";
 import { PlaybackBuffer } from "../audio/PlaybackBuffer";
+import { decodeS16Le } from "../audio/pcm";
 import { PLAYBACK_OPTIONS, SAMPLE_RATE } from "../shared/constants";
 import { workletSource } from "../worklet/shareguard-audio-worklet";
-
-export function decodeS16Le(pcm: ArrayBuffer): Float32Array {
-  const view = new DataView(pcm);
-  const samples = Math.floor(pcm.byteLength / 2);
-  const output = new Float32Array(samples);
-  for (let index = 0; index < samples; index++) output[index] = view.getInt16(index * 2, true) / 32768;
-  return output;
-}
 
 export class PageAudioRuntime implements AudioRuntime {
   private context: AudioContext | null = null;
@@ -118,10 +111,16 @@ export class PageAudioRuntime implements AudioRuntime {
       if (jitter > this.jitterMax) this.jitterMax = jitter;
     }
     this.lastArrival = now;
+    if (this.worklet && this.context?.sampleRate === SAMPLE_RATE) {
+      this.receivedFrames += pcm.byteLength >> 2;
+      this.worklet.port.postMessage(pcm, [pcm]);
+      this.report(now);
+      return;
+    }
     const samples = this.resample(decodeS16Le(pcm));
     if (samples.length < 2) return;
     this.receivedFrames += samples.length >> 1;
-    if (this.worklet) this.worklet.port.postMessage(samples);
+    if (this.worklet) this.worklet.port.postMessage(samples, [samples.buffer]);
     else this.ring.push(samples);
     this.report(now);
   }
