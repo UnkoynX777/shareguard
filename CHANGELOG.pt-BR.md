@@ -23,6 +23,12 @@ A versão em inglês é canônica. Esta página acompanha as mesmas releases.
 - No Windows 10 versão 1909 e anteriores, que não capturam áudio por aplicativo, o compartilhamento fica em silêncio enquanto um aplicativo bloqueado estiver aberto, em vez de falhar, e o popup explica o motivo.
 - O popup avisa sobre sessão de Área de Trabalho Remota, falta de dispositivo de saída e que o Firefox ainda não compartilha o áudio do sistema. Uma captura que falha por não haver dispositivo de saída ativo informa `NO_AUDIO_DEVICE`.
 - Um guia de compatibilidade com a matriz de Windows e navegadores.
+- Novo logo e conjunto de ícones, gerados a partir de SVG por `scripts/generate-brand.mjs`. O ícone na barra mostra se a proteção está ligada, desligada, compartilhando ou precisa de atenção, e o instalador usa o mesmo ícone.
+- Popup redesenhado com temas claro e escuro: uma frase de status, seções para aplicativos tocando, bloqueados e outros, busca com `/`, Permitido e Bloqueado operáveis pelo teclado, confirmação quando as regras são aplicadas e estados de carregamento e vazio.
+- Silenciar corta o áudio de todo o compartilhamento de uma vez, pelo popup ou com Alt+Shift+M. O helper aceita `muteAll` em `SET_AUDIO_POLICY` e compartilha silêncio até que seja desfeito.
+- Um guia de configuração abre na primeira instalação, confere a conexão com o helper ao vivo e acompanha um primeiro teste.
+- Uma página de configurações com a lista de bloqueados, o atalho e um diagnóstico que pode ser copiado sem áudio nem nomes de aplicativos.
+- Inglês e português do Brasil, seguindo o idioma do navegador.
 
 ### Corrigido
 

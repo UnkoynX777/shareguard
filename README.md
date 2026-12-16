@@ -73,8 +73,8 @@ Those names are examples. ShareGuard does not treat any executable specially. It
 
 1. Download and install ShareGuard from the [latest release](https://github.com/UnkoynX777/shareguard/releases/latest).
 2. Add the browser extension. [Installation guide](./docs/INSTALLATION.md).
-3. Open ShareGuard. **Native** should read **Connected**.
-4. Turn on protection and set unwanted applications to Blocked.
+3. Follow the setup guide the extension opens. Its first step turns green once the helper is connected.
+4. Open ShareGuard from the toolbar and set unwanted applications to Blocked.
 5. Start a screen share that includes audio.
 
 ## Browser support
@@ -90,11 +90,13 @@ Chromium browsers use Developer mode and Load unpacked on the folder the setup i
 
 ## How to use
 
-The popup has a protection switch, a search box, and Allow or Blocked on each row. Playing audio is listed first. A blocked executable that is closed stays under Blocked apps. Show all processes reveals entries that are otherwise hidden because they have no window and no audio.
+The popup opens with one sentence on what is happening, such as Protecting, 2 apps blocked, Sharing on meet.example. Below it are a protection switch, a search box (press `/` to focus it), and Allowed or Blocked on each row. Applications are grouped into Playing now, Blocked, and Other applications. A blocked executable that is closed stays under Blocked. Show background processes reveals entries that are otherwise hidden because they have no window and no audio. Settings lists the blocked applications, the shortcut, and diagnostics you can copy.
 
 A new application is Allowed until its executable is blocked, including one that runs in the tray without a window. Changing the list during a share updates the capture. Closing the popup does not stop the share.
 
-During a share the extension icon shows ON on that tab, and the popup names each site receiving filtered audio, with a Stop button. Sharing a browser tab keeps that tab's own audio; ShareGuard filters screen and window shares.
+The toolbar icon shows the state: purple when protecting, gray when off, a green dot during a share, and an amber dot when something needs attention. During a share the popup names each site receiving filtered audio, with a Stop button.
+
+Mute share silences the whole share at once, whatever the list says, and the icon shows MUTE. The shortcut is Alt+Shift+M and works without opening the popup; the browser's extension shortcuts page can change it. The share is unmuted when it ends. Sharing a browser tab keeps that tab's own audio; ShareGuard filters screen and window shares.
 
 If protection cannot be enforced, ShareGuard removes the shared audio and keeps the video. If the share has no audio track, it does not add one. Cancelling the screen picker still returns the browser's original error to the site.
 

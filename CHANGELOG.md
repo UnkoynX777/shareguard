@@ -21,6 +21,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - On Windows 10 version 1909 and earlier, which cannot capture audio per application, the share is silent while a blocked application runs instead of failing, and the popup explains why.
 - The popup notes a Remote Desktop session, a missing output device, and that Firefox does not share system audio yet. A capture that fails because no output device is active reports `NO_AUDIO_DEVICE`.
 - A compatibility guide with the Windows and browser matrix.
+- A new logo and icon set, generated from SVG by `scripts/generate-brand.mjs`. The toolbar icon shows whether protection is on, off, sharing, or needs attention, and the setup uses the same icon.
+- A redesigned popup with light and dark themes: a status sentence, sections for playing, blocked, and other applications, search with `/`, Allowed and Blocked controls that work from the keyboard, a confirmation when rules apply, and loading and empty states.
+- Mute share silences a whole share at once, from the popup or with Alt+Shift+M. The helper accepts `muteAll` in `SET_AUDIO_POLICY` and shares silence until it is cleared.
+- A setup guide opens on first install and checks the helper connection live, then walks through a first test.
+- A settings page with the blocked list, the shortcut, and diagnostics that can be copied without audio or application names.
+- English and Brazilian Portuguese, following the browser language.
 
 ### Fixed
 
