@@ -32,10 +32,12 @@ docs/          instalação, compilação, arquitetura, desenvolvimento, soluç�
 ## Preparar o ambiente
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File .\scripts\build-native.ps1
+powershell -ExecutionPolicy Bypass -File .\scripts\build-native.ps1 -Test
 cd extension
 npm ci
 npm run typecheck
+npm run lint
+npm run format:check
 npm test
 npm run build
 npm run lint:firefox

@@ -12,6 +12,8 @@ permissions:
 jobs:
   build:
     runs-on: windows-latest
+    env:
+      VCPKG_ROOT: C:\vcpkg
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -23,9 +25,24 @@ jobs:
         shell: pwsh
         run: ./scripts/check-version.ps1
 
-      - name: Build native helper
+      - name: Check native formatting
         shell: pwsh
-        run: ./scripts/build-native.ps1
+        run: |
+          python -m pip install --disable-pip-version-check clang-format==23.1.5
+          clang-format --dry-run --Werror @(git ls-files native/*.cpp native/*.hpp)
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Build and test native helper
+        shell: pwsh
+        run: ./scripts/build-native.ps1 -Test
+
+      - name: Test native helper with AddressSanitizer
+        shell: pwsh
+        run: ./scripts/build-native.ps1 -Preset x64-asan -Test
+
+      - name: Build native helper for ARM64
+        shell: pwsh
+        run: ./scripts/build-native.ps1 -Preset arm64
 
       - name: Setup Node
         uses: actions/setup-node@v4
@@ -34,11 +51,13 @@ jobs:
           cache: npm
           cache-dependency-path: extension/package-lock.json
 
-      - name: Typecheck, test, and build the extension
+      - name: Check, test, and build the extension
         working-directory: extension
         run: |
           npm ci
           npm run typecheck
+          npm run lint
+          npm run format:check
           npm test
           npm run build
           npm run lint:firefox
