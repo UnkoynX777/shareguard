@@ -12,6 +12,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Screen and window shares always go through the helper. With protection off the share carries every application, and turning protection on during a share applies the blocks at once.
 - New rules are sent to the helper before they are saved, and the popup shows `Applying rules...` until the helper confirms them.
 - The setup is one file, `ShareGuard-Setup-vX.Y.Z.exe`, for x64 and ARM64 Windows. It installs the matching helper, registers only the browsers it finds, and on uninstall removes only the registrations it created. 32-bit Windows is refused.
+- ShareGuard ships only through GitHub Releases. Code signing and browser store listings are not planned, and the docs no longer promise them.
 
 ### Added
 
@@ -30,6 +31,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Each application in the popup shows its own icon and a live level meter, red when the application is blocked. Protocol version 4 adds `GET_APP_ICONS`, `APP_ICONS`, `SET_LEVEL_METERS`, and `AUDIO_LEVELS`; the helper still accepts version 3, and the extension skips icons and meters with an older helper.
 - Profiles, starting with Meeting, Game, and Stream, each with its own block list. They are chosen in the popup and managed on the settings page. An existing block list becomes the Meeting profile.
 - Decision records in `docs/adr`, in English and Portuguese, and a Windows support table in the README that says how each row was verified.
+- Reproducible releases: the helper is built with `/Brepro`, the Chromium zip is packed in a fixed order with the commit time, and the setup stamps installed files with the commit date. `scripts/check-reproducible.ps1` builds everything twice and CI fails if any file differs. Release notes list the helper hashes and the tools used.
 
 ### Fixed
 

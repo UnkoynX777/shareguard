@@ -34,7 +34,7 @@ The setup registers the helper only for the browsers it finds, and its last page
 
 On the last page, ShareGuard tells you the extension is still required. Leave **Open the installation guide** selected if you want this page again.
 
-ShareGuard uses the [SignPath Foundation](https://signpath.org) for code signing. Windows SmartScreen can still say it protected your PC until that signature is familiar. Official builds are only the files on the GitHub Release above. If you want to check the file before you run it, compare its SHA-256 with `SHA256SUMS.txt` from that same release:
+The setup is not code-signed, so Windows SmartScreen can say it protected your PC. Select **More info**, then **Run anyway**. Official builds are only the files on the GitHub Release above. If you want to check the file before you run it, compare its SHA-256 with `SHA256SUMS.txt` from that same release:
 
 ```powershell
 Get-FileHash .\ShareGuard-Setup-vX.Y.Z.exe -Algorithm SHA256
@@ -145,4 +145,4 @@ See [TROUBLESHOOTING.md](./TROUBLESHOOTING.md).
 
 ## Why isn't ShareGuard in the browser stores?
 
-ShareGuard is distributed directly through GitHub. The extension source and the release packages are public in this repository.
+ShareGuard is distributed only through GitHub, and there are no plans to list it in a store. The extension source and the release packages are public in this repository, and each release can be rebuilt from its tag to check that the files match.

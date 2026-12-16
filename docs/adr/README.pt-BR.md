@@ -18,3 +18,4 @@ Cada registro explica uma decisão que molda o ShareGuard: o problema, o que foi
 | 10 | [Silenciar o compartilhamento como parte da política](./0010-mute-as-policy.pt-BR.md) |
 | 11 | [Os perfis ficam na extensão, regras por site ficam de fora](./0011-profiles-in-the-extension.pt-BR.md) |
 | 12 | [Gerar todos os ícones a partir de dois arquivos SVG](./0012-generated-brand-assets.pt-BR.md) |
+| 13 | [Distribuir só pelo GitHub, sem assinatura, com builds reproduzíveis](./0013-github-only-reproducible-releases.pt-BR.md) |

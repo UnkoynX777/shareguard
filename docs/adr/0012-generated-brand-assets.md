@@ -15,7 +15,7 @@ Hand-exported PNGs drift from each other and from the setup icon, and small size
 
 ## Alternatives considered
 
-- Commit only the SVG and render at build time. Rejected: the installer and the store listing need fixed files, and reviewers should see the icons in the repository.
+- Commit only the SVG and render at build time. Rejected: the installer and the extension packages need fixed files, and reviewers should see the icons in the repository.
 
 ## Consequences
 

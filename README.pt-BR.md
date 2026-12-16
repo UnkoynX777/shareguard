@@ -46,7 +46,7 @@ Chrome · Edge · Firefox
 
 [Guia de instalação](./docs/INSTALLATION.pt-BR.md)
 
-Windows 10 ou 11, 64 bits. Chrome 116 ou mais recente, Edge atual, ou Firefox 128 ou mais recente. Os arquivos oficiais estão só nessa Release do GitHub. `SHA256SUMS.txt` serve para conferir o download. O ShareGuard usa a [SignPath Foundation](https://signpath.org) para assinatura de código.
+Windows 10 ou 11, 64 bits. Chrome 116 ou mais recente, Edge atual, ou Firefox 128 ou mais recente. Os arquivos oficiais estão só nessa Release do GitHub. `SHA256SUMS.txt` serve para conferir o download. O setup não tem assinatura de código, então o Windows SmartScreen pode avisar antes de executá-lo. A build é reproduzível, então qualquer pessoa pode recompilar uma release e comparar.
 
 ## O que você ouve e o que os outros ouvem
 
@@ -159,11 +159,11 @@ Se o popup disser **O ShareGuard para Windows não está conectado**, comece por
 
 Já existe: filtro por aplicativo, perfis, medidores de nível, atalho para silenciar o compartilhamento, instalador por usuário no Windows para x64 e ARM64 e pacotes da extensão nas Releases do GitHub.
 
-Ainda não existe: assinatura de código do instalador. O pacote do Firefox só entra na release depois que a Mozilla assina essa versão.
+Não está nos planos: assinatura de código e páginas nas lojas dos navegadores. O ShareGuard sai só pelas Releases do GitHub, e toda release pode ser recompilada byte a byte a partir da tag. O pacote do Firefox só entra na release depois que a Mozilla assina essa versão, porque o Firefox não instala nada sem assinatura.
 
 ## Por que o ShareGuard não está nas lojas dos navegadores?
 
-O ShareGuard é distribuído pelo GitHub. O código da extensão e os pacotes da release são públicos neste repositório.
+O ShareGuard é distribuído só pelo GitHub, e não há planos de colocá-lo numa loja. O código da extensão e os pacotes da release são públicos neste repositório, e o [registro de decisão 13](./docs/adr/0013-github-only-reproducible-releases.pt-BR.md) explica o motivo.
 
 A documentação está disponível em inglês e português brasileiro. As regras estão em [Documentação](./docs/DOCUMENTATION.pt-BR.md).
 

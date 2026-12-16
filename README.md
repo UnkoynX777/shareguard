@@ -46,7 +46,7 @@ Chrome · Edge · Firefox
 
 [Installation guide](./docs/INSTALLATION.md)
 
-Windows 10 or 11, 64-bit. Chrome 116+, current Edge, or Firefox 128+. Official files are only on that GitHub Release. `SHA256SUMS.txt` is there if you want to check a download. ShareGuard uses the [SignPath Foundation](https://signpath.org) for code signing.
+Windows 10 or 11, 64-bit. Chrome 116+, current Edge, or Firefox 128+. Official files are only on that GitHub Release. `SHA256SUMS.txt` is there if you want to check a download. The setup is not code-signed, so Windows SmartScreen may warn before it runs. The build is reproducible, so anyone can rebuild a release and compare.
 
 ## What you hear and what viewers hear
 
@@ -159,11 +159,11 @@ If the popup says **ShareGuard for Windows is not connected**, start with [Troub
 
 Available now: per-application filtering, profiles, level meters, a share mute shortcut, a per-user Windows setup for x64 and ARM64, and browser extension packages from GitHub Releases.
 
-Not available yet: code signing of the installer. A Firefox package is published only after Mozilla signs it for that release.
+Not planned: code signing and browser store listings. ShareGuard ships only through GitHub Releases, and every release can be rebuilt byte for byte from its tag. A Firefox package is published only after Mozilla signs it for that release, because Firefox installs nothing unsigned.
 
 ## Why isn't ShareGuard in the browser stores?
 
-ShareGuard is distributed directly through GitHub. The extension source and the release packages are public in this repository.
+ShareGuard is distributed only through GitHub, and there are no plans to list it in a store. The extension source and the release packages are public in this repository, and [decision record 13](./docs/adr/0013-github-only-reproducible-releases.md) explains why.
 
 Documentation is available in English and Brazilian Portuguese. The rules are in [Documentation](./docs/DOCUMENTATION.md).
 
