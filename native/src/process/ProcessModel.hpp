@@ -35,7 +35,7 @@ struct ProcessSnapshot {
   std::unordered_map<std::uint32_t, std::uint32_t> parents;
 };
 
-enum class CaptureStrategy { SystemLoopback, SingleProcessExclusion, AllowedProcessMix };
+enum class CaptureStrategy { SystemLoopback, SingleProcessExclusion, AllowedProcessMix, Muted };
 
 struct CapturePlan {
   CaptureStrategy strategy = CaptureStrategy::SystemLoopback;

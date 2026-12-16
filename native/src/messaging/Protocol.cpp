@@ -1,5 +1,6 @@
 #include "messaging/Protocol.hpp"
 
+#include "platform/windows/SystemInfo.hpp"
 #include "platform/windows/WindowsVersion.hpp"
 
 #include <algorithm>
@@ -115,6 +116,8 @@ std::string helloAckJson() {
   ack.capabilities.privacyGate = true;
   ack.capabilities.architecture = architectureName();
   ack.capabilities.windowsBuild = currentWindowsVersion().build;
+  ack.capabilities.remoteSession = remoteSession();
+  ack.capabilities.outputDevice = hasActiveRenderEndpoint();
   return protocol::toJson(ack);
 }
 

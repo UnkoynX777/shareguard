@@ -1,5 +1,5 @@
 param(
-  [ValidateSet("steady", "late-start", "mix", "device", "resume")]
+  [ValidateSet("steady", "late-start", "mix", "device", "resume", "legacy")]
   [string]$Scenario = "steady",
   [ValidateRange(2, 30)]
   [int]$Seconds = 6,
@@ -58,6 +58,9 @@ foreach ($tone in ($tones | Where-Object { $_.Blocked })) {
 }
 $toneDuration = [Math]::Min(30, $Seconds + 4)
 $running = @()
+if ($Scenario -eq "legacy") {
+  $env:SHAREGUARD_SIMULATE_LEGACY_WINDOWS = "1"
+}
 
 try {
   if ($Scenario -eq "device") {
@@ -81,6 +84,7 @@ try {
     throw "The capture exited with code $($capture.ExitCode)."
   }
 } finally {
+  Remove-Item Env:SHAREGUARD_SIMULATE_LEGACY_WINDOWS -ErrorAction SilentlyContinue
   foreach ($process in $running) {
     if (-not $process.HasExited) { Stop-Process -Id $process.Id -Force -ErrorAction SilentlyContinue }
   }
@@ -88,6 +92,12 @@ try {
 
 $expected = ($tones | Where-Object { -not $_.Blocked } | ForEach-Object { $_.Frequency }) -join ","
 $forbidden = ($tones | Where-Object { $_.Blocked } | ForEach-Object { $_.Frequency }) -join ","
+if ($Scenario -eq "legacy") {
+  $forbidden = ($tones | ForEach-Object { $_.Frequency }) -join ","
+  $expected = ""
+}
 $switchGap = if ($Scenario -eq "late-start") { 300 } else { 0 }
-node (Join-Path $PSScriptRoot "analyze-wav.mjs") $wav --expect $expected --forbid $forbidden --control "1700,3500" --switch-gap-ms $switchGap
+$analysis = @($wav, "--forbid", $forbidden, "--control", "1700,3500", "--switch-gap-ms", $switchGap)
+if ($expected) { $analysis += @("--expect", $expected) }
+node (Join-Path $PSScriptRoot "analyze-wav.mjs") @analysis
 exit $LASTEXITCODE

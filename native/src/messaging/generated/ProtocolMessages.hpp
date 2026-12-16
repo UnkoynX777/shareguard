@@ -24,6 +24,8 @@ struct Capabilities {
   bool privacyGate = false;
   std::string architecture;
   std::uint64_t windowsBuild = 0;
+  bool remoteSession = false;
+  bool outputDevice = false;
 };
 
 struct ProcessInfo {

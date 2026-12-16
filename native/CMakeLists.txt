@@ -38,6 +38,7 @@ add_library(shareguard_core STATIC
   src/platform/windows/WinText.cpp
   src/platform/windows/ComRuntime.cpp
   src/platform/windows/WindowsVersion.cpp
+  src/platform/windows/SystemInfo.cpp
   src/platform/windows/ProcessApi.cpp
   src/process/ProcessModel.cpp
   src/process/ProcessIdentity.cpp
@@ -68,7 +69,7 @@ add_library(shareguard_core STATIC
 )
 shareguard_configure(shareguard_core)
 find_package(nlohmann_json CONFIG REQUIRED)
-target_link_libraries(shareguard_core PUBLIC mmdevapi ole32 avrt uuid version winmm PRIVATE nlohmann_json::nlohmann_json)
+target_link_libraries(shareguard_core PUBLIC mmdevapi ole32 avrt uuid version winmm user32 PRIVATE nlohmann_json::nlohmann_json)
 
 add_executable(shareguard-native src/main.cpp)
 shareguard_configure(shareguard-native)
