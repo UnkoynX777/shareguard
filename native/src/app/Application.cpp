@@ -24,6 +24,7 @@
 
 #include <wrl/client.h>
 
+#include <algorithm>
 #include <atomic>
 #include <chrono>
 #include <cmath>
@@ -40,7 +41,12 @@
 namespace shareguard {
 namespace {
 
-void renderTone(std::stop_token stop) {
+struct ToneSettings {
+  double frequency = 440.0;
+  double amplitude = 0.45;
+};
+
+void renderTone(std::stop_token stop, ToneSettings tone) {
   ComRuntime com;
   if (!com.ok()) {
     return;
@@ -85,11 +91,12 @@ void renderTone(std::stop_token stop) {
   if (!event || FAILED(client->SetEventHandle(event.get())) || FAILED(client->Start())) {
     return;
   }
-  Logger::info("tone renderer 440Hz buffer=" + std::to_string(bufferFrames));
+  Logger::info("tone renderer " + std::to_string(static_cast<int>(tone.frequency)) +
+               "Hz buffer=" + std::to_string(bufferFrames));
   Microsoft::WRL::ComPtr<IAudioMeterInformation> meter;
   client->GetService(IID_PPV_ARGS(&meter));
   double phase = 0.0;
-  const double step = 2.0 * 3.141592653589793 * 440.0 / static_cast<double>(rate);
+  const double step = 2.0 * 3.141592653589793 * tone.frequency / static_cast<double>(rate);
   std::uint64_t rendered = 0;
   bool loggedMeter = false;
   while (!stop.stop_requested()) {
@@ -107,7 +114,7 @@ void renderTone(std::stop_token stop) {
       break;
     }
     for (UINT32 frame = 0; frame < available; ++frame) {
-      const float value = static_cast<float>(std::sin(phase) * 0.45);
+      const float value = static_cast<float>(std::sin(phase) * tone.amplitude);
       if (floatFormat) {
         auto* samples = reinterpret_cast<float*>(data);
         for (int channel = 0; channel < channels; ++channel) {
@@ -169,9 +176,15 @@ int captureWav(const std::wstring& path, int seconds, const std::vector<std::str
     }
   }
   AudioEngine engine;
+  std::mutex snapshotMutex;
+  ProcessSnapshot latest = catalog.snapshot(false);
+  auto currentSnapshot = [&] {
+    std::lock_guard<std::mutex> lock(snapshotMutex);
+    return latest;
+  };
   std::atomic<bool> failed{false};
   const bool started = engine.start(
-      policy, [&] { return catalog.snapshot(true); },
+      policy, currentSnapshot,
       [&](const AudioFrame& frame) {
         std::string writeError;
         writer.write(frame.pcm.data(), frame.pcm.size(), writeError);
@@ -187,7 +200,16 @@ int captureWav(const std::wstring& path, int seconds, const std::vector<std::str
     return 1;
   }
   Logger::info(std::string("strategy changed: ") + captureStrategyName(engine.strategy()));
-  std::this_thread::sleep_for(std::chrono::seconds(seconds));
+  {
+    ProcessMonitor monitor(catalog, [&](const ProcessSnapshot& snapshot) {
+      {
+        std::lock_guard<std::mutex> lock(snapshotMutex);
+        latest = snapshot;
+      }
+      engine.noteSnapshot();
+    });
+    std::this_thread::sleep_for(std::chrono::seconds(seconds));
+  }
   engine.stop();
   if (toneProcess.hProcess != nullptr) {
     WaitForSingleObject(toneProcess.hProcess, 4000);
@@ -327,6 +349,7 @@ int Application::run(int argc, wchar_t** argv) {
   bool tone = false;
   bool toneOnly = false;
   bool probe = false;
+  ToneSettings toneSettings;
   std::wstring wavPath;
   int seconds = 5;
   std::vector<std::string> blocked;
@@ -340,6 +363,10 @@ int Application::run(int argc, wchar_t** argv) {
       toneOnly = true;
     } else if (arg == L"--probe") {
       probe = true;
+    } else if (arg == L"--frequency" && index + 1 < argc) {
+      toneSettings.frequency = std::clamp(_wtof(argv[++index]), 20.0, 20000.0);
+    } else if (arg == L"--amplitude" && index + 1 < argc) {
+      toneSettings.amplitude = std::clamp(_wtof(argv[++index]), 0.0, 1.0);
     } else if (arg == L"--capture-wav" && index + 1 < argc) {
       capture = true;
       wavPath = argv[++index];
@@ -363,7 +390,7 @@ int Application::run(int argc, wchar_t** argv) {
     return 0;
   }
   if (toneOnly) {
-    std::jthread toneThread([](std::stop_token stop) { renderTone(stop); });
+    std::jthread toneThread([toneSettings](std::stop_token stop) { renderTone(stop, toneSettings); });
     std::this_thread::sleep_for(std::chrono::seconds(seconds));
     return 0;
   }

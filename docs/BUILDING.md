@@ -73,6 +73,22 @@ A report of what this computer supports:
 
 It prints one JSON object: the Windows build and architecture, each active output device with its mix format and audio sessions, and a short test of three captures (the system mix, process loopback excluding the helper itself, and process loopback including only the helper). Each capture reports its frame rate and peak level. No audio is saved.
 
+### Audio harness
+
+`scripts/audio-harness.ps1` measures whether a blocked application reaches the captured audio. It copies the helper under three names and uses them as test applications, each playing a quiet tone: 500 Hz and 2600 Hz are allowed, 1200 Hz is blocked. It records the filtered output with `--capture-wav`, then `scripts/analyze-wav.mjs` reports, every 20 ms, which tones are present.
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\scripts\audio-harness.ps1 -Scenario steady
+powershell -ExecutionPolicy Bypass -File .\scripts\audio-harness.ps1 -Scenario late-start
+```
+
+| Scenario | What it does |
+| --- | --- |
+| `steady` | All three tones play before the capture starts |
+| `late-start` | The blocked tone starts two seconds into the capture |
+
+The tones play on the default output device, so you hear them. Pause other audio first. The analyzer compares each blocked tone with two unused frequencies (1700 Hz and 3500 Hz), so a short burst of other sound is not reported as a leak. The report lists, per tone, when it was present, its level, and dropouts. The exit code is 0 only when no blocked tone leaked, no allowed tone is missing, and there were no dropouts.
+
 ## Extension
 
 ```powershell

@@ -73,6 +73,22 @@ Um relatório do que este computador suporta:
 
 Ele imprime um objeto JSON: o build e a arquitetura do Windows, cada dispositivo de saída ativo com seu formato de mixagem e suas sessões de áudio, e um teste curto de três capturas (o mix do sistema, process loopback excluindo o próprio helper e process loopback incluindo só o helper). Cada captura informa a taxa de frames e o nível de pico. Nenhum áudio é salvo.
 
+### Harness de áudio
+
+`scripts/audio-harness.ps1` mede se um aplicativo bloqueado chega ao áudio capturado. Ele copia o helper com três nomes e os usa como aplicativos de teste, cada um tocando um tom baixo: 500 Hz e 2600 Hz são permitidos, 1200 Hz é bloqueado. Ele grava a saída filtrada com `--capture-wav` e então `scripts/analyze-wav.mjs` informa, a cada 20 ms, quais tons estão presentes.
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\scripts\audio-harness.ps1 -Scenario steady
+powershell -ExecutionPolicy Bypass -File .\scripts\audio-harness.ps1 -Scenario late-start
+```
+
+| Cenário | O que faz |
+| --- | --- |
+| `steady` | Os três tons tocam antes de a captura começar |
+| `late-start` | O tom bloqueado começa dois segundos depois do início da captura |
+
+Os tons tocam no dispositivo de saída padrão, então você os ouve. Pause outros áudios antes. O analisador compara cada tom bloqueado com duas frequências não usadas (1700 Hz e 3500 Hz), para que um trecho curto de outro som não seja apontado como vazamento. O relatório mostra, por tom, quando ele esteve presente, o nível e as quedas. O código de saída é 0 só quando nenhum tom bloqueado vazou, nenhum tom permitido faltou e não houve quedas.
+
 ## Extensão
 
 ```powershell
