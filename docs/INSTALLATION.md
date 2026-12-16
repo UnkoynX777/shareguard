@@ -113,11 +113,11 @@ Do not load a zip, and do not use a temporary add-on, for a normal install.
 
 Open the ShareGuard extension.
 
-The **Native** line should read **Connected**.
+The first line should read **Protecting**, with your running applications listed below it. The setup guide that opens after installing the extension also turns its first step green once the helper is connected.
 
 If you see that, installation is complete.
 
-Turn on protection. The line reads **Protection enabled**. Sharing reads **Not sharing** until a screen share starts, then **Active**.
+The second line reads **Not sharing** until a screen share starts, then **Sharing on** and the site's name. If the popup says **ShareGuard for Windows is not connected**, see [Troubleshooting](./TROUBLESHOOTING.md).
 
 ## Updating
 

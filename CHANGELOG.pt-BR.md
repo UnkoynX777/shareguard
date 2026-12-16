@@ -31,6 +31,7 @@ A versão em inglês é canônica. Esta página acompanha as mesmas releases.
 - Inglês e português do Brasil, seguindo o idioma do navegador.
 - Cada aplicativo no popup mostra o próprio ícone e um medidor de nível ao vivo, vermelho quando o aplicativo está bloqueado. A versão 4 do protocolo acrescenta `GET_APP_ICONS`, `APP_ICONS`, `SET_LEVEL_METERS` e `AUDIO_LEVELS`; o helper continua aceitando a versão 3, e a extensão dispensa ícones e medidores com um helper mais antigo.
 - Perfis, começando por Reunião, Jogo e Transmissão, cada um com a própria lista de bloqueio. São escolhidos no popup e gerenciados na página de configurações. Uma lista de bloqueio que já existia vira o perfil Reunião.
+- Registros de decisão em `docs/adr`, em inglês e português, e uma tabela de suporte ao Windows no README que diz como cada linha foi verificada.
 
 ### Corrigido
 

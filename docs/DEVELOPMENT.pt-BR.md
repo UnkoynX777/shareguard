@@ -7,13 +7,20 @@ Compile o helper e a extensão primeiro. Veja [Compilação](./BUILDING.pt-BR.md
 ## Organização
 
 ```text
-native/src          implementação do helper
-extension/src       código compartilhado da extensão
+native/src          helper: motor e captura de áudio, processos, mensagens, utilitários Win32
+native/tests        testes unitários com doctest
+extension/src       background, gancho da página, relay de conteúdo, popup, guia de instalação e configurações, kit de UI, código compartilhado
+extension/test      testes Vitest, com navegador e helper falsos
 extension/manifests manifest.base.json e os overrides de Chromium e Firefox
 extension/scripts   esbuild e a junção dos manifestos
+protocol            messages.json, a única definição do protocolo
+brand               fontes SVG de todos os ícones
 installer           script do Inno Setup
-scripts             build nativa, conferência de versão, empacotamento da release, registro do host de desenvolvimento
+scripts             builds, geração de código, harness de áudio, conferência de versão e docs, empacotamento, registro do host de desenvolvimento
+docs/adr            registros de decisão
 ```
+
+`extension/src/protocol/generated.ts` e `native/src/messaging/generated` vêm de `node scripts/generate-protocol.mjs`, e todo PNG e `installer/shareguard.ico` vêm de `node scripts/generate-brand.mjs`. Mude as fontes e rode o script; nunca edite a saída. Os motivos das escolhas maiores estão nos [registros de decisão](./adr/README.pt-BR.md).
 
 `extension/src/platform/browser` é a fronteira com o navegador. Chrome e Edge usam `ChromiumAdapter`. O Firefox usa `FirefoxAdapter`. Não há um adapter separado para o Edge.
 
@@ -60,7 +67,7 @@ shareguard-native.exe --debug --tone --capture-wav filtered.wav --seconds 10
 
 `--tone` toca um seno de 440 Hz, a partir de outro processo, no endpoint de renderização padrão, enquanto o helper grava o loopback. `--block App.exe` continua valendo. Nenhuma dessas flags é usada pelo host instalado.
 
-O popup mostra o texto de erro do helper na linha de mensagem. `Native` mostra `Connected` ou `Unavailable`.
+O popup mostra os erros do helper num aviso abaixo da linha de status. As Configurações têm uma seção Diagnóstico com as versões da extensão e do helper, a build do Windows, a arquitetura, a captura por aplicativo, a sessão remota, o dispositivo de saída, a estratégia de captura e o número de aplicativos bloqueados, pronta para copiar numa issue.
 
 ## O que não acrescentar
 

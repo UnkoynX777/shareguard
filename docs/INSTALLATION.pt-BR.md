@@ -113,11 +113,11 @@ Não carregue um zip e não use um complemento temporário numa instalação nor
 
 Abra a extensão do ShareGuard.
 
-A linha **Native** deve mostrar **Connected**.
+A primeira linha deve mostrar **Protegendo**, com os aplicativos abertos listados logo abaixo. O guia de instalação que abre depois de adicionar a extensão também deixa o primeiro passo verde quando o helper conecta.
 
 Se aparecer isso, a instalação está concluída.
 
-Ligue a proteção. A linha mostra **Protection enabled**. Sharing mostra **Not sharing** até um compartilhamento de tela começar, e depois **Active**.
+A segunda linha mostra **Sem compartilhamento** até um compartilhamento de tela começar, e depois **Compartilhando em** e o nome do site. Se o popup disser **O ShareGuard para Windows não está conectado**, veja [Solução de problemas](./TROUBLESHOOTING.pt-BR.md).
 
 ## Atualizar
 

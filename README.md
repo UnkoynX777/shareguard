@@ -63,9 +63,13 @@ Those names are examples. ShareGuard does not treat any executable specially. It
 
 - Block or allow each application by executable name
 - Local playback stays unchanged
-- The process list updates while a share is active
+- The process list updates while a share is active, with each application's icon and a live level meter
+- An application that starts during a share is silenced before it can be heard
 - Rules remain when the application restarts with a new process ID
-- One helper for Chrome, Edge, and Firefox
+- Profiles, each with its own block list
+- Mute the whole share with one shortcut
+- Fails closed: if protection cannot be enforced, viewers get no audio rather than the wrong audio
+- One helper for Chrome, Edge, and Firefox, on x64 and ARM64
 - WASAPI process loopback, not a virtual audio cable
 - No cloud processing
 
@@ -86,7 +90,20 @@ Those names are examples. ShareGuard does not treat any executable specially. It
 | Brave, Opera, Opera GX, Vivaldi, Chromium, Arc | Chromium | Manual, not tested yet |
 | Mozilla Firefox | Firefox | Signed XPI, no audio to filter yet |
 
-Chromium browsers use Developer mode and Load unpacked on the folder the setup installs. The setup runs on Windows 10 and 11, on x64 and ARM64; Windows 10 version 1909 and earlier use a silenced mode. Details are in [COMPATIBILITY.md](./docs/COMPATIBILITY.md). Firefox uses the signed XPI from the same release, when that file is published. Firefox ESR 115 is not supported. Details are in the [installation guide](./docs/INSTALLATION.md).
+Chromium browsers use Developer mode and Load unpacked on the folder the setup installs. Firefox uses the signed XPI from the same release, when that file is published. Firefox ESR 115 is not supported. Details are in the [installation guide](./docs/INSTALLATION.md).
+
+## Windows support
+
+| Windows | Result | How it was verified |
+| --- | --- | --- |
+| Windows 11, x64 | Per-application filtering | Every audio harness scenario, build 26300 |
+| Windows 11, ARM64 | Per-application filtering | CI: build, unit tests, setup install and removal |
+| Windows Server 2022 and 2025 | Per-application filtering | CI: build, unit tests with AddressSanitizer, setup install and removal |
+| Windows 10 version 2004 to 22H2 | Per-application filtering | Not tested on a real machine yet |
+| Windows 10 version 1909 and earlier | Silenced mode: a share is silent while a blocked application runs | Simulated on Windows 11 with the `legacy` harness scenario |
+| 32-bit Windows | Not supported | The setup refuses to install |
+
+Remote Desktop, missing output devices, exclusive mode, and S mode are covered in [COMPATIBILITY.md](./docs/COMPATIBILITY.md). The reasons behind these choices are in the [decision records](./docs/adr/README.md).
 
 ## How to use
 
@@ -136,11 +153,11 @@ npm run build
 
 ## Troubleshooting
 
-If **Native** stays **Unavailable**, start with [Troubleshooting](./docs/TROUBLESHOOTING.md). Security reports go to [SECURITY.md](./SECURITY.md), not to a public issue.
+If the popup says **ShareGuard for Windows is not connected**, start with [Troubleshooting](./docs/TROUBLESHOOTING.md). Settings has a Diagnostics section you can copy into an issue. Security reports go to [SECURITY.md](./SECURITY.md), not to a public issue.
 
 ## Roadmap
 
-Available now: per-application filtering, a per-user Windows setup, and browser extension packages from GitHub Releases.
+Available now: per-application filtering, profiles, level meters, a share mute shortcut, a per-user Windows setup for x64 and ARM64, and browser extension packages from GitHub Releases.
 
 Not available yet: code signing of the installer. A Firefox package is published only after Mozilla signs it for that release.
 
