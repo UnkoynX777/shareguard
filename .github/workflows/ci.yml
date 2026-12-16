@@ -10,7 +10,7 @@ permissions:
   contents: read
 
 jobs:
-  build:
+  windows:
     strategy:
       fail-fast: false
       matrix:
@@ -138,3 +138,13 @@ jobs:
       - name: Install and uninstall
         shell: pwsh
         run: ./scripts/test-installer.ps1 -Setup (Get-ChildItem .\installer\Output\ShareGuard-Setup-v*.exe).FullName
+
+  build:
+    if: always()
+    needs: [windows, arm64]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require every job to pass
+        run: |
+          test "${{ needs.windows.result }}" = "success"
+          test "${{ needs.arm64.result }}" = "success"
