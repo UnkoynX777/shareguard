@@ -12,7 +12,7 @@ The setup configures the native component. It does not install the extension ins
 ## Before you start
 
 - Windows 10 or 11 on x64 or ARM64. 32-bit Windows is not supported. Filtering per application needs Windows 10 version 2004 or later; older builds use the silenced mode described in [COMPATIBILITY.md](./COMPATIBILITY.md).
-- Google Chrome 116 or newer, current Microsoft Edge, Brave, Opera, Opera GX, Vivaldi, Chromium, Arc, or Firefox 128 or newer. [COMPATIBILITY.md](./COMPATIBILITY.md) says which ones are tested.
+- Google Chrome 116 or newer, current Microsoft Edge, Brave, Opera, Opera GX, Vivaldi, Chromium, Arc, or Firefox 140 or newer. [COMPATIBILITY.md](./COMPATIBILITY.md) says which ones are tested.
 
 Firefox ESR 115 is not supported.
 

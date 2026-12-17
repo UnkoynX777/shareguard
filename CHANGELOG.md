@@ -6,6 +6,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Changed
+
+- Firefox 140 or newer is required, the first version that reads the data collection declaration Mozilla requires for signing. Firefox 128 to 139 are no longer supported by Mozilla.
+- Development tools updated: ESLint 10, web-ext 10, globals 17, and the Chrome type definitions 0.3. GitHub Actions use checkout, setup-node, and upload-artifact v7.
+
 ### Fixed
 
 - `SHA256SUMS.txt` in a release uses Unix line endings, so `sha256sum -c SHA256SUMS.txt` works as published.

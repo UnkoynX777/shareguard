@@ -25,15 +25,17 @@ export function format(entry: CatalogEntry, values: string[]): string {
   });
 }
 
+function browserMessage(key: MessageKey, values: string[]): string {
+  try {
+    return api()?.getMessage(key, values) ?? "";
+  } catch {
+    return "";
+  }
+}
+
 export function t(key: MessageKey, ...substitutions: (string | number)[]): string {
   const values = substitutions.map(String);
-  let localized = "";
-  try {
-    localized = api()?.getMessage(key, values) ?? "";
-  } catch {
-    localized = "";
-  }
-  return localized || format((english as Record<string, CatalogEntry>)[key], values);
+  return browserMessage(key, values) || format((english as Record<string, CatalogEntry>)[key], values);
 }
 
 export function uiLanguage(): string {

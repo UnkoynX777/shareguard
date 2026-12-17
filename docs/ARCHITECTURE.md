@@ -70,7 +70,7 @@ The helper does not branch on Chrome, Edge, or Firefox. The browser only changes
 
 ## Extension
 
-Chrome and Edge load the same bundle as a Manifest V3 service worker. Firefox 128 or newer loads that bundle as a background script. Browser API access stays in `extension/src/platform/browser`. Feature checks live in `detectCapabilities.ts`. Audio decisions do not branch on the browser name.
+Chrome and Edge load the same bundle as a Manifest V3 service worker. Firefox 140 or newer loads that bundle as a background script. Browser API access stays in `extension/src/platform/browser`. Feature checks live in `detectCapabilities.ts`. Audio decisions do not branch on the browser name.
 
 Rules are stored in `storage.local` under `shareguardRules`: `protectionEnabled`, `blockedApplications`, `showAllProcesses`, `shareMuted`, `profiles`, and `activeProfile`. Each profile is an id, a name, and a block list; `blockedApplications` is always the list of the active profile. The key of a blocked entry is the executable identity, not the PID.
 

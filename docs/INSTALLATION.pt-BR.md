@@ -12,7 +12,7 @@ O setup configura o componente nativo. Ele não instala a extensão dentro do na
 ## Antes de começar
 
 - Windows 10 ou 11 em x64 ou ARM64. Windows de 32 bits não é suportado. O filtro por aplicativo precisa do Windows 10 versão 2004 ou mais recente; builds mais antigas usam o modo silenciado descrito em [COMPATIBILITY.pt-BR.md](./COMPATIBILITY.pt-BR.md).
-- Google Chrome 116 ou mais recente, Microsoft Edge atual, Brave, Opera, Opera GX, Vivaldi, Chromium, Arc, ou Firefox 128 ou mais recente. [COMPATIBILITY.pt-BR.md](./COMPATIBILITY.pt-BR.md) diz quais foram testados.
+- Google Chrome 116 ou mais recente, Microsoft Edge atual, Brave, Opera, Opera GX, Vivaldi, Chromium, Arc, ou Firefox 140 ou mais recente. [COMPATIBILITY.pt-BR.md](./COMPATIBILITY.pt-BR.md) diz quais foram testados.
 
 O Firefox ESR 115 não é suportado.
 

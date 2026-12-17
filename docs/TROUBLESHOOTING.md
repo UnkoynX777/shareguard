@@ -58,7 +58,7 @@ Restart the browser after the setup changes those files. A browser that is still
 
 ## This Firefox version is not supported
 
-That text is shown when Firefox cannot use Native Messaging for this extension. ShareGuard requires Firefox 128 or newer. Firefox ESR 115 does not provide the page hook ShareGuard uses.
+That text is shown when Firefox cannot use Native Messaging for this extension. ShareGuard requires Firefox 140 or newer, the first version that reads the data collection declaration Mozilla requires. Firefox ESR 115 and ESR 128 cannot install it; ESR 140 can.
 
 ## An application is missing
 

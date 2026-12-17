@@ -70,7 +70,7 @@ O helper não ramifica em Chrome, Edge ou Firefox. O navegador só muda qual man
 
 ## Extensão
 
-Chrome e Edge carregam o mesmo bundle como service worker do Manifest V3. O Firefox 128 ou mais recente carrega esse bundle como script de background. O acesso à API do navegador fica em `extension/src/platform/browser`. As checagens de recurso ficam em `detectCapabilities.ts`. Decisões de áudio não ramificam pelo nome do navegador.
+Chrome e Edge carregam o mesmo bundle como service worker do Manifest V3. O Firefox 140 ou mais recente carrega esse bundle como script de background. O acesso à API do navegador fica em `extension/src/platform/browser`. As checagens de recurso ficam em `detectCapabilities.ts`. Decisões de áudio não ramificam pelo nome do navegador.
 
 As regras ficam em `storage.local`, na chave `shareguardRules`: `protectionEnabled`, `blockedApplications`, `showAllProcesses`, `shareMuted`, `profiles` e `activeProfile`. Cada perfil é um id, um nome e uma lista de bloqueio; `blockedApplications` é sempre a lista do perfil ativo. A chave de um item bloqueado é a identidade do executável, não o PID.
 

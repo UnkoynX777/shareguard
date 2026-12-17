@@ -51,7 +51,7 @@ Para testar esse modo num Windows mais novo, defina `SHAREGUARD_SIMULATE_LEGACY_
 | Opera e Opera GX | `Google\Chrome` | Não testado |
 | Vivaldi | `Google\Chrome` | Não testado |
 | Arc | `Google\Chrome` | Não testado |
-| Firefox 128 ou mais recente | `Mozilla` | Conecta, mas não tem áudio para filtrar |
+| Firefox 140 ou mais recente | `Mozilla` | Conecta, mas não tem áudio para filtrar |
 
 Cada chave termina em `NativeMessagingHosts\com.shareguard.native`. O Chromium procura o host na própria chave e depois na chave do Google Chrome, então os navegadores baseados no Chromium o encontram em `Google\Chrome`. Os binários do Chrome 159, do Edge 159 e do Chromium 160 contêm essas buscas, e o Edge também lê a chave do Chromium.
 
