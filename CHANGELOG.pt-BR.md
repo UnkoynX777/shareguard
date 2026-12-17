@@ -8,6 +8,10 @@ A versão em inglês é canônica. Esta página acompanha as mesmas releases.
 
 ## [Unreleased]
 
+### Corrigido
+
+- O `SHA256SUMS.txt` de uma release usa quebras de linha do Unix, então `sha256sum -c SHA256SUMS.txt` funciona do jeito que é publicado.
+
 ## [0.4.0] - 2026-12-16
 
 ### Alterado

@@ -100,7 +100,7 @@ jobs:
             $hash = (Get-FileHash -Algorithm SHA256 ".\native\build\$arch\Release\shareguard-native.exe").Hash.ToLowerInvariant()
             "- ``shareguard-native.exe`` $($arch): ``$hash``"
           }
-          Set-Content -Encoding ascii -Path (Join-Path $out "SHA256SUMS.txt") -Value $sums
+          [System.IO.File]::WriteAllText((Join-Path $out "SHA256SUMS.txt"), (($sums -join "`n") + "`n"), [System.Text.Encoding]::ASCII)
           $compilerFile = Get-ChildItem .\native\build\x64\CMakeFiles -Recurse -Filter CMakeCXXCompiler.cmake | Select-Object -First 1
           $msvc = [regex]::Match((Get-Content -Raw $compilerFile.FullName), 'CMAKE_CXX_COMPILER_VERSION "([^"]+)"').Groups[1].Value
           $tools = "Built on windows-2025 with MSVC $msvc, Node $(node --version), and Inno Setup 6.7.3, from commit ${{ github.sha }}."
