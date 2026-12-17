@@ -135,3 +135,15 @@ TEST_CASE("without per-process capture nothing blocked or protection off still s
   CHECK(legacy.sessionPlan(threeApps(), off, CaptureStrategy::SystemLoopback).strategy ==
         CaptureStrategy::SystemLoopback);
 }
+
+TEST_CASE("mute all silences the share whatever else the policy says") {
+  const AudioPolicyEngine engine{true};
+  AudioPolicy policy = blocking({});
+  policy.muteAll = true;
+  CHECK(engine.plan(threeApps(), policy).strategy == CaptureStrategy::Muted);
+  policy.protectionEnabled = false;
+  CHECK(engine.sessionPlan(threeApps(), policy, CaptureStrategy::SystemLoopback).strategy == CaptureStrategy::Muted);
+  policy.muteAll = false;
+  CHECK(engine.sessionPlan(threeApps(), policy, CaptureStrategy::SystemLoopback).strategy ==
+        CaptureStrategy::SystemLoopback);
+}

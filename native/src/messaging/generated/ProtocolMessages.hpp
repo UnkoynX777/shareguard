@@ -10,7 +10,7 @@
 
 namespace shareguard::protocol {
 
-constexpr std::uint64_t kProtocolVersion = 3;
+constexpr std::uint64_t kProtocolVersion = 4;
 constexpr std::uint64_t kMinProtocolVersion = 3;
 
 struct ClientInfo {
@@ -37,6 +37,16 @@ struct ProcessInfo {
   std::uint64_t processCount = 0;
 };
 
+struct AppIcon {
+  std::string id;
+  std::string png;
+};
+
+struct AppLevel {
+  std::string id;
+  std::uint64_t level = 0;
+};
+
 struct HelloMessage {
   static constexpr const char* kType = "HELLO";
   std::uint64_t protocolVersion = 0;
@@ -49,11 +59,22 @@ struct GetProcessSnapshotMessage {
   std::optional<bool> includeBackground;
 };
 
+struct GetAppIconsMessage {
+  static constexpr const char* kType = "GET_APP_ICONS";
+  std::vector<std::string> ids;
+};
+
+struct SetLevelMetersMessage {
+  static constexpr const char* kType = "SET_LEVEL_METERS";
+  bool enabled = false;
+};
+
 struct SetAudioPolicyMessage {
   static constexpr const char* kType = "SET_AUDIO_POLICY";
   bool protectionEnabled = false;
   std::vector<std::string> blocked;
   std::uint64_t revision = 0;
+  std::optional<bool> muteAll;
 };
 
 struct StartCaptureMessage {
@@ -90,6 +111,16 @@ struct ProcessDiffMessage {
   std::vector<ProcessInfo> added;
   std::vector<std::string> removed;
   std::vector<ProcessInfo> updated;
+};
+
+struct AppIconsMessage {
+  static constexpr const char* kType = "APP_ICONS";
+  std::vector<AppIcon> icons;
+};
+
+struct AudioLevelsMessage {
+  static constexpr const char* kType = "AUDIO_LEVELS";
+  std::vector<AppLevel> levels;
 };
 
 struct AudioPolicyAppliedMessage {
@@ -155,14 +186,16 @@ struct PongMessage {
   static constexpr const char* kType = "PONG";
 };
 
-using ClientMessage = std::variant<HelloMessage, GetProcessSnapshotMessage, SetAudioPolicyMessage, StartCaptureMessage, StopCaptureMessage, GetStatusMessage, PingMessage>;
-using HelperMessage = std::variant<HelloAckMessage, ProcessSnapshotMessage, ProcessDiffMessage, AudioPolicyAppliedMessage, AudioFrameMessage, CaptureStartedMessage, CaptureStoppedMessage, StatusMessage, StatsMessage, ErrorMessage, PongMessage>;
+using ClientMessage = std::variant<HelloMessage, GetProcessSnapshotMessage, GetAppIconsMessage, SetLevelMetersMessage, SetAudioPolicyMessage, StartCaptureMessage, StopCaptureMessage, GetStatusMessage, PingMessage>;
+using HelperMessage = std::variant<HelloAckMessage, ProcessSnapshotMessage, ProcessDiffMessage, AppIconsMessage, AudioLevelsMessage, AudioPolicyAppliedMessage, AudioFrameMessage, CaptureStartedMessage, CaptureStoppedMessage, StatusMessage, StatsMessage, ErrorMessage, PongMessage>;
 
 std::optional<ClientMessage> parseClientMessage(const std::string& json, std::string& error);
 std::optional<HelperMessage> parseHelperMessage(const std::string& json, std::string& error);
 
 std::string toJson(const HelloMessage& message);
 std::string toJson(const GetProcessSnapshotMessage& message);
+std::string toJson(const GetAppIconsMessage& message);
+std::string toJson(const SetLevelMetersMessage& message);
 std::string toJson(const SetAudioPolicyMessage& message);
 std::string toJson(const StartCaptureMessage& message);
 std::string toJson(const StopCaptureMessage& message);
@@ -171,6 +204,8 @@ std::string toJson(const PingMessage& message);
 std::string toJson(const HelloAckMessage& message);
 std::string toJson(const ProcessSnapshotMessage& message);
 std::string toJson(const ProcessDiffMessage& message);
+std::string toJson(const AppIconsMessage& message);
+std::string toJson(const AudioLevelsMessage& message);
 std::string toJson(const AudioPolicyAppliedMessage& message);
 std::string toJson(const AudioFrameMessage& message);
 std::string toJson(const CaptureStartedMessage& message);

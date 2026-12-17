@@ -13,6 +13,7 @@ AudioPolicy policyFromMessage(const protocol::SetAudioPolicyMessage& message) {
   AudioPolicy policy;
   policy.protectionEnabled = message.protectionEnabled;
   policy.clientRevision = message.revision;
+  policy.muteAll = message.muteAll.value_or(false);
   policy.blockedIds.reserve(message.blocked.size());
   for (const std::string& identity : message.blocked) {
     policy.blockedIds.push_back(normalizeIdentity(identity));
@@ -52,6 +53,10 @@ void MessageDispatcher::handle(const std::string& json, const std::function<void
           const bool includeBackground = request.includeBackground.value_or(false);
           actions.setIncludeBackground(includeBackground);
           send(processSnapshotJson(actions.snapshot(includeBackground).groups));
+        } else if constexpr (std::is_same_v<Request, protocol::GetAppIconsMessage>) {
+          if (actions.appIcons) send(actions.appIcons(request.ids));
+        } else if constexpr (std::is_same_v<Request, protocol::SetLevelMetersMessage>) {
+          if (actions.setLevelMeters) actions.setLevelMeters(request.enabled);
         } else if constexpr (std::is_same_v<Request, protocol::SetAudioPolicyMessage>) {
           const std::uint64_t revision = actions.applyPolicy(policyFromMessage(request));
           const bool live = actions.capturing && actions.capturing();

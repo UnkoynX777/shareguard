@@ -21,7 +21,7 @@ Os comandos abaixo são executados na raiz do repositório, salvo quando o passo
 powershell -ExecutionPolicy Bypass -File .\scripts\check-version.ps1
 ```
 
-Isso imprime a versão compartilhada, hoje `0.3.2`, ou falha quando estes arquivos discordam de `VERSION`:
+Isso imprime a versão compartilhada, hoje `0.4.0`, ou falha quando estes arquivos discordam de `VERSION`:
 
 - `VERSION`
 - `extension/manifests/manifest.base.json`
@@ -84,6 +84,8 @@ powershell -ExecutionPolicy Bypass -File .\scripts\audio-harness.ps1 -Scenario l
 powershell -ExecutionPolicy Bypass -File .\scripts\audio-harness.ps1 -Scenario mix
 powershell -ExecutionPolicy Bypass -File .\scripts\audio-harness.ps1 -Scenario device
 powershell -ExecutionPolicy Bypass -File .\scripts\audio-harness.ps1 -Scenario resume
+powershell -ExecutionPolicy Bypass -File .\scripts\audio-harness.ps1 -Scenario legacy
+powershell -ExecutionPolicy Bypass -File .\scripts\audio-harness.ps1 -Scenario mute
 ```
 
 | Cenário | O que faz |
@@ -93,6 +95,8 @@ powershell -ExecutionPolicy Bypass -File .\scripts\audio-harness.ps1 -Scenario r
 | `mix` | Acrescenta um segundo tom bloqueado em 900 Hz, então duas árvores de processos ficam bloqueadas e o helper mistura cada aplicativo permitido separadamente |
 | `device` | O tom bloqueado fica em silêncio e o tom de 2600 Hz toca numa saída que não é a padrão, então a captura precisa gravar todos os dispositivos |
 | `resume` | Como `mix`, mas o aplicativo de 2600 Hz abre a sessão de áudio na hora e começa a tocar dois segundos depois |
+| `legacy` | Simula o Windows 10 versão 1909 e anteriores, que não capturam por aplicativo. Há um tom bloqueado tocando, então o compartilhamento precisa ficar em silêncio |
+| `mute` | A captura recebe o pedido de silenciar tudo, como faz o botão Silenciar, então nenhum tom pode ser ouvido |
 
 Os tons tocam no dispositivo de saída padrão, então você os ouve. Pause outros áudios antes. O analisador compara cada tom bloqueado com duas frequências não usadas (1700 Hz e 3500 Hz), para que um trecho curto de outro som não seja apontado como vazamento. O relatório mostra, por tom, quando ele esteve presente, o nível e as quedas. O código de saída é 0 só quando nenhum tom bloqueado vazou, nenhum tom permitido faltou e não houve quedas.
 
@@ -123,7 +127,7 @@ powershell -ExecutionPolicy Bypass -File .\scripts\package-release.ps1
 powershell -ExecutionPolicy Bypass -File .\scripts\validate-packages.ps1
 ```
 
-Isso grava `release/ShareGuard-Chromium-v0.3.2.zip`. Dentro dele, `ShareGuard-Chromium/manifest.json` é a raiz da extensão. `extension/dist/firefox` continua sendo a build de desenvolvimento sem assinatura. Ela não se chama `ShareGuard-Firefox-vX.Y.Z.xpi`.
+Isso grava `release/ShareGuard-Chromium-v0.4.0.zip`. Dentro dele, `ShareGuard-Chromium/manifest.json` é a raiz da extensão. `extension/dist/firefox` continua sendo a build de desenvolvimento sem assinatura. Ela não se chama `ShareGuard-Firefox-vX.Y.Z.xpi`.
 
 Também existem `npm run build:chromium`, `npm run build:firefox`, `npm run dev:chromium` e `npm run dev:firefox`.
 
@@ -138,22 +142,40 @@ Também existem `npm run build:chromium`, `npm run build:firefox`, `npm run dev:
 Compile antes a extensão e os dois helpers nativos, `build-native.ps1` e `build-native.ps1 -Preset arm64`. O setup leva os dois e instala o que corresponde ao Windows. Ele também copia `extension/dist/chromium`. Depois, com o Inno Setup 6 instalado:
 
 ```powershell
-& "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" .\installer\shareguard.iss
+powershell -ExecutionPolicy Bypass -File .\scripts\compile-installer.ps1
 ```
 
-O resultado é `installer\Output\ShareGuard-Setup-v0.3.2.exe`. A versão no nome do arquivo vem de `AppVersion` em `installer/shareguard.iss`. `scripts\install-inno-setup.ps1` instala a versão fixada do Inno Setup depois de conferir o SHA-256.
+O resultado é `installer\Output\ShareGuard-Setup-v0.4.0.exe`. A versão no nome do arquivo vem de `AppVersion` em `installer/shareguard.iss`. `scripts\compile-installer.ps1` chama `scripts\install-inno-setup.ps1`, que instala a versão fixada do Inno Setup depois de conferir o SHA-256 quando ela não existe.
 
 A CI roda `scripts\test-installer.ps1` em cada runner. Ele instala o setup em modo silencioso, confere a arquitetura do helper, os manifestos, as chaves de registro dos navegadores que encontra e uma resposta `HELLO` do helper instalado, depois desinstala e confere que nada do ShareGuard ficou. Ele altera o registro do usuário atual, então se recusa a rodar fora da CI.
 
+## Builds reproduzíveis
+
+Duas builds do mesmo commit, com as mesmas ferramentas, geram os mesmos arquivos, byte a byte:
+
+- O helper é compilado e linkado com `/Brepro`, então o executável não carrega o horário da build.
+- `scripts/pack-zip.mjs` grava o zip Chromium com as entradas em ordem fixa, sem compressão e com a data do commit. `scripts/source-date.ps1` lê essa data do Git, ou de `SOURCE_DATE_EPOCH` quando definida.
+- `scripts/compile-installer.ps1` passa a data do commit ao setup, que a usa em todos os arquivos instalados em vez do horário em que eles foram gerados.
+
+`scripts/check-reproducible.ps1` compila a extensão duas vezes, empacota o zip duas vezes, compila cada helper de novo numa pasta separada e compila o setup duas vezes, renovando as datas dos arquivos entre uma e outra. Ele falha se algum arquivo diferir. A CI o roda no Windows Server 2025 para x64 e ARM64.
+
+```powershell
+powershell -ExecutionPolicy Bypass -Command "& .\scripts\check-reproducible.ps1 -Presets x64,arm64"
+```
+
+Para conferir uma release publicada, faça checkout da tag e compile com as ferramentas que as notas listam: a versão do MSVC, o Node e o Inno Setup 6.7.3. Depois compare `SHA256SUMS.txt` com o seu setup e o seu zip, e os hashes dos helpers nas notas com `native\build\x64\Release\shareguard-native.exe` e o de ARM64. Outra versão do MSVC gera outro helper. O pacote assinado do Firefox não pode ser recompilado, porque a assinatura da Mozilla faz parte do arquivo.
+
 ## Build de release
 
-O workflow de release, numa tag como `v0.3.2`, confere a versão, compila a extensão, empacota o zip Chromium, valida os IDs, assina o Firefox quando `AMO_JWT_ISSUER` e `AMO_JWT_SECRET` estão definidos, compila o helper nativo e então o setup. Uma tag como `v0.3.2-beta.1` é publicada como pre-release e ainda precisa corresponder ao `VERSION` `0.3.2`.
+O workflow de release, numa tag como `v0.4.0`, confere a versão, compila a extensão, empacota o zip Chromium, valida os IDs, assina o Firefox quando `AMO_JWT_ISSUER` e `AMO_JWT_SECRET` estão definidos, compila o helper nativo e então o setup. Uma tag como `v0.4.0-beta.1` é publicada como pre-release e ainda precisa corresponder ao `VERSION` `0.4.0`.
 
 Nomes publicados:
 
-- `ShareGuard-Setup-v0.3.2.exe`
-- `ShareGuard-Chromium-v0.3.2.zip`
-- `ShareGuard-Firefox-v0.3.2.xpi` só quando a assinatura da Mozilla deu certo
+- `ShareGuard-Setup-v0.4.0.exe`
+- `ShareGuard-Chromium-v0.4.0.zip`
+- `ShareGuard-Firefox-v0.4.0.xpi` só quando a assinatura da Mozilla deu certo
 - `SHA256SUMS.txt`
+
+As notas da release também listam o SHA-256 dos dois helpers dentro do setup e as ferramentas usadas, para que a build possa ser repetida.
 
 Se os segredos de assinatura não existirem, o workflow ainda publica o setup e o zip Chromium, e as notas da release dizem que o pacote do Firefox para o usuário não está disponível. Se a assinatura for tentada e falhar, a release não é criada. Um arquivo sem assinatura nunca é enviado como `ShareGuard-Firefox-vX.Y.Z.xpi`.

@@ -61,14 +61,26 @@ function assertIdentity(target, manifest) {
 
 function copyBundle(target) {
   const destination = path.join(extensionRoot, "dist", target);
+  fs.rmSync(destination, { recursive: true, force: true });
   fs.mkdirSync(destination, { recursive: true });
   const bundle = path.join(extensionRoot, "dist", ".bundle");
-  for (const name of ["background.js", "content.js", "page-hook.js", "popup.js"]) {
+  for (const name of ["background.js", "content.js", "page-hook.js", "popup.js", "onboarding.js", "options.js"]) {
     fs.copyFileSync(path.join(bundle, name), path.join(destination, name));
   }
-  fs.copyFileSync(path.join(extensionRoot, "src", "popup", "popup.html"), path.join(destination, "popup.html"));
-  fs.copyFileSync(path.join(extensionRoot, "src", "popup", "popup.css"), path.join(destination, "popup.css"));
+  const pages = [
+    ["popup", "popup.html"],
+    ["popup", "popup.css"],
+    ["pages", "onboarding.html"],
+    ["pages", "options.html"],
+    ["pages", "pages.css"],
+    ["ui", "tokens.css"],
+    ["ui", "components.css"],
+  ];
+  for (const [folder, name] of pages) {
+    fs.copyFileSync(path.join(extensionRoot, "src", folder, name), path.join(destination, name));
+  }
   fs.cpSync(path.join(extensionRoot, "public", "icons"), path.join(destination, "icons"), { recursive: true });
+  fs.cpSync(path.join(extensionRoot, "public", "_locales"), path.join(destination, "_locales"), { recursive: true });
   const manifest = merge(
     readJson(path.join(extensionRoot, "manifests", "manifest.base.json")),
     readJson(path.join(extensionRoot, "manifests", `manifest.${target}.json`)),
@@ -105,6 +117,8 @@ const context = await esbuild.context({
     content: "src/content/content-script.ts",
     "page-hook": "src/page/display-media-hook.ts",
     popup: "src/popup/popup.ts",
+    onboarding: "src/pages/onboarding.ts",
+    options: "src/pages/options.ts",
   },
   bundle: true,
   outdir: path.join(extensionRoot, "dist", ".bundle"),

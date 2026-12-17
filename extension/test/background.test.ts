@@ -6,7 +6,7 @@ const RULES_KEY = "shareguardRules";
 let browser: FakeBrowser;
 
 async function start(
-  rules = { protectionEnabled: true, blockedApplications: ["discord.exe"], showAllProcesses: false },
+  rules = { protectionEnabled: true, blockedApplications: ["discord.exe"], showAllProcesses: false, shareMuted: false },
 ) {
   vi.resetModules();
   browser = new FakeBrowser();
@@ -64,18 +64,28 @@ describe("background", () => {
 
     popup.send({
       type: "set-rules",
-      rules: { protectionEnabled: true, blockedApplications: ["discord.exe", "Spotify.exe"], showAllProcesses: false },
+      rules: {
+        protectionEnabled: true,
+        blockedApplications: ["discord.exe", "Spotify.exe"],
+        showAllProcesses: false,
+        shareMuted: false,
+      },
     });
     await until(() => lastState(popup).status.applying);
     expect(browser.storageWrites).toHaveLength(writes);
 
     browser.helper().releaseSettled();
     await until(() => !lastState(popup).status.applying);
-    expect(browser.storage.get(RULES_KEY)).toEqual({
+    expect(browser.storage.get(RULES_KEY)).toMatchObject({
       protectionEnabled: true,
       blockedApplications: ["discord.exe", "spotify.exe"],
       showAllProcesses: false,
+      shareMuted: false,
+      activeProfile: "meeting",
     });
+    const saved = browser.storage.get(RULES_KEY) as { profiles: { id: string; blocked: string[] }[] };
+    expect(saved.profiles.find((profile) => profile.id === "meeting")?.blocked).toEqual(["discord.exe", "spotify.exe"]);
+    expect(saved.profiles.map((profile) => profile.id)).toEqual(["meeting", "game", "stream"]);
   });
 
   it("restarts the helper and resumes the same share when it exits", async () => {
@@ -108,7 +118,7 @@ describe("background", () => {
   }, 10000);
 
   it("routes a share through the helper even with protection off", async () => {
-    await start({ protectionEnabled: false, blockedApplications: [], showAllProcesses: false });
+    await start({ protectionEnabled: false, blockedApplications: [], showAllProcesses: false, shareMuted: false });
     const page = content();
     await beginShare(page);
 
@@ -119,7 +129,7 @@ describe("background", () => {
   });
 
   it("keeps the original audio when protection is off and the helper is missing", async () => {
-    await start({ protectionEnabled: false, blockedApplications: [], showAllProcesses: false });
+    await start({ protectionEnabled: false, blockedApplications: [], showAllProcesses: false, shareMuted: false });
     browser.defaultHelper = { missing: true };
     const page = content();
     await beginShare(page);
@@ -183,5 +193,77 @@ describe("background", () => {
       jitterMs: 1.5,
       ratePpm: -120,
     });
+  });
+
+  it("mutes the share from the shortcut and unmutes it when the share ends", async () => {
+    await start();
+    const page = content();
+    await beginShare(page);
+
+    browser.command("mute-share");
+    await until(() => browser.helper().sent.some((message) => message.muteAll === true));
+    await until(() => (browser.storage.get(RULES_KEY) as { shareMuted?: boolean }).shareMuted === true);
+    expect(browser.badges.at(-1)).toBe("MUTE");
+
+    page.send({ type: "end-share" });
+    await until(() => (browser.storage.get(RULES_KEY) as { shareMuted?: boolean }).shareMuted === false);
+    expect(browser.badges.at(-1)).toBe("");
+  });
+
+  it("shows the sharing icon during a share and the error icon without the helper", async () => {
+    await start();
+    const page = content();
+    await beginShare(page);
+    await until(() => browser.icons.some((icon) => icon[16] === "icons/action-sharing-16.png"));
+
+    await start();
+    browser.defaultHelper = { missing: true };
+    const popup = browser.open("popup");
+    await until(() => lastState(popup).status.problem === "helper-missing");
+    expect(browser.icons.at(-1)?.[16]).toBe("icons/action-error-16.png");
+  });
+
+  it("opens the setup guide on first install only", async () => {
+    await start();
+    browser.installed("update");
+    browser.installed("install");
+    expect(browser.openedTabs).toEqual(["chrome-extension://test/onboarding.html"]);
+  });
+
+  it("sends icons and live levels to an open popup and stops metering when it closes", async () => {
+    vi.resetModules();
+    browser = new FakeBrowser();
+    browser.defaultHelper = {
+      protocol: 4,
+      processes: [
+        {
+          id: "spotify.exe",
+          rootPid: 5,
+          name: "Spotify",
+          executable: "Spotify.exe",
+          audioActive: true,
+          processCount: 1,
+        },
+      ],
+    };
+    browser.install();
+    const background = await import("../src/background/service-worker");
+    background.startBackground();
+    const popup = browser.open("popup");
+    await until(() => replies(popup, "levels").some((message) => Object.keys(message.levels as object).length > 0));
+    await until(() => replies(popup, "icons").some((message) => "spotify.exe" in (message.icons as object)));
+    expect(browser.helper().sent.filter((message) => message.type === "GET_APP_ICONS")).toHaveLength(1);
+
+    popup.close();
+    await until(() => browser.helper().sent.some((message) => message.type === "SET_LEVEL_METERS" && !message.enabled));
+  });
+
+  it("asks nothing new of a protocol 3 helper", async () => {
+    await start();
+    const popup = browser.open("popup");
+    await until(() => lastState(popup).status.nativeConnected);
+    const types = browser.helper().types();
+    expect(types).not.toContain("GET_APP_ICONS");
+    expect(types).not.toContain("SET_LEVEL_METERS");
   });
 });

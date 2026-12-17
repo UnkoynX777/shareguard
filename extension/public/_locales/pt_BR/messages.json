@@ -1,0 +1,444 @@
+{
+  "extName": {
+    "message": "ShareGuard"
+  },
+  "extDescription": {
+    "message": "Escolha quais aplicativos podem ser ouvidos no áudio do compartilhamento de tela do navegador."
+  },
+  "commandMuteShare": {
+    "message": "Silenciar ou reativar o compartilhamento"
+  },
+  "badgeMuted": {
+    "message": "MUDO"
+  },
+  "errorShareUnprotected": {
+    "message": "O ShareGuard não conseguiu proteger este compartilhamento, então o áudio compartilhado foi removido. O som neste computador não mudou."
+  },
+  "errorBrowserUnsupported": {
+    "message": "Esta versão do Firefox não é compatível com o ShareGuard. Atualize o Firefox para continuar."
+  },
+  "errorHelperMissing": {
+    "message": "O ShareGuard para Windows não está instalado. Instale-o para proteger seus compartilhamentos."
+  },
+  "errorHelperOutdated": {
+    "message": "O ShareGuard para Windows é mais antigo que esta extensão. Instale a versão mais recente."
+  },
+  "errorProtocolUnsupported": {
+    "message": "A extensão e o ShareGuard para Windows estão em versões muito distantes. Atualize a mais antiga."
+  },
+  "errorRulesUnconfirmed": {
+    "message": "O ShareGuard para Windows não confirmou as regras novas. Elas foram salvas e valem quando ele reconectar."
+  },
+  "errorCaptureFailed": {
+    "message": "O ShareGuard não conseguiu capturar o áudio, então o áudio compartilhado foi removido."
+  },
+  "errorNoAudioDevice": {
+    "message": "Nenhum dispositivo de saída de áudio está ativo, então não há áudio para compartilhar."
+  },
+  "errorUnsupportedWindows": {
+    "message": "Esta versão do Windows não filtra o áudio por aplicativo. Atualize o Windows."
+  },
+  "errorCaptureStopped": {
+    "message": "A captura de áudio parou inesperadamente, então o áudio compartilhado foi removido."
+  },
+  "errorHelperStopped": {
+    "message": "O ShareGuard para Windows parou de responder."
+  },
+  "noticeVersionsDiffer": {
+    "message": "O ShareGuard para Windows $HELPER$ e a extensão $EXTENSION$ são de versões diferentes. Funcionam juntos; atualize os dois quando puder.",
+    "placeholders": {
+      "helper": {
+        "content": "$1"
+      },
+      "extension": {
+        "content": "$2"
+      }
+    }
+  },
+  "noticeLegacyWindows": {
+    "message": "A build $BUILD$ do Windows não captura áudio por aplicativo. Enquanto um aplicativo bloqueado estiver aberto, o compartilhamento fica em silêncio; fora isso, leva todo o áudio do sistema.",
+    "placeholders": {
+      "build": {
+        "content": "$1"
+      }
+    }
+  },
+  "noticeNoOutputDevice": {
+    "message": "Nenhum dispositivo de saída de áudio está ativo, então não há áudio do sistema para compartilhar."
+  },
+  "noticeRemoteSession": {
+    "message": "Esta é uma sessão de Área de Trabalho Remota. O ShareGuard só compartilha o áudio que o Windows toca nesta sessão."
+  },
+  "noticeFirefoxNoAudio": {
+    "message": "O Firefox ainda não inclui o áudio do sistema no compartilhamento de tela, então não há o que filtrar aqui. O filtro começa sozinho quando o Firefox passar a compartilhar áudio."
+  },
+  "protection": {
+    "message": "Proteção"
+  },
+  "statusLoading": {
+    "message": "Conectando…"
+  },
+  "statusOff": {
+    "message": "Proteção desligada"
+  },
+  "statusOffDetail": {
+    "message": "Os compartilhamentos levam o áudio de todos os aplicativos."
+  },
+  "statusProtecting": {
+    "message": "Protegendo"
+  },
+  "statusBlockedNone": {
+    "message": "Nada bloqueado ainda"
+  },
+  "statusBlockedOne": {
+    "message": "1 app bloqueado"
+  },
+  "statusBlockedMany": {
+    "message": "$COUNT$ apps bloqueados",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "statusSharingOn": {
+    "message": "Compartilhando em $SITE$",
+    "placeholders": {
+      "site": {
+        "content": "$1"
+      }
+    }
+  },
+  "statusSharingSeveral": {
+    "message": "Compartilhando em $COUNT$ sites",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "statusNotSharing": {
+    "message": "Sem compartilhamento"
+  },
+  "statusApplying": {
+    "message": "Aplicando regras…"
+  },
+  "statusReconnecting": {
+    "message": "Reconectando ao ShareGuard para Windows…"
+  },
+  "statusHelperMissing": {
+    "message": "O ShareGuard para Windows não está conectado"
+  },
+  "statusMuted": {
+    "message": "Compartilhamento silenciado"
+  },
+  "mutedDetail": {
+    "message": "Quem assiste não ouve nada até você reativar."
+  },
+  "muteShare": {
+    "message": "Silenciar"
+  },
+  "unmuteShare": {
+    "message": "Reativar"
+  },
+  "muteShortcut": {
+    "message": "Atalho $KEYS$",
+    "placeholders": {
+      "keys": {
+        "content": "$1"
+      }
+    }
+  },
+  "stopShare": {
+    "message": "Parar"
+  },
+  "unknownSite": {
+    "message": "Site desconhecido"
+  },
+  "searchPlaceholder": {
+    "message": "Buscar aplicativos"
+  },
+  "sectionShares": {
+    "message": "Compartilhando para"
+  },
+  "sectionPlaying": {
+    "message": "Tocando agora"
+  },
+  "sectionBlocked": {
+    "message": "Bloqueados"
+  },
+  "sectionOthers": {
+    "message": "Outros aplicativos"
+  },
+  "allowed": {
+    "message": "Permitido"
+  },
+  "blocked": {
+    "message": "Bloqueado"
+  },
+  "appClosed": {
+    "message": "Fechado"
+  },
+  "appPlaying": {
+    "message": "Tocando"
+  },
+  "appChoice": {
+    "message": "Áudio de $APP$ nos compartilhamentos",
+    "placeholders": {
+      "app": {
+        "content": "$1"
+      }
+    }
+  },
+  "emptyNoMatch": {
+    "message": "Nenhum aplicativo corresponde a “$QUERY$”.",
+    "placeholders": {
+      "query": {
+        "content": "$1"
+      }
+    }
+  },
+  "emptyNoApps": {
+    "message": "Nenhum aplicativo está aberto."
+  },
+  "emptyNoHelper": {
+    "message": "Os aplicativos aparecem aqui quando o ShareGuard para Windows estiver conectado."
+  },
+  "showAllProcesses": {
+    "message": "Mostrar processos em segundo plano"
+  },
+  "actionInstall": {
+    "message": "Instalar"
+  },
+  "actionUpdate": {
+    "message": "Atualizar"
+  },
+  "actionGuide": {
+    "message": "Abrir o guia"
+  },
+  "linkSettings": {
+    "message": "Configurações"
+  },
+  "linkHelp": {
+    "message": "Ajuda"
+  },
+  "diagnosticsShare": {
+    "message": "Fila do helper $QUEUE$ ms · buffer da página $BUFFER$ ms · $UNDERRUNS$ falhas",
+    "placeholders": {
+      "queue": {
+        "content": "$1"
+      },
+      "buffer": {
+        "content": "$2"
+      },
+      "underruns": {
+        "content": "$3"
+      }
+    }
+  },
+  "toastApplied": {
+    "message": "Regras aplicadas"
+  },
+  "toastMuted": {
+    "message": "Compartilhamento silenciado"
+  },
+  "toastUnmuted": {
+    "message": "Compartilhamento reativado"
+  },
+  "onboardingTitle": {
+    "message": "Boas-vindas ao ShareGuard"
+  },
+  "onboardingIntro": {
+    "message": "Escolha quais aplicativos quem assiste pode ouvir quando você compartilha a tela. Três passos e está pronto."
+  },
+  "stepHelperTitle": {
+    "message": "Instale o ShareGuard para Windows"
+  },
+  "stepHelperBody": {
+    "message": "A extensão precisa do pequeno helper do Windows que separa o áudio por aplicativo."
+  },
+  "stepHelperOk": {
+    "message": "Conectado ao ShareGuard para Windows $VERSION$.",
+    "placeholders": {
+      "version": {
+        "content": "$1"
+      }
+    }
+  },
+  "stepHelperWaiting": {
+    "message": "Ainda não encontrado. Rode o setup e reinicie o navegador. Esta página se atualiza sozinha."
+  },
+  "stepHelperAction": {
+    "message": "Baixar o ShareGuard para Windows"
+  },
+  "stepPinTitle": {
+    "message": "Fixe o ShareGuard na barra de ferramentas"
+  },
+  "stepPinBody": {
+    "message": "Abra o menu de extensões ao lado da barra de endereço e fixe o ShareGuard, para ver o estado dele sempre."
+  },
+  "stepTryTitle": {
+    "message": "Experimente"
+  },
+  "stepTryPlay": {
+    "message": "Toque um som em qualquer aplicativo"
+  },
+  "stepTryBlock": {
+    "message": "Bloqueie esse aplicativo no popup do ShareGuard"
+  },
+  "stepTryShare": {
+    "message": "Compartilhe uma tela ou janela em qualquer site, com áudio"
+  },
+  "stepTryDone": {
+    "message": "Pronto. Quem assiste não ouve o aplicativo bloqueado."
+  },
+  "optionsTitle": {
+    "message": "Configurações do ShareGuard"
+  },
+  "optionsProtection": {
+    "message": "Proteção"
+  },
+  "optionsProtect": {
+    "message": "Proteger compartilhamentos de tela e janela"
+  },
+  "optionsBlocked": {
+    "message": "Aplicativos bloqueados"
+  },
+  "optionsBlockedNone": {
+    "message": "Nenhum aplicativo está bloqueado."
+  },
+  "optionsRemove": {
+    "message": "Remover"
+  },
+  "optionsShortcut": {
+    "message": "Atalho"
+  },
+  "optionsShortcutMute": {
+    "message": "Silenciar ou reativar o compartilhamento: $KEYS$",
+    "placeholders": {
+      "keys": {
+        "content": "$1"
+      }
+    }
+  },
+  "optionsShortcutNone": {
+    "message": "não definido"
+  },
+  "optionsShortcutChange": {
+    "message": "Altere na página de atalhos de extensões do navegador."
+  },
+  "optionsDiagnostics": {
+    "message": "Diagnóstico"
+  },
+  "optionsDiagnosticsPrivacy": {
+    "message": "O diagnóstico não contém áudio nem nomes de aplicativos."
+  },
+  "optionsCopy": {
+    "message": "Copiar diagnóstico"
+  },
+  "optionsCopied": {
+    "message": "Copiado"
+  },
+  "optionsGuide": {
+    "message": "Abrir o guia de configuração"
+  },
+  "diagExtension": {
+    "message": "Extensão"
+  },
+  "diagHelper": {
+    "message": "ShareGuard para Windows"
+  },
+  "diagWindows": {
+    "message": "Build do Windows"
+  },
+  "diagArchitecture": {
+    "message": "Arquitetura"
+  },
+  "diagPerApp": {
+    "message": "Captura por aplicativo"
+  },
+  "diagRemote": {
+    "message": "Sessão remota"
+  },
+  "diagOutput": {
+    "message": "Dispositivo de saída"
+  },
+  "diagStrategy": {
+    "message": "Estratégia de captura"
+  },
+  "diagBlockedCount": {
+    "message": "Aplicativos bloqueados"
+  },
+  "valueYes": {
+    "message": "Sim"
+  },
+  "valueNo": {
+    "message": "Não"
+  },
+  "valueUnknown": {
+    "message": "Desconhecido"
+  },
+  "profile": {
+    "message": "Perfil"
+  },
+  "profileMeeting": {
+    "message": "Reunião"
+  },
+  "profileGame": {
+    "message": "Jogo"
+  },
+  "profileStream": {
+    "message": "Transmissão"
+  },
+  "toastProfile": {
+    "message": "Perfil $NAME$ em uso",
+    "placeholders": {
+      "name": {
+        "content": "$1"
+      }
+    }
+  },
+  "optionsProfiles": {
+    "message": "Perfis"
+  },
+  "optionsProfilesHelp": {
+    "message": "Cada perfil guarda a própria lista de aplicativos bloqueados. Escolher um perfil aplica a lista na hora, inclusive durante um compartilhamento."
+  },
+  "optionsProfileName": {
+    "message": "Nome do perfil"
+  },
+  "optionsProfileUse": {
+    "message": "Usar"
+  },
+  "optionsProfileActive": {
+    "message": "Em uso"
+  },
+  "optionsProfileDelete": {
+    "message": "Excluir"
+  },
+  "optionsProfileAdd": {
+    "message": "Adicionar perfil"
+  },
+  "optionsProfileNew": {
+    "message": "Novo perfil"
+  },
+  "optionsProfileBlocked": {
+    "message": "$COUNT$ bloqueados",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "optionsProfileLimit": {
+    "message": "Você pode ter até $COUNT$ perfis.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "optionsProfileBlockedOne": {
+    "message": "1 bloqueado"
+  }
+}

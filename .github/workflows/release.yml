@@ -11,7 +11,7 @@ permissions:
 jobs:
   release:
     if: github.repository == 'UnkoynX777/shareguard' && github.ref_type == 'tag'
-    runs-on: windows-latest
+    runs-on: windows-2025
     env:
       VCPKG_ROOT: C:\vcpkg
     steps:
@@ -72,10 +72,7 @@ jobs:
 
       - name: Compile installer
         shell: pwsh
-        run: |
-          $iscc = ./scripts/install-inno-setup.ps1 | Select-Object -Last 1
-          & $iscc .\installer\shareguard.iss
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+        run: ./scripts/compile-installer.ps1
 
       - name: Collect release files
         shell: pwsh
@@ -99,7 +96,14 @@ jobs:
             $hash = (Get-FileHash -Algorithm SHA256 $file.FullName).Hash.ToLowerInvariant()
             "$hash  $($file.Name)"
           }
-          Set-Content -Encoding ascii -Path (Join-Path $out "SHA256SUMS.txt") -Value $sums
+          $helpers = foreach ($arch in "x64", "arm64") {
+            $hash = (Get-FileHash -Algorithm SHA256 ".\native\build\$arch\Release\shareguard-native.exe").Hash.ToLowerInvariant()
+            "- ``shareguard-native.exe`` $($arch): ``$hash``"
+          }
+          [System.IO.File]::WriteAllText((Join-Path $out "SHA256SUMS.txt"), (($sums -join "`n") + "`n"), [System.Text.Encoding]::ASCII)
+          $compilerFile = Get-ChildItem .\native\build\x64\CMakeFiles -Recurse -Filter CMakeCXXCompiler.cmake | Select-Object -First 1
+          $msvc = [regex]::Match((Get-Content -Raw $compilerFile.FullName), 'CMAKE_CXX_COMPILER_VERSION "([^"]+)"').Groups[1].Value
+          $tools = "Built on windows-2025 with MSVC $msvc, Node $(node --version), and Inno Setup 6.7.3, from commit ${{ github.sha }}."
           $guide = "https://github.com/UnkoynX777/shareguard/blob/${{ github.sha }}/docs/INSTALLATION.md"
           $lines = @(
             "ShareGuard ${{ github.ref_name }}"
@@ -116,7 +120,13 @@ jobs:
             ""
             "Guide: $guide"
             ""
-            "Official files come only from this GitHub Release. Compare ``SHA256SUMS.txt`` if you want to check a download. The installer is not code-signed, so Windows SmartScreen may warn before you run it."
+            "Helpers inside the setup:"
+            ""
+            $helpers
+            ""
+            $tools
+            ""
+            "Official files come only from this GitHub Release. Compare ``SHA256SUMS.txt`` if you want to check a download. The build is reproducible: building tag ``${{ github.ref_name }}`` with the same tools gives the same files, as the building guide describes. The installer is not code-signed, so Windows SmartScreen may warn before you run it."
           )
           Set-Content -Encoding utf8NoBOM -Path (Join-Path $out "notes.md") -Value $lines
           "out=$out" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8

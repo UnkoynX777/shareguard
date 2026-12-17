@@ -1,5 +1,5 @@
 param(
-  [ValidateSet("steady", "late-start", "mix", "device", "resume", "legacy")]
+  [ValidateSet("steady", "late-start", "mix", "device", "resume", "legacy", "mute")]
   [string]$Scenario = "steady",
   [ValidateRange(2, 30)]
   [int]$Seconds = 6,
@@ -56,6 +56,9 @@ $captureArguments = @("--capture-wav", "`"$wav`"", "--seconds", $Seconds)
 foreach ($tone in ($tones | Where-Object { $_.Blocked })) {
   $captureArguments += @("--block", $tone.Name)
 }
+if ($Scenario -eq "mute") {
+  $captureArguments += "--mute-all"
+}
 $toneDuration = [Math]::Min(30, $Seconds + 4)
 $running = @()
 if ($Scenario -eq "legacy") {
@@ -92,7 +95,7 @@ try {
 
 $expected = ($tones | Where-Object { -not $_.Blocked } | ForEach-Object { $_.Frequency }) -join ","
 $forbidden = ($tones | Where-Object { $_.Blocked } | ForEach-Object { $_.Frequency }) -join ","
-if ($Scenario -eq "legacy") {
+if ($Scenario -eq "legacy" -or $Scenario -eq "mute") {
   $forbidden = ($tones | ForEach-Object { $_.Frequency }) -join ","
   $expected = ""
 }

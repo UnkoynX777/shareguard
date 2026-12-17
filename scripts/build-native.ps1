@@ -1,7 +1,8 @@
 param(
   [ValidateSet("x64", "x64-asan", "arm64")]
   [string]$Preset = "x64",
-  [switch]$Test
+  [switch]$Test,
+  [string]$BinaryDir = ""
 )
 
 $ErrorActionPreference = "Stop"
@@ -43,6 +44,13 @@ $testPreset = if ($Preset -eq "x64") { "x64-release" } else { $Preset }
 $env:PATH = "$(Split-Path -Parent $vswhere);$env:PATH"
 
 $commands = @("cmake --preset $Preset", "cmake --build --preset $buildPreset")
+if ($BinaryDir) {
+  if ($Test) {
+    throw "-Test runs only in the preset build folder."
+  }
+  $configuration = if ($Preset -eq "x64-asan") { "Debug" } else { "Release" }
+  $commands = @("cmake --preset $Preset -B `"$BinaryDir`"", "cmake --build `"$BinaryDir`" --config $configuration --target shareguard-native")
+}
 if ($Test) {
   if ($Preset -eq "arm64" -and -not $armHost) {
     throw "ARM64 tests run only on an ARM64 host."

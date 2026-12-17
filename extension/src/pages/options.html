@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>ShareGuard</title>
+    <link rel="stylesheet" href="tokens.css" />
+    <link rel="stylesheet" href="components.css" />
+    <link rel="stylesheet" href="pages.css" />
+  </head>
+  <body>
+    <main class="page">
+      <header class="page-head">
+        <div class="brand">
+          <img src="icons/icon32.png" alt="" />
+          <h1 data-i18n="optionsTitle">ShareGuard settings</h1>
+        </div>
+        <a id="guide" class="button quiet" href="onboarding.html" data-i18n="optionsGuide">Open the setup guide</a>
+      </header>
+
+      <section class="card panel" aria-labelledby="protection-heading">
+        <h2 id="protection-heading" data-i18n="optionsProtection">Protection</h2>
+        <div class="setting">
+          <span id="protect-label" data-i18n="optionsProtect"></span>
+          <button
+            id="protect"
+            class="switch"
+            type="button"
+            role="switch"
+            aria-checked="false"
+            aria-labelledby="protect-label"
+          ></button>
+        </div>
+        <div class="setting">
+          <span id="show-all-label" data-i18n="showAllProcesses"></span>
+          <button
+            id="show-all"
+            class="switch"
+            type="button"
+            role="switch"
+            aria-checked="false"
+            aria-labelledby="show-all-label"
+          ></button>
+        </div>
+      </section>
+
+      <section class="card panel" aria-labelledby="profiles-heading">
+        <h2 id="profiles-heading" data-i18n="optionsProfiles">Profiles</h2>
+        <p class="muted" data-i18n="optionsProfilesHelp"></p>
+        <ul id="profiles" class="profile-list"></ul>
+        <form id="add-profile" class="add-profile">
+          <input
+            id="new-profile"
+            type="text"
+            maxlength="32"
+            data-i18n-placeholder="optionsProfileNew"
+            data-i18n-label="optionsProfileName"
+          />
+          <button class="button" type="submit" data-i18n="optionsProfileAdd">Add profile</button>
+        </form>
+        <p id="profile-limit" class="muted" hidden></p>
+      </section>
+
+      <section class="card panel" aria-labelledby="blocked-heading">
+        <h2 id="blocked-heading" data-i18n="optionsBlocked">Blocked applications</h2>
+        <ul id="blocked" class="blocked-list"></ul>
+        <p id="blocked-none" class="muted" data-i18n="optionsBlockedNone" hidden></p>
+      </section>
+
+      <section class="card panel" aria-labelledby="shortcut-heading">
+        <h2 id="shortcut-heading" data-i18n="optionsShortcut">Shortcut</h2>
+        <p id="shortcut"></p>
+        <p class="muted" data-i18n="optionsShortcutChange"></p>
+      </section>
+
+      <section class="card panel" aria-labelledby="diagnostics-heading">
+        <div class="panel-head">
+          <h2 id="diagnostics-heading" data-i18n="optionsDiagnostics">Diagnostics</h2>
+          <button id="copy" class="button" type="button" data-i18n="optionsCopy">Copy diagnostics</button>
+        </div>
+        <dl id="diagnostics" class="facts"></dl>
+        <p class="muted" data-i18n="optionsDiagnosticsPrivacy"></p>
+      </section>
+      <div id="toast" class="toast" role="status" aria-live="polite"></div>
+    </main>
+    <script src="options.js"></script>
+  </body>
+</html>

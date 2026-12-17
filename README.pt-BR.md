@@ -46,7 +46,7 @@ Chrome · Edge · Firefox
 
 [Guia de instalação](./docs/INSTALLATION.pt-BR.md)
 
-Windows 10 ou 11, 64 bits. Chrome 116 ou mais recente, Edge atual, ou Firefox 128 ou mais recente. Os arquivos oficiais estão só nessa Release do GitHub. `SHA256SUMS.txt` serve para conferir o download. O ShareGuard usa a [SignPath Foundation](https://signpath.org) para assinatura de código.
+Windows 10 ou 11, 64 bits. Chrome 116 ou mais recente, Edge atual, ou Firefox 128 ou mais recente. Os arquivos oficiais estão só nessa Release do GitHub. `SHA256SUMS.txt` serve para conferir o download. O setup não tem assinatura de código, então o Windows SmartScreen pode avisar antes de executá-lo. A build é reproduzível, então qualquer pessoa pode recompilar uma release e comparar.
 
 ## O que você ouve e o que os outros ouvem
 
@@ -63,9 +63,13 @@ Esses nomes são exemplos. O ShareGuard não trata nenhum executável de forma e
 
 - Bloquear ou permitir cada aplicativo pelo nome do executável
 - O áudio local não muda
-- A lista de processos acompanha o compartilhamento
+- A lista de processos acompanha o compartilhamento, com o ícone de cada aplicativo e um medidor de nível ao vivo
+- Um aplicativo que abre durante o compartilhamento é silenciado antes de ser ouvido
 - A regra continua valendo se o programa abrir de novo com outro PID
-- Um único helper para Chrome, Edge e Firefox
+- Perfis, cada um com a própria lista de bloqueio
+- Silenciar todo o compartilhamento com um atalho
+- Falha fechado: se a proteção não pode ser garantida, quem assiste fica sem áudio em vez de ouvir o áudio errado
+- Um único helper para Chrome, Edge e Firefox, em x64 e ARM64
 - Loopback de processo via WASAPI, sem cabo de áudio virtual
 - Sem processamento na nuvem
 
@@ -73,8 +77,8 @@ Esses nomes são exemplos. O ShareGuard não trata nenhum executável de forma e
 
 1. Baixe e instale o ShareGuard na [última release](https://github.com/UnkoynX777/shareguard/releases/latest).
 2. Adicione a extensão no navegador. [Guia de instalação](./docs/INSTALLATION.pt-BR.md).
-3. Abra o ShareGuard. **Native** deve mostrar **Connected**.
-4. Ligue a proteção e marque como Blocked o que os outros não devem ouvir.
+3. Siga o guia que a extensão abre. O primeiro passo fica verde quando o helper conecta.
+4. Abra o ShareGuard na barra de ferramentas e marque como Bloqueado o que os outros não devem ouvir.
 5. Inicie um compartilhamento que inclua áudio.
 
 ## Navegadores
@@ -86,15 +90,32 @@ Esses nomes são exemplos. O ShareGuard não trata nenhum executável de forma e
 | Brave, Opera, Opera GX, Vivaldi, Chromium, Arc | Chromium | Manual, ainda não testado |
 | Mozilla Firefox | Firefox | XPI assinado, sem áudio para filtrar por enquanto |
 
-Os navegadores Chromium usam o modo de desenvolvedor e **Load unpacked** na pasta que o instalador copia. O setup roda no Windows 10 e 11, em x64 e ARM64; o Windows 10 versão 1909 e anteriores usam um modo silenciado. Os detalhes estão em [COMPATIBILITY.pt-BR.md](./docs/COMPATIBILITY.pt-BR.md). O Firefox usa o XPI assinado da mesma release, quando esse arquivo é publicado. O Firefox ESR 115 não serve. O passo a passo está no [guia de instalação](./docs/INSTALLATION.pt-BR.md).
+Os navegadores Chromium usam o modo de desenvolvedor e **Load unpacked** na pasta que o instalador copia. O Firefox usa o XPI assinado da mesma release, quando esse arquivo é publicado. O Firefox ESR 115 não serve. O passo a passo está no [guia de instalação](./docs/INSTALLATION.pt-BR.md).
+
+## Windows
+
+| Windows | Resultado | Como foi verificado |
+| --- | --- | --- |
+| Windows 11, x64 | Filtro por aplicativo | Todos os cenários do harness de áudio, build 26300 |
+| Windows 11, ARM64 | Filtro por aplicativo | CI: build, testes unitários, instalação e remoção do setup |
+| Windows Server 2022 e 2025 | Filtro por aplicativo | CI: build, testes unitários com AddressSanitizer, instalação e remoção do setup |
+| Windows 10 versão 2004 a 22H2 | Filtro por aplicativo | Ainda não testado numa máquina real |
+| Windows 10 versão 1909 e anteriores | Modo silenciado: o compartilhamento fica em silêncio enquanto um aplicativo bloqueado roda | Simulado no Windows 11 com o cenário `legacy` do harness |
+| Windows de 32 bits | Não suportado | O setup recusa a instalação |
+
+Área de Trabalho Remota, falta de dispositivo de saída, modo exclusivo e modo S estão em [COMPATIBILITY.pt-BR.md](./docs/COMPATIBILITY.pt-BR.md). Os motivos dessas escolhas estão nos [registros de decisão](./docs/adr/README.pt-BR.md).
 
 ## Uso
 
-O popup tem o interruptor de proteção, uma busca e Allow ou Blocked em cada linha. Quem está tocando aparece primeiro. Um executável bloqueado que está fechado fica em Blocked apps. Show all processes mostra o que fica oculto por não ter janela nem áudio.
+O popup abre com uma frase sobre o que está acontecendo, como Protegendo, 2 apps bloqueados, Compartilhando em meet.example. Abaixo ficam o interruptor de proteção, uma busca (a tecla `/` leva até ela) e Permitido ou Bloqueado em cada linha. Os aplicativos ficam em Tocando agora, Bloqueados e Outros aplicativos. Um executável bloqueado que está fechado continua em Bloqueados. Mostrar processos em segundo plano revela o que fica oculto por não ter janela nem áudio. Cada linha mostra o ícone do aplicativo e, enquanto ele toca, um medidor de nível que fica vermelho quando o aplicativo está bloqueado.
 
-Um aplicativo novo entra como Allowed até o executável ser bloqueado, inclusive um que roda na bandeja sem janela. Mudar a lista durante o compartilhamento reconfigura a captura. Fechar o popup não encerra o compartilhamento.
+Perfis como Reunião, Jogo e Transmissão guardam cada um a própria lista de bloqueio. Escolha um ao lado da busca e a lista dele vale na hora, inclusive durante um compartilhamento. Em Configurações ficam os perfis, os aplicativos bloqueados, o atalho e um diagnóstico para copiar.
 
-Durante o compartilhamento, o ícone da extensão mostra ON naquela aba, e o popup mostra cada site que recebe o áudio filtrado, com um botão Stop. Compartilhar uma aba do navegador mantém o áudio da própria aba; o ShareGuard filtra telas e janelas.
+Um aplicativo novo entra como Permitido até o executável ser bloqueado, inclusive um que roda na bandeja sem janela. Mudar a lista durante o compartilhamento reconfigura a captura. Fechar o popup não encerra o compartilhamento.
+
+O ícone na barra mostra o estado: roxo protegendo, cinza desligado, um ponto verde durante o compartilhamento e um ponto âmbar quando algo precisa de atenção. Durante o compartilhamento, o popup mostra cada site que recebe o áudio filtrado, com um botão Parar.
+
+O botão Silenciar corta o áudio de todo o compartilhamento de uma vez, seja qual for a lista, e o ícone mostra MUDO. O atalho é Alt+Shift+M e funciona sem abrir o popup; a página de atalhos de extensões do navegador permite trocá-lo. O áudio volta quando o compartilhamento termina. Compartilhar uma aba do navegador mantém o áudio da própria aba; o ShareGuard filtra telas e janelas.
 
 Se a proteção não puder ser garantida, o ShareGuard tira o áudio compartilhado e mantém o vídeo. Se o compartilhamento não tiver faixa de áudio, ele não inventa uma. Cancelar o seletor de tela devolve ao site o erro original do navegador.
 
@@ -132,17 +153,17 @@ npm run build
 
 ## Problemas
 
-Se **Native** continuar **Unavailable**, comece por [Solução de problemas](./docs/TROUBLESHOOTING.pt-BR.md). Vulnerabilidades vão para [SECURITY.pt-BR.md](./SECURITY.pt-BR.md), não para uma issue pública.
+Se o popup disser **O ShareGuard para Windows não está conectado**, comece por [Solução de problemas](./docs/TROUBLESHOOTING.pt-BR.md). As Configurações têm uma seção Diagnóstico que você pode copiar numa issue. Vulnerabilidades vão para [SECURITY.pt-BR.md](./SECURITY.pt-BR.md), não para uma issue pública.
 
 ## Roteiro
 
-Já existe: filtro por aplicativo, instalador por usuário no Windows e pacotes da extensão nas Releases do GitHub.
+Já existe: filtro por aplicativo, perfis, medidores de nível, atalho para silenciar o compartilhamento, instalador por usuário no Windows para x64 e ARM64 e pacotes da extensão nas Releases do GitHub.
 
-Ainda não existe: assinatura de código do instalador. O pacote do Firefox só entra na release depois que a Mozilla assina essa versão.
+Não está nos planos: assinatura de código e páginas nas lojas dos navegadores. O ShareGuard sai só pelas Releases do GitHub, e toda release pode ser recompilada byte a byte a partir da tag. O pacote do Firefox só entra na release depois que a Mozilla assina essa versão, porque o Firefox não instala nada sem assinatura.
 
 ## Por que o ShareGuard não está nas lojas dos navegadores?
 
-O ShareGuard é distribuído pelo GitHub. O código da extensão e os pacotes da release são públicos neste repositório.
+O ShareGuard é distribuído só pelo GitHub, e não há planos de colocá-lo numa loja. O código da extensão e os pacotes da release são públicos neste repositório, e o [registro de decisão 13](./docs/adr/0013-github-only-reproducible-releases.pt-BR.md) explica o motivo.
 
 A documentação está disponível em inglês e português brasileiro. As regras estão em [Documentação](./docs/DOCUMENTATION.pt-BR.md).
 

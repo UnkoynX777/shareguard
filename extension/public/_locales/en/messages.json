@@ -1,0 +1,444 @@
+{
+  "extName": {
+    "message": "ShareGuard"
+  },
+  "extDescription": {
+    "message": "Choose which applications can be heard in browser screen share audio."
+  },
+  "commandMuteShare": {
+    "message": "Mute or unmute the share"
+  },
+  "badgeMuted": {
+    "message": "MUTE"
+  },
+  "errorShareUnprotected": {
+    "message": "ShareGuard could not protect this share, so shared audio was removed. Playback on this computer was not changed."
+  },
+  "errorBrowserUnsupported": {
+    "message": "This Firefox version is not supported by ShareGuard. Update Firefox to continue."
+  },
+  "errorHelperMissing": {
+    "message": "ShareGuard for Windows is not installed. Install it to protect your shares."
+  },
+  "errorHelperOutdated": {
+    "message": "ShareGuard for Windows is older than this extension. Install the latest version."
+  },
+  "errorProtocolUnsupported": {
+    "message": "The extension and ShareGuard for Windows are too far apart in version. Update the older one."
+  },
+  "errorRulesUnconfirmed": {
+    "message": "ShareGuard for Windows did not confirm the new rules. They are saved and will apply when it reconnects."
+  },
+  "errorCaptureFailed": {
+    "message": "ShareGuard could not capture the audio, so shared audio was removed."
+  },
+  "errorNoAudioDevice": {
+    "message": "No audio output device is active, so there is no audio to share."
+  },
+  "errorUnsupportedWindows": {
+    "message": "This Windows version cannot filter audio per application. Update Windows."
+  },
+  "errorCaptureStopped": {
+    "message": "Audio capture stopped unexpectedly, so shared audio was removed."
+  },
+  "errorHelperStopped": {
+    "message": "ShareGuard for Windows stopped responding."
+  },
+  "noticeVersionsDiffer": {
+    "message": "ShareGuard for Windows $HELPER$ and the extension $EXTENSION$ are different releases. They work together; update both when convenient.",
+    "placeholders": {
+      "helper": {
+        "content": "$1"
+      },
+      "extension": {
+        "content": "$2"
+      }
+    }
+  },
+  "noticeLegacyWindows": {
+    "message": "Windows build $BUILD$ cannot capture audio per application. While a blocked application runs, the share is silent; otherwise it carries all system audio.",
+    "placeholders": {
+      "build": {
+        "content": "$1"
+      }
+    }
+  },
+  "noticeNoOutputDevice": {
+    "message": "No audio output device is active, so there is no system audio to share."
+  },
+  "noticeRemoteSession": {
+    "message": "This is a Remote Desktop session. ShareGuard can only share audio that Windows plays in this session."
+  },
+  "noticeFirefoxNoAudio": {
+    "message": "Firefox does not include system audio in screen sharing yet, so there is nothing to filter here. Filtering starts on its own once Firefox shares audio."
+  },
+  "protection": {
+    "message": "Protection"
+  },
+  "statusLoading": {
+    "message": "Connecting…"
+  },
+  "statusOff": {
+    "message": "Protection is off"
+  },
+  "statusOffDetail": {
+    "message": "Shares carry every application's audio."
+  },
+  "statusProtecting": {
+    "message": "Protecting"
+  },
+  "statusBlockedNone": {
+    "message": "Nothing blocked yet"
+  },
+  "statusBlockedOne": {
+    "message": "1 app blocked"
+  },
+  "statusBlockedMany": {
+    "message": "$COUNT$ apps blocked",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "statusSharingOn": {
+    "message": "Sharing on $SITE$",
+    "placeholders": {
+      "site": {
+        "content": "$1"
+      }
+    }
+  },
+  "statusSharingSeveral": {
+    "message": "Sharing on $COUNT$ sites",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "statusNotSharing": {
+    "message": "Not sharing"
+  },
+  "statusApplying": {
+    "message": "Applying rules…"
+  },
+  "statusReconnecting": {
+    "message": "Reconnecting to ShareGuard for Windows…"
+  },
+  "statusHelperMissing": {
+    "message": "ShareGuard for Windows is not connected"
+  },
+  "statusMuted": {
+    "message": "Share muted"
+  },
+  "mutedDetail": {
+    "message": "Viewers hear nothing until you unmute."
+  },
+  "muteShare": {
+    "message": "Mute share"
+  },
+  "unmuteShare": {
+    "message": "Unmute"
+  },
+  "muteShortcut": {
+    "message": "Shortcut $KEYS$",
+    "placeholders": {
+      "keys": {
+        "content": "$1"
+      }
+    }
+  },
+  "stopShare": {
+    "message": "Stop"
+  },
+  "unknownSite": {
+    "message": "Unknown site"
+  },
+  "searchPlaceholder": {
+    "message": "Search applications"
+  },
+  "sectionShares": {
+    "message": "Sharing to"
+  },
+  "sectionPlaying": {
+    "message": "Playing now"
+  },
+  "sectionBlocked": {
+    "message": "Blocked"
+  },
+  "sectionOthers": {
+    "message": "Other applications"
+  },
+  "allowed": {
+    "message": "Allowed"
+  },
+  "blocked": {
+    "message": "Blocked"
+  },
+  "appClosed": {
+    "message": "Not running"
+  },
+  "appPlaying": {
+    "message": "Playing"
+  },
+  "appChoice": {
+    "message": "Audio of $APP$ in shares",
+    "placeholders": {
+      "app": {
+        "content": "$1"
+      }
+    }
+  },
+  "emptyNoMatch": {
+    "message": "No applications match “$QUERY$”.",
+    "placeholders": {
+      "query": {
+        "content": "$1"
+      }
+    }
+  },
+  "emptyNoApps": {
+    "message": "No applications are open."
+  },
+  "emptyNoHelper": {
+    "message": "Applications appear here once ShareGuard for Windows is connected."
+  },
+  "showAllProcesses": {
+    "message": "Show background processes"
+  },
+  "actionInstall": {
+    "message": "Install"
+  },
+  "actionUpdate": {
+    "message": "Get the update"
+  },
+  "actionGuide": {
+    "message": "Open the guide"
+  },
+  "linkSettings": {
+    "message": "Settings"
+  },
+  "linkHelp": {
+    "message": "Help"
+  },
+  "diagnosticsShare": {
+    "message": "Helper queue $QUEUE$ ms · page buffer $BUFFER$ ms · $UNDERRUNS$ underruns",
+    "placeholders": {
+      "queue": {
+        "content": "$1"
+      },
+      "buffer": {
+        "content": "$2"
+      },
+      "underruns": {
+        "content": "$3"
+      }
+    }
+  },
+  "toastApplied": {
+    "message": "Rules applied"
+  },
+  "toastMuted": {
+    "message": "Share muted"
+  },
+  "toastUnmuted": {
+    "message": "Share unmuted"
+  },
+  "onboardingTitle": {
+    "message": "Welcome to ShareGuard"
+  },
+  "onboardingIntro": {
+    "message": "Choose which applications viewers can hear when you share your screen. Three steps and you are ready."
+  },
+  "stepHelperTitle": {
+    "message": "Install ShareGuard for Windows"
+  },
+  "stepHelperBody": {
+    "message": "The extension needs the small Windows helper that separates audio per application."
+  },
+  "stepHelperOk": {
+    "message": "Connected to ShareGuard for Windows $VERSION$.",
+    "placeholders": {
+      "version": {
+        "content": "$1"
+      }
+    }
+  },
+  "stepHelperWaiting": {
+    "message": "Not found yet. Run the setup, then restart the browser. This page updates by itself."
+  },
+  "stepHelperAction": {
+    "message": "Download ShareGuard for Windows"
+  },
+  "stepPinTitle": {
+    "message": "Pin ShareGuard to the toolbar"
+  },
+  "stepPinBody": {
+    "message": "Open the extensions menu next to the address bar and pin ShareGuard, so its state is always in view."
+  },
+  "stepTryTitle": {
+    "message": "Try it"
+  },
+  "stepTryPlay": {
+    "message": "Play sound in any application"
+  },
+  "stepTryBlock": {
+    "message": "Block that application in the ShareGuard popup"
+  },
+  "stepTryShare": {
+    "message": "Share a screen or window on any site, with audio"
+  },
+  "stepTryDone": {
+    "message": "Done. Viewers do not hear the blocked application."
+  },
+  "optionsTitle": {
+    "message": "ShareGuard settings"
+  },
+  "optionsProtection": {
+    "message": "Protection"
+  },
+  "optionsProtect": {
+    "message": "Protect screen and window shares"
+  },
+  "optionsBlocked": {
+    "message": "Blocked applications"
+  },
+  "optionsBlockedNone": {
+    "message": "No applications are blocked."
+  },
+  "optionsRemove": {
+    "message": "Remove"
+  },
+  "optionsShortcut": {
+    "message": "Shortcut"
+  },
+  "optionsShortcutMute": {
+    "message": "Mute or unmute the share: $KEYS$",
+    "placeholders": {
+      "keys": {
+        "content": "$1"
+      }
+    }
+  },
+  "optionsShortcutNone": {
+    "message": "not set"
+  },
+  "optionsShortcutChange": {
+    "message": "Change it on the browser's extension shortcuts page."
+  },
+  "optionsDiagnostics": {
+    "message": "Diagnostics"
+  },
+  "optionsDiagnosticsPrivacy": {
+    "message": "Diagnostics contain no audio and no application names."
+  },
+  "optionsCopy": {
+    "message": "Copy diagnostics"
+  },
+  "optionsCopied": {
+    "message": "Copied"
+  },
+  "optionsGuide": {
+    "message": "Open the setup guide"
+  },
+  "diagExtension": {
+    "message": "Extension"
+  },
+  "diagHelper": {
+    "message": "ShareGuard for Windows"
+  },
+  "diagWindows": {
+    "message": "Windows build"
+  },
+  "diagArchitecture": {
+    "message": "Architecture"
+  },
+  "diagPerApp": {
+    "message": "Per-application capture"
+  },
+  "diagRemote": {
+    "message": "Remote session"
+  },
+  "diagOutput": {
+    "message": "Output device"
+  },
+  "diagStrategy": {
+    "message": "Capture strategy"
+  },
+  "diagBlockedCount": {
+    "message": "Blocked applications"
+  },
+  "valueYes": {
+    "message": "Yes"
+  },
+  "valueNo": {
+    "message": "No"
+  },
+  "valueUnknown": {
+    "message": "Unknown"
+  },
+  "profile": {
+    "message": "Profile"
+  },
+  "profileMeeting": {
+    "message": "Meeting"
+  },
+  "profileGame": {
+    "message": "Game"
+  },
+  "profileStream": {
+    "message": "Stream"
+  },
+  "toastProfile": {
+    "message": "Profile $NAME$ in use",
+    "placeholders": {
+      "name": {
+        "content": "$1"
+      }
+    }
+  },
+  "optionsProfiles": {
+    "message": "Profiles"
+  },
+  "optionsProfilesHelp": {
+    "message": "Each profile keeps its own list of blocked applications. Choosing a profile applies its list at once, also during a share."
+  },
+  "optionsProfileName": {
+    "message": "Profile name"
+  },
+  "optionsProfileUse": {
+    "message": "Use"
+  },
+  "optionsProfileActive": {
+    "message": "In use"
+  },
+  "optionsProfileDelete": {
+    "message": "Delete"
+  },
+  "optionsProfileAdd": {
+    "message": "Add profile"
+  },
+  "optionsProfileNew": {
+    "message": "New profile"
+  },
+  "optionsProfileBlocked": {
+    "message": "$COUNT$ blocked",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "optionsProfileLimit": {
+    "message": "You can keep up to $COUNT$ profiles.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "optionsProfileBlockedOne": {
+    "message": "1 blocked"
+  }
+}

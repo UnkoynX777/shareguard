@@ -2,9 +2,9 @@
 
 # Solução de problemas
 
-## Helper nativo não instalado
+## O ShareGuard para Windows não está instalado
 
-O popup diz **Native helper not installed. Install ShareGuard for Windows to continue.** A linha **Native** mostra **Unavailable**. A lista vazia diz **Native helper not installed**, e **Installation guide** aponta para os passos de instalação.
+O popup diz **O ShareGuard para Windows não está conectado** e **O ShareGuard para Windows não está instalado. Instale-o para proteger seus compartilhamentos.**, com um botão **Instalar**. A lista diz **Os aplicativos aparecem aqui quando o ShareGuard para Windows estiver conectado.**
 
 Isso aparece quando o navegador não consegue iniciar `com.shareguard.native`.
 
@@ -18,9 +18,9 @@ Quem compila a partir do código registra o helper com `scripts/install-native-h
 
 A extensão e o helper funcionam juntos entre versões diferentes desde que compartilhem uma versão de protocolo. Quando as versões diferem, o popup avisa e continua funcionando; instale a mais recente dos dois quando puder.
 
-**The ShareGuard native helper is older than this extension. Install the latest ShareGuard for Windows.** significa que o helper instalado é anterior ao protocolo versão 3. Baixe o setup da Release mais recente do GitHub, rode e reinicie o navegador.
+**O ShareGuard para Windows é mais antigo que esta extensão. Instale a versão mais recente.** significa que o helper instalado é anterior ao protocolo versão 3. Baixe o setup da Release mais recente do GitHub, rode e reinicie o navegador.
 
-**The ShareGuard extension and native helper do not share a protocol version. Update the older one.** (`PROTOCOL_UNSUPPORTED`) significa que os dois estão distantes demais. Instale ambos a partir da Release mais recente do GitHub. Nenhuma das mensagens é uma instalação faltando.
+**A extensão e o ShareGuard para Windows estão em versões muito distantes. Atualize a mais antiga.** (`PROTOCOL_UNSUPPORTED`) significa que os dois estão distantes demais. Instale ambos a partir da Release mais recente do GitHub. Nenhuma das mensagens é uma instalação faltando.
 
 ## Extensão não aparece
 
@@ -62,9 +62,9 @@ Esse texto aparece quando o Firefox não consegue usar Native Messaging para est
 
 ## Falta um aplicativo
 
-A lista mostra processos que estão tocando áudio ou têm uma janela visível. Serviços sem janela ficam ocultos até você ativar **Show all processes**. Essa opção só muda a lista: um aplicativo bloqueado fica fora do compartilhamento esteja ele na lista ou não. A busca compara o nome de exibição e o nome do executável.
+A lista mostra processos que estão tocando áudio ou têm uma janela visível. Serviços sem janela ficam ocultos até você ativar **Mostrar processos em segundo plano**, no fim do popup ou nas Configurações. Essa opção só muda a lista: um aplicativo bloqueado fica fora do compartilhamento esteja ele na lista ou não. A busca compara o nome de exibição e o nome do executável.
 
-Um executável bloqueado que não está em execução permanece em **Blocked apps**.
+Um executável bloqueado que não está em execução permanece em **Bloqueados**. Cada perfil tem a própria lista, então confira qual perfil está escolhido ao lado da busca.
 
 ## Quem assiste ainda ouve um aplicativo bloqueado
 

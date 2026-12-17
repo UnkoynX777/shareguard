@@ -2,9 +2,9 @@ English | [Português (Brasil)](./TROUBLESHOOTING.pt-BR.md)
 
 # Troubleshooting
 
-## Native helper not installed
+## ShareGuard for Windows is not installed
 
-The popup says **Native helper not installed. Install ShareGuard for Windows to continue.** The **Native** line reads **Unavailable**. The empty list says **Native helper not installed**, and **Installation guide** links to the install steps.
+The popup says **ShareGuard for Windows is not connected** and **ShareGuard for Windows is not installed. Install it to protect your shares.**, with an **Install** button. The list says **Applications appear here once ShareGuard for Windows is connected.**
 
 That appears when the browser cannot start `com.shareguard.native`.
 
@@ -18,9 +18,9 @@ Developers who build from source register the helper with `scripts/install-nativ
 
 The extension and the helper work together across releases as long as they share a protocol version. When their releases differ, the popup says so and keeps working; install the latest of both when convenient.
 
-**The ShareGuard native helper is older than this extension. Install the latest ShareGuard for Windows.** means the installed helper predates protocol version 3. Download the setup from the latest GitHub Release, run it, and restart the browser.
+**ShareGuard for Windows is older than this extension. Install the latest version.** means the installed helper predates protocol version 3. Download the setup from the latest GitHub Release, run it, and restart the browser.
 
-**The ShareGuard extension and native helper do not share a protocol version. Update the older one.** (`PROTOCOL_UNSUPPORTED`) means the two are too far apart. Install both from the latest GitHub Release. Neither message is a missing install.
+**The extension and ShareGuard for Windows are too far apart in version. Update the older one.** (`PROTOCOL_UNSUPPORTED`) means the two are too far apart. Install both from the latest GitHub Release. Neither message is a missing install.
 
 ## Extension not visible
 
@@ -62,9 +62,9 @@ That text is shown when Firefox cannot use Native Messaging for this extension. 
 
 ## An application is missing
 
-The list shows processes that are playing audio or have a visible window. Services without a window stay hidden until you enable **Show all processes**. That switch only changes the list: a blocked application is excluded from the share whether it is listed or not. Search matches the display name and the executable name.
+The list shows processes that are playing audio or have a visible window. Services without a window stay hidden until you enable **Show background processes**, at the bottom of the popup or in Settings. That switch only changes the list: a blocked application is excluded from the share whether it is listed or not. Search matches the display name and the executable name.
 
-A blocked executable that is not running stays under **Blocked apps**.
+A blocked executable that is not running stays under **Blocked**. Each profile has its own list, so check which profile is selected next to the search box.
 
 ## Viewers still hear a blocked application
 

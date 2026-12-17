@@ -60,6 +60,7 @@ jobs:
         run: |
           npm ci
           node ../scripts/generate-protocol.mjs --check
+          node ../scripts/generate-brand.mjs --check
           npm run typecheck
           npm run lint
           npm run format:check
@@ -75,10 +76,12 @@ jobs:
 
       - name: Compile installer
         shell: pwsh
-        run: |
-          $iscc = ./scripts/install-inno-setup.ps1 | Select-Object -Last 1
-          & $iscc .\installer\shareguard.iss
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+        run: ./scripts/compile-installer.ps1
+
+      - name: Check that two builds of this commit are identical
+        if: matrix.os == 'windows-2025'
+        shell: pwsh
+        run: ./scripts/check-reproducible.ps1 -Presets x64,arm64
 
       - name: Install and uninstall
         shell: pwsh
@@ -130,10 +133,7 @@ jobs:
 
       - name: Compile installer
         shell: pwsh
-        run: |
-          $iscc = ./scripts/install-inno-setup.ps1 | Select-Object -Last 1
-          & $iscc .\installer\shareguard.iss
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+        run: ./scripts/compile-installer.ps1
 
       - name: Install and uninstall
         shell: pwsh

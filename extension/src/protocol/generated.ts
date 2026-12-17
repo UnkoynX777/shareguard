@@ -1,6 +1,6 @@
 // Generated from protocol/messages.json by scripts/generate-protocol.mjs. Do not edit.
 
-export const PROTOCOL_VERSION = 3;
+export const PROTOCOL_VERSION = 4;
 export const MIN_PROTOCOL_VERSION = 3;
 export const BROWSER_VALUES = ["chromium", "firefox"] as const;
 export type Browser = (typeof BROWSER_VALUES)[number];
@@ -113,6 +113,34 @@ function readProcessInfo(value: unknown, path: string): ProcessInfo {
   return result;
 }
 
+export interface AppIcon {
+  id: string;
+  png: string;
+}
+
+function readAppIcon(value: unknown, path: string): AppIcon {
+  const source = readObject(value, path);
+  const result: AppIcon = {
+    id: readString(source.id, `${path}.id`, 512),
+    png: readString(source.png, `${path}.png`, 16384),
+  };
+  return result;
+}
+
+export interface AppLevel {
+  id: string;
+  level: number;
+}
+
+function readAppLevel(value: unknown, path: string): AppLevel {
+  const source = readObject(value, path);
+  const result: AppLevel = {
+    id: readString(source.id, `${path}.id`, 512),
+    level: readUint(source.level, `${path}.level`),
+  };
+  return result;
+}
+
 export interface HelloMessage {
   type: "HELLO";
   protocolVersion: number;
@@ -147,11 +175,40 @@ function readGetProcessSnapshotMessage(value: unknown, path: string): GetProcess
   return result;
 }
 
+export interface GetAppIconsMessage {
+  type: "GET_APP_ICONS";
+  ids: string[];
+}
+
+function readGetAppIconsMessage(value: unknown, path: string): GetAppIconsMessage {
+  const source = readObject(value, path);
+  const result: GetAppIconsMessage = {
+    type: "GET_APP_ICONS",
+    ids: readArray(source.ids, `${path}.ids`, 32, (item, itemPath) => readString(item, itemPath, 512)),
+  };
+  return result;
+}
+
+export interface SetLevelMetersMessage {
+  type: "SET_LEVEL_METERS";
+  enabled: boolean;
+}
+
+function readSetLevelMetersMessage(value: unknown, path: string): SetLevelMetersMessage {
+  const source = readObject(value, path);
+  const result: SetLevelMetersMessage = {
+    type: "SET_LEVEL_METERS",
+    enabled: readBool(source.enabled, `${path}.enabled`),
+  };
+  return result;
+}
+
 export interface SetAudioPolicyMessage {
   type: "SET_AUDIO_POLICY";
   protectionEnabled: boolean;
   blocked: string[];
   revision: number;
+  muteAll?: boolean;
 }
 
 function readSetAudioPolicyMessage(value: unknown, path: string): SetAudioPolicyMessage {
@@ -162,6 +219,9 @@ function readSetAudioPolicyMessage(value: unknown, path: string): SetAudioPolicy
     blocked: readArray(source.blocked, `${path}.blocked`, 1024, (item, itemPath) => readString(item, itemPath, 512)),
     revision: readUint(source.revision, `${path}.revision`),
   };
+  if (source.muteAll !== undefined) {
+    result.muteAll = readBool(source.muteAll, `${path}.muteAll`);
+  }
   return result;
 }
 
@@ -255,6 +315,34 @@ function readProcessDiffMessage(value: unknown, path: string): ProcessDiffMessag
     added: readArray(source.added, `${path}.added`, 4096, (item, itemPath) => readProcessInfo(item, itemPath)),
     removed: readArray(source.removed, `${path}.removed`, 4096, (item, itemPath) => readString(item, itemPath, 512)),
     updated: readArray(source.updated, `${path}.updated`, 4096, (item, itemPath) => readProcessInfo(item, itemPath)),
+  };
+  return result;
+}
+
+export interface AppIconsMessage {
+  type: "APP_ICONS";
+  icons: AppIcon[];
+}
+
+function readAppIconsMessage(value: unknown, path: string): AppIconsMessage {
+  const source = readObject(value, path);
+  const result: AppIconsMessage = {
+    type: "APP_ICONS",
+    icons: readArray(source.icons, `${path}.icons`, 32, (item, itemPath) => readAppIcon(item, itemPath)),
+  };
+  return result;
+}
+
+export interface AudioLevelsMessage {
+  type: "AUDIO_LEVELS";
+  levels: AppLevel[];
+}
+
+function readAudioLevelsMessage(value: unknown, path: string): AudioLevelsMessage {
+  const source = readObject(value, path);
+  const result: AudioLevelsMessage = {
+    type: "AUDIO_LEVELS",
+    levels: readArray(source.levels, `${path}.levels`, 4096, (item, itemPath) => readAppLevel(item, itemPath)),
   };
   return result;
 }
@@ -418,6 +506,8 @@ function readPongMessage(value: unknown, path: string): PongMessage {
 export type ClientMessage =
   | HelloMessage
   | GetProcessSnapshotMessage
+  | GetAppIconsMessage
+  | SetLevelMetersMessage
   | SetAudioPolicyMessage
   | StartCaptureMessage
   | StopCaptureMessage
@@ -427,6 +517,8 @@ export type HelperMessage =
   | HelloAckMessage
   | ProcessSnapshotMessage
   | ProcessDiffMessage
+  | AppIconsMessage
+  | AudioLevelsMessage
   | AudioPolicyAppliedMessage
   | AudioFrameMessage
   | CaptureStartedMessage
@@ -443,6 +535,10 @@ export function parseClientMessage(value: unknown): ClientMessage {
       return readHelloMessage(source, "HELLO");
     case "GET_PROCESS_SNAPSHOT":
       return readGetProcessSnapshotMessage(source, "GET_PROCESS_SNAPSHOT");
+    case "GET_APP_ICONS":
+      return readGetAppIconsMessage(source, "GET_APP_ICONS");
+    case "SET_LEVEL_METERS":
+      return readSetLevelMetersMessage(source, "SET_LEVEL_METERS");
     case "SET_AUDIO_POLICY":
       return readSetAudioPolicyMessage(source, "SET_AUDIO_POLICY");
     case "START_CAPTURE":
@@ -467,6 +563,10 @@ export function parseHelperMessage(value: unknown): HelperMessage {
       return readProcessSnapshotMessage(source, "PROCESS_SNAPSHOT");
     case "PROCESS_DIFF":
       return readProcessDiffMessage(source, "PROCESS_DIFF");
+    case "APP_ICONS":
+      return readAppIconsMessage(source, "APP_ICONS");
+    case "AUDIO_LEVELS":
+      return readAudioLevelsMessage(source, "AUDIO_LEVELS");
     case "AUDIO_POLICY_APPLIED":
       return readAudioPolicyAppliedMessage(source, "AUDIO_POLICY_APPLIED");
     case "AUDIO_FRAME":

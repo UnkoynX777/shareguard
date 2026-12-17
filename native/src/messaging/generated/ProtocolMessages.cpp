@@ -207,6 +207,50 @@ Json write(const ProcessInfo& value) {
   return json;
 }
 
+bool read(const Json& value, const std::string& path, AppIcon& out, std::string& error) {
+  if (!value.is_object()) return fail(error, path, "must be an object.");
+  if (const Json* field = member(value, "id")) {
+    if (!readValue(*field, path + ".id", out.id, 512, error)) return false;
+  } else {
+    return fail(error, path + ".id", "is missing.");
+  }
+  if (const Json* field = member(value, "png")) {
+    if (!readValue(*field, path + ".png", out.png, 16384, error)) return false;
+  } else {
+    return fail(error, path + ".png", "is missing.");
+  }
+  return true;
+}
+
+Json write(const AppIcon& value) {
+  Json json = Json::object();
+  json["id"] = Json(value.id);
+  json["png"] = Json(value.png);
+  return json;
+}
+
+bool read(const Json& value, const std::string& path, AppLevel& out, std::string& error) {
+  if (!value.is_object()) return fail(error, path, "must be an object.");
+  if (const Json* field = member(value, "id")) {
+    if (!readValue(*field, path + ".id", out.id, 512, error)) return false;
+  } else {
+    return fail(error, path + ".id", "is missing.");
+  }
+  if (const Json* field = member(value, "level")) {
+    if (!readValue(*field, path + ".level", out.level, error)) return false;
+  } else {
+    return fail(error, path + ".level", "is missing.");
+  }
+  return true;
+}
+
+Json write(const AppLevel& value) {
+  Json json = Json::object();
+  json["id"] = Json(value.id);
+  json["level"] = Json(value.level);
+  return json;
+}
+
 bool read(const Json& value, const std::string& path, HelloMessage& out, std::string& error) {
   if (!value.is_object()) return fail(error, path, "must be an object.");
   if (const Json* field = member(value, "protocolVersion")) {
@@ -251,6 +295,40 @@ Json write(const GetProcessSnapshotMessage& value) {
   return json;
 }
 
+bool read(const Json& value, const std::string& path, GetAppIconsMessage& out, std::string& error) {
+  if (!value.is_object()) return fail(error, path, "must be an object.");
+  if (const Json* field = member(value, "ids")) {
+    if (!readList(*field, path + ".ids", out.ids, 32, error, [&](const Json& item, const std::string& itemPath, auto& out) { return readValue(item, itemPath, out, 512, error); })) return false;
+  } else {
+    return fail(error, path + ".ids", "is missing.");
+  }
+  return true;
+}
+
+Json write(const GetAppIconsMessage& value) {
+  Json json = Json::object();
+  json["type"] = "GET_APP_ICONS";
+  json["ids"] = writeList(value.ids, [](const auto& item) { return Json(item); });
+  return json;
+}
+
+bool read(const Json& value, const std::string& path, SetLevelMetersMessage& out, std::string& error) {
+  if (!value.is_object()) return fail(error, path, "must be an object.");
+  if (const Json* field = member(value, "enabled")) {
+    if (!readValue(*field, path + ".enabled", out.enabled, error)) return false;
+  } else {
+    return fail(error, path + ".enabled", "is missing.");
+  }
+  return true;
+}
+
+Json write(const SetLevelMetersMessage& value) {
+  Json json = Json::object();
+  json["type"] = "SET_LEVEL_METERS";
+  json["enabled"] = Json(value.enabled);
+  return json;
+}
+
 bool read(const Json& value, const std::string& path, SetAudioPolicyMessage& out, std::string& error) {
   if (!value.is_object()) return fail(error, path, "must be an object.");
   if (const Json* field = member(value, "protectionEnabled")) {
@@ -268,6 +346,10 @@ bool read(const Json& value, const std::string& path, SetAudioPolicyMessage& out
   } else {
     return fail(error, path + ".revision", "is missing.");
   }
+  if (const Json* field = member(value, "muteAll")) {
+    out.muteAll.emplace();
+    if (!readValue(*field, path + ".muteAll", *out.muteAll, error)) return false;
+  }
   return true;
 }
 
@@ -277,6 +359,7 @@ Json write(const SetAudioPolicyMessage& value) {
   json["protectionEnabled"] = Json(value.protectionEnabled);
   json["blocked"] = writeList(value.blocked, [](const auto& item) { return Json(item); });
   json["revision"] = Json(value.revision);
+  if (value.muteAll) json["muteAll"] = Json(*value.muteAll);
   return json;
 }
 
@@ -402,6 +485,40 @@ Json write(const ProcessDiffMessage& value) {
   json["added"] = writeList(value.added, [](const auto& item) { return write(item); });
   json["removed"] = writeList(value.removed, [](const auto& item) { return Json(item); });
   json["updated"] = writeList(value.updated, [](const auto& item) { return write(item); });
+  return json;
+}
+
+bool read(const Json& value, const std::string& path, AppIconsMessage& out, std::string& error) {
+  if (!value.is_object()) return fail(error, path, "must be an object.");
+  if (const Json* field = member(value, "icons")) {
+    if (!readList(*field, path + ".icons", out.icons, 32, error, [&](const Json& item, const std::string& itemPath, auto& out) { return read(item, itemPath, out, error); })) return false;
+  } else {
+    return fail(error, path + ".icons", "is missing.");
+  }
+  return true;
+}
+
+Json write(const AppIconsMessage& value) {
+  Json json = Json::object();
+  json["type"] = "APP_ICONS";
+  json["icons"] = writeList(value.icons, [](const auto& item) { return write(item); });
+  return json;
+}
+
+bool read(const Json& value, const std::string& path, AudioLevelsMessage& out, std::string& error) {
+  if (!value.is_object()) return fail(error, path, "must be an object.");
+  if (const Json* field = member(value, "levels")) {
+    if (!readList(*field, path + ".levels", out.levels, 4096, error, [&](const Json& item, const std::string& itemPath, auto& out) { return read(item, itemPath, out, error); })) return false;
+  } else {
+    return fail(error, path + ".levels", "is missing.");
+  }
+  return true;
+}
+
+Json write(const AudioLevelsMessage& value) {
+  Json json = Json::object();
+  json["type"] = "AUDIO_LEVELS";
+  json["levels"] = writeList(value.levels, [](const auto& item) { return write(item); });
   return json;
 }
 
@@ -703,6 +820,16 @@ std::optional<ClientMessage> parseClientMessage(const std::string& json, std::st
     if (!read(root, "GET_PROCESS_SNAPSHOT", message, error)) return std::nullopt;
     return message;
   }
+  if (name == "GET_APP_ICONS") {
+    GetAppIconsMessage message;
+    if (!read(root, "GET_APP_ICONS", message, error)) return std::nullopt;
+    return message;
+  }
+  if (name == "SET_LEVEL_METERS") {
+    SetLevelMetersMessage message;
+    if (!read(root, "SET_LEVEL_METERS", message, error)) return std::nullopt;
+    return message;
+  }
   if (name == "SET_AUDIO_POLICY") {
     SetAudioPolicyMessage message;
     if (!read(root, "SET_AUDIO_POLICY", message, error)) return std::nullopt;
@@ -759,6 +886,16 @@ std::optional<HelperMessage> parseHelperMessage(const std::string& json, std::st
     if (!read(root, "PROCESS_DIFF", message, error)) return std::nullopt;
     return message;
   }
+  if (name == "APP_ICONS") {
+    AppIconsMessage message;
+    if (!read(root, "APP_ICONS", message, error)) return std::nullopt;
+    return message;
+  }
+  if (name == "AUDIO_LEVELS") {
+    AudioLevelsMessage message;
+    if (!read(root, "AUDIO_LEVELS", message, error)) return std::nullopt;
+    return message;
+  }
   if (name == "AUDIO_POLICY_APPLIED") {
     AudioPolicyAppliedMessage message;
     if (!read(root, "AUDIO_POLICY_APPLIED", message, error)) return std::nullopt;
@@ -811,6 +948,14 @@ std::string toJson(const GetProcessSnapshotMessage& message) {
   return write(message).dump(-1, ' ', false, Json::error_handler_t::replace);
 }
 
+std::string toJson(const GetAppIconsMessage& message) {
+  return write(message).dump(-1, ' ', false, Json::error_handler_t::replace);
+}
+
+std::string toJson(const SetLevelMetersMessage& message) {
+  return write(message).dump(-1, ' ', false, Json::error_handler_t::replace);
+}
+
 std::string toJson(const SetAudioPolicyMessage& message) {
   return write(message).dump(-1, ' ', false, Json::error_handler_t::replace);
 }
@@ -840,6 +985,14 @@ std::string toJson(const ProcessSnapshotMessage& message) {
 }
 
 std::string toJson(const ProcessDiffMessage& message) {
+  return write(message).dump(-1, ' ', false, Json::error_handler_t::replace);
+}
+
+std::string toJson(const AppIconsMessage& message) {
+  return write(message).dump(-1, ' ', false, Json::error_handler_t::replace);
+}
+
+std::string toJson(const AudioLevelsMessage& message) {
   return write(message).dump(-1, ' ', false, Json::error_handler_t::replace);
 }
 

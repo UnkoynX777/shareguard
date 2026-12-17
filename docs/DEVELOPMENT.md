@@ -7,13 +7,20 @@ Build the helper and the extension first. See [BUILDING.md](./BUILDING.md).
 ## Layout
 
 ```text
-native/src          helper implementation
-extension/src       shared extension code
+native/src          helper: audio engine and capture, processes, messaging, Win32 helpers
+native/tests        doctest unit tests
+extension/src       background, page hook, content relay, popup, setup guide and settings, UI kit, shared code
+extension/test      Vitest tests, with a fake browser and a fake helper
 extension/manifests manifest.base.json plus Chromium and Firefox overrides
 extension/scripts   esbuild and manifest merge
+protocol            messages.json, the single protocol definition
+brand               SVG sources of every icon
 installer           Inno Setup script
-scripts             native build, version check, release packaging, dev host registration
+scripts             builds, code generation, audio harness, version and docs checks, packaging, dev host registration
+docs/adr            decision records
 ```
+
+`extension/src/protocol/generated.ts` and `native/src/messaging/generated` come from `node scripts/generate-protocol.mjs`, and every PNG and `installer/shareguard.ico` from `node scripts/generate-brand.mjs`. Change the sources and run the script; never edit the output. The reasons behind the larger choices are in the [decision records](./adr/README.md).
 
 `extension/src/platform/browser` is the browser boundary. Chrome and Edge use `ChromiumAdapter`. Firefox uses `FirefoxAdapter`. There is no separate Edge adapter.
 
@@ -60,7 +67,7 @@ shareguard-native.exe --debug --tone --capture-wav filtered.wav --seconds 10
 
 `--tone` plays a 440 Hz sine from a separate process into the default render endpoint while the helper records loopback. `--block App.exe` still applies. Neither flag is used by the installed host.
 
-The popup shows the helper error text in the message line. `Native` reads `Connected` or `Unavailable`.
+The popup shows helper errors in a banner under the status line. Settings has a Diagnostics section with the extension and helper versions, Windows build, architecture, per-application capture, remote session, output device, capture strategy, and number of blocked applications, ready to copy into an issue.
 
 ## What not to add
 

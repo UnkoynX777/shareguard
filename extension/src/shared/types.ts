@@ -1,4 +1,4 @@
-import type { HelperMessage, ProcessInfo, StatsMessage } from "../protocol/generated";
+import type { Capabilities, HelperMessage, ProcessInfo, StatsMessage } from "../protocol/generated";
 
 export type { ProcessDiffMessage } from "../protocol/generated";
 export type ProcessView = ProcessInfo;
@@ -20,7 +20,20 @@ export interface ExtensionRules {
   readonly protectionEnabled: boolean;
   readonly blockedApplications: readonly string[];
   readonly showAllProcesses: boolean;
+  readonly shareMuted: boolean;
+  readonly profiles: readonly Profile[];
+  readonly activeProfile: string;
 }
+
+export interface Profile {
+  readonly id: string;
+  readonly name: string;
+  readonly blocked: readonly string[];
+}
+
+export type Problem = "" | "helper-missing" | "helper-outdated";
+
+export type ActionState = "off" | "on" | "sharing" | "error";
 
 export interface ActiveShare {
   origin: string;
@@ -37,7 +50,9 @@ export interface ShareStatus {
   captureStrategy: string;
   blockedCount: number;
   lastError: string;
-  notice: string;
+  notices: string[];
+  problem: Problem;
+  capabilities: Capabilities | null;
   nativeVersion: string;
   shares: ActiveShare[];
   helperStats: HelperStats | null;

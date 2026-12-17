@@ -4,52 +4,95 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>ShareGuard</title>
+    <link rel="stylesheet" href="tokens.css" />
+    <link rel="stylesheet" href="components.css" />
     <link rel="stylesheet" href="popup.css" />
   </head>
   <body>
-    <main>
-      <header>
-        <h1>ShareGuard</h1>
-        <p class="status">
-          <span id="dot" data-tone="off"></span>
-          <span id="protection">Protection disabled</span>
-        </p>
+    <main class="popup" aria-busy="true">
+      <header class="top">
+        <div class="brand">
+          <img src="icons/icon32.png" alt="" />
+          <span data-i18n="extName">ShareGuard</span>
+        </div>
+        <div class="master">
+          <span id="protection-label" data-i18n="protection">Protection</span>
+          <button
+            id="protection"
+            class="switch"
+            type="button"
+            role="switch"
+            aria-checked="false"
+            aria-labelledby="protection-label"
+          ></button>
+        </div>
       </header>
-      <label class="master">
-        <input id="protection-toggle" type="checkbox" />
-        <span>ShareGuard Protection</span>
-      </label>
-      <dl class="facts">
-        <div>
-          <dt>Native</dt>
-          <dd id="native">Unavailable</dd>
+
+      <section id="status" class="status card" aria-live="polite" data-tone="loading">
+        <span class="status-mark" aria-hidden="true"></span>
+        <div class="status-text">
+          <p id="status-title" class="status-title" data-i18n="statusLoading">Connecting…</p>
+          <p id="status-detail" class="status-detail"><span class="skeleton line"></span></p>
         </div>
-        <div>
-          <dt>Sharing</dt>
-          <dd id="sharing">Not sharing</dd>
+      </section>
+
+      <div id="problem" class="banner" data-tone="danger" role="alert" hidden>
+        <p id="problem-text"></p>
+        <button id="problem-action" class="button" type="button"></button>
+      </div>
+
+      <section id="share" class="share card" hidden aria-labelledby="share-heading">
+        <div class="share-head">
+          <h2 id="share-heading" class="section-title" data-i18n="sectionShares">Sharing to</h2>
+          <span id="mute-hint" class="hint"></span>
         </div>
-        <div>
-          <dt>Blocked</dt>
-          <dd id="blocked">0</dd>
+        <ul id="share-list" class="share-list"></ul>
+        <button id="mute" class="button danger mute" type="button"></button>
+      </section>
+
+      <div id="notices" class="notices"></div>
+
+      <div class="tools">
+        <div class="search">
+          <input
+            id="search"
+            type="search"
+            autocomplete="off"
+            spellcheck="false"
+            data-i18n-placeholder="searchPlaceholder"
+            data-i18n-label="searchPlaceholder"
+          />
+          <kbd aria-hidden="true">/</kbd>
         </div>
-      </dl>
-      <section id="shares" aria-live="polite" hidden></section>
-      <input id="search" type="search" placeholder="Search applications..." />
-      <div id="list"></div>
-      <label class="show-all">
-        <input id="show-all" type="checkbox" />
-        <span>Show all processes</span>
-      </label>
-      <p id="diagnostics" hidden></p>
-      <p id="message"></p>
-      <p id="guide" hidden>
-        <a
-          href="https://github.com/UnkoynX777/shareguard/blob/main/docs/INSTALLATION.md"
-          target="_blank"
-          rel="noreferrer"
-          >Installation guide</a
-        >
-      </p>
+        <label for="profile" class="visually-hidden" data-i18n="profile">Profile</label>
+        <select id="profile" class="profile"></select>
+      </div>
+
+      <div id="apps" class="apps">
+        <div class="skeleton row-skeleton"></div>
+        <div class="skeleton row-skeleton"></div>
+        <div class="skeleton row-skeleton"></div>
+      </div>
+
+      <footer class="bottom">
+        <div class="inline">
+          <button
+            id="show-all"
+            class="switch small"
+            type="button"
+            role="switch"
+            aria-checked="false"
+            aria-labelledby="show-all-label"
+          ></button>
+          <span id="show-all-label" data-i18n="showAllProcesses">Show background processes</span>
+        </div>
+        <nav class="links">
+          <button id="open-settings" class="button quiet" type="button" data-i18n="linkSettings">Settings</button>
+          <a id="help" class="button quiet" target="_blank" rel="noreferrer" data-i18n="linkHelp">Help</a>
+        </nav>
+      </footer>
+      <p id="diagnostics" class="diagnostics" hidden></p>
+      <div id="toast" class="toast" role="status" aria-live="polite"></div>
     </main>
     <script src="popup.js"></script>
   </body>

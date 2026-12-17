@@ -46,7 +46,7 @@ Chrome · Edge · Firefox
 
 [Installation guide](./docs/INSTALLATION.md)
 
-Windows 10 or 11, 64-bit. Chrome 116+, current Edge, or Firefox 128+. Official files are only on that GitHub Release. `SHA256SUMS.txt` is there if you want to check a download. ShareGuard uses the [SignPath Foundation](https://signpath.org) for code signing.
+Windows 10 or 11, 64-bit. Chrome 116+, current Edge, or Firefox 128+. Official files are only on that GitHub Release. `SHA256SUMS.txt` is there if you want to check a download. The setup is not code-signed, so Windows SmartScreen may warn before it runs. The build is reproducible, so anyone can rebuild a release and compare.
 
 ## What you hear and what viewers hear
 
@@ -63,9 +63,13 @@ Those names are examples. ShareGuard does not treat any executable specially. It
 
 - Block or allow each application by executable name
 - Local playback stays unchanged
-- The process list updates while a share is active
+- The process list updates while a share is active, with each application's icon and a live level meter
+- An application that starts during a share is silenced before it can be heard
 - Rules remain when the application restarts with a new process ID
-- One helper for Chrome, Edge, and Firefox
+- Profiles, each with its own block list
+- Mute the whole share with one shortcut
+- Fails closed: if protection cannot be enforced, viewers get no audio rather than the wrong audio
+- One helper for Chrome, Edge, and Firefox, on x64 and ARM64
 - WASAPI process loopback, not a virtual audio cable
 - No cloud processing
 
@@ -73,8 +77,8 @@ Those names are examples. ShareGuard does not treat any executable specially. It
 
 1. Download and install ShareGuard from the [latest release](https://github.com/UnkoynX777/shareguard/releases/latest).
 2. Add the browser extension. [Installation guide](./docs/INSTALLATION.md).
-3. Open ShareGuard. **Native** should read **Connected**.
-4. Turn on protection and set unwanted applications to Blocked.
+3. Follow the setup guide the extension opens. Its first step turns green once the helper is connected.
+4. Open ShareGuard from the toolbar and set unwanted applications to Blocked.
 5. Start a screen share that includes audio.
 
 ## Browser support
@@ -86,15 +90,32 @@ Those names are examples. ShareGuard does not treat any executable specially. It
 | Brave, Opera, Opera GX, Vivaldi, Chromium, Arc | Chromium | Manual, not tested yet |
 | Mozilla Firefox | Firefox | Signed XPI, no audio to filter yet |
 
-Chromium browsers use Developer mode and Load unpacked on the folder the setup installs. The setup runs on Windows 10 and 11, on x64 and ARM64; Windows 10 version 1909 and earlier use a silenced mode. Details are in [COMPATIBILITY.md](./docs/COMPATIBILITY.md). Firefox uses the signed XPI from the same release, when that file is published. Firefox ESR 115 is not supported. Details are in the [installation guide](./docs/INSTALLATION.md).
+Chromium browsers use Developer mode and Load unpacked on the folder the setup installs. Firefox uses the signed XPI from the same release, when that file is published. Firefox ESR 115 is not supported. Details are in the [installation guide](./docs/INSTALLATION.md).
+
+## Windows support
+
+| Windows | Result | How it was verified |
+| --- | --- | --- |
+| Windows 11, x64 | Per-application filtering | Every audio harness scenario, build 26300 |
+| Windows 11, ARM64 | Per-application filtering | CI: build, unit tests, setup install and removal |
+| Windows Server 2022 and 2025 | Per-application filtering | CI: build, unit tests with AddressSanitizer, setup install and removal |
+| Windows 10 version 2004 to 22H2 | Per-application filtering | Not tested on a real machine yet |
+| Windows 10 version 1909 and earlier | Silenced mode: a share is silent while a blocked application runs | Simulated on Windows 11 with the `legacy` harness scenario |
+| 32-bit Windows | Not supported | The setup refuses to install |
+
+Remote Desktop, missing output devices, exclusive mode, and S mode are covered in [COMPATIBILITY.md](./docs/COMPATIBILITY.md). The reasons behind these choices are in the [decision records](./docs/adr/README.md).
 
 ## How to use
 
-The popup has a protection switch, a search box, and Allow or Blocked on each row. Playing audio is listed first. A blocked executable that is closed stays under Blocked apps. Show all processes reveals entries that are otherwise hidden because they have no window and no audio.
+The popup opens with one sentence on what is happening, such as Protecting, 2 apps blocked, Sharing on meet.example. Below it are a protection switch, a search box (press `/` to focus it), and Allowed or Blocked on each row. Applications are grouped into Playing now, Blocked, and Other applications. A blocked executable that is closed stays under Blocked. Show background processes reveals entries that are otherwise hidden because they have no window and no audio. Each row shows the application's icon and, while it plays, a level meter that turns red when the application is blocked.
+
+Profiles such as Meeting, Game, and Stream each keep their own block list. Pick one next to the search box and its list applies at once, also during a share. Settings lists the profiles, the blocked applications, the shortcut, and diagnostics you can copy.
 
 A new application is Allowed until its executable is blocked, including one that runs in the tray without a window. Changing the list during a share updates the capture. Closing the popup does not stop the share.
 
-During a share the extension icon shows ON on that tab, and the popup names each site receiving filtered audio, with a Stop button. Sharing a browser tab keeps that tab's own audio; ShareGuard filters screen and window shares.
+The toolbar icon shows the state: purple when protecting, gray when off, a green dot during a share, and an amber dot when something needs attention. During a share the popup names each site receiving filtered audio, with a Stop button.
+
+Mute share silences the whole share at once, whatever the list says, and the icon shows MUTE. The shortcut is Alt+Shift+M and works without opening the popup; the browser's extension shortcuts page can change it. The share is unmuted when it ends. Sharing a browser tab keeps that tab's own audio; ShareGuard filters screen and window shares.
 
 If protection cannot be enforced, ShareGuard removes the shared audio and keeps the video. If the share has no audio track, it does not add one. Cancelling the screen picker still returns the browser's original error to the site.
 
@@ -132,17 +153,17 @@ npm run build
 
 ## Troubleshooting
 
-If **Native** stays **Unavailable**, start with [Troubleshooting](./docs/TROUBLESHOOTING.md). Security reports go to [SECURITY.md](./SECURITY.md), not to a public issue.
+If the popup says **ShareGuard for Windows is not connected**, start with [Troubleshooting](./docs/TROUBLESHOOTING.md). Settings has a Diagnostics section you can copy into an issue. Security reports go to [SECURITY.md](./SECURITY.md), not to a public issue.
 
 ## Roadmap
 
-Available now: per-application filtering, a per-user Windows setup, and browser extension packages from GitHub Releases.
+Available now: per-application filtering, profiles, level meters, a share mute shortcut, a per-user Windows setup for x64 and ARM64, and browser extension packages from GitHub Releases.
 
-Not available yet: code signing of the installer. A Firefox package is published only after Mozilla signs it for that release.
+Not planned: code signing and browser store listings. ShareGuard ships only through GitHub Releases, and every release can be rebuilt byte for byte from its tag. A Firefox package is published only after Mozilla signs it for that release, because Firefox installs nothing unsigned.
 
 ## Why isn't ShareGuard in the browser stores?
 
-ShareGuard is distributed directly through GitHub. The extension source and the release packages are public in this repository.
+ShareGuard is distributed only through GitHub, and there are no plans to list it in a store. The extension source and the release packages are public in this repository, and [decision record 13](./docs/adr/0013-github-only-reproducible-releases.md) explains why.
 
 Documentation is available in English and Brazilian Portuguese. The rules are in [Documentation](./docs/DOCUMENTATION.md).
 

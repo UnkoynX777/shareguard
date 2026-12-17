@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.25)
-project(ShareGuardNative VERSION 0.3.2 LANGUAGES CXX)
+project(ShareGuardNative VERSION 0.4.0 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -25,7 +25,7 @@ function(shareguard_configure target)
     /EHsc
     /utf-8
     /permissive-
-    $<$<CONFIG:Release>:/O1 /GL>
+    $<$<CONFIG:Release>:/O1 /GL /Brepro>
     $<$<CONFIG:Debug>:/Od>
     $<$<BOOL:${SHAREGUARD_ASAN}>:/fsanitize=address>
   )
@@ -39,6 +39,8 @@ add_library(shareguard_core STATIC
   src/platform/windows/ComRuntime.cpp
   src/platform/windows/WindowsVersion.cpp
   src/platform/windows/SystemInfo.cpp
+  src/platform/windows/AppIcon.cpp
+  src/platform/windows/SessionMeters.cpp
   src/platform/windows/ProcessApi.cpp
   src/process/ProcessModel.cpp
   src/process/ProcessIdentity.cpp
@@ -47,6 +49,7 @@ add_library(shareguard_core STATIC
   src/process/AudioSessionCatalog.cpp
   src/process/AudioSessionWatcher.cpp
   src/process/ProcessMonitor.cpp
+  src/process/AudioLevels.cpp
   src/policy/AudioPolicy.cpp
   src/audio/format/AudioConverter.cpp
   src/audio/format/ChannelDownmix.cpp
@@ -69,7 +72,7 @@ add_library(shareguard_core STATIC
 )
 shareguard_configure(shareguard_core)
 find_package(nlohmann_json CONFIG REQUIRED)
-target_link_libraries(shareguard_core PUBLIC mmdevapi ole32 avrt uuid version winmm user32 PRIVATE nlohmann_json::nlohmann_json)
+target_link_libraries(shareguard_core PUBLIC mmdevapi ole32 avrt uuid version winmm user32 shell32 windowscodecs PRIVATE nlohmann_json::nlohmann_json)
 
 add_executable(shareguard-native src/main.cpp)
 shareguard_configure(shareguard-native)
@@ -78,7 +81,7 @@ target_link_options(shareguard-native PRIVATE
   /OPT:REF
   /OPT:ICF
   /INCREMENTAL:NO
-  $<$<CONFIG:Release>:/LTCG>
+  $<$<CONFIG:Release>:/LTCG /Brepro>
 )
 
 if(SHAREGUARD_BUILD_TESTS)
