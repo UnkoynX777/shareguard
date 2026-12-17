@@ -51,7 +51,7 @@ To try this mode on a newer Windows, set `SHAREGUARD_SIMULATE_LEGACY_WINDOWS=1` 
 | Opera and Opera GX | `Google\Chrome` | Not tested |
 | Vivaldi | `Google\Chrome` | Not tested |
 | Arc | `Google\Chrome` | Not tested |
-| Firefox 128 or newer | `Mozilla` | Connects, but has no audio to filter |
+| Firefox 140 or newer | `Mozilla` | Connects, but has no audio to filter |
 
 Each key ends in `NativeMessagingHosts\com.shareguard.native`. Chromium looks for the host under its own key and then under the Google Chrome key, so browsers built on Chromium find it under `Google\Chrome`. The Chrome 159, Edge 159, and Chromium 160 binaries contain those lookups, and Edge also reads the Chromium key.
 

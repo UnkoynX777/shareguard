@@ -46,7 +46,7 @@ Chrome · Edge · Firefox
 
 [Installation guide](./docs/INSTALLATION.md)
 
-Windows 10 or 11, 64-bit. Chrome 116+, current Edge, or Firefox 128+. Official files are only on that GitHub Release. `SHA256SUMS.txt` is there if you want to check a download. The setup is not code-signed, so Windows SmartScreen may warn before it runs. The build is reproducible, so anyone can rebuild a release and compare.
+Windows 10 or 11, 64-bit. Chrome 116+, current Edge, or Firefox 140+. Official files are only on that GitHub Release. `SHA256SUMS.txt` is there if you want to check a download. The setup is not code-signed, so Windows SmartScreen may warn before it runs. The build is reproducible, so anyone can rebuild a release and compare.
 
 ## What you hear and what viewers hear
 

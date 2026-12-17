@@ -58,7 +58,7 @@ Reinicie o navegador depois que o setup alterar esses arquivos. Um navegador que
 
 ## Esta versão do Firefox não é suportada
 
-Esse texto aparece quando o Firefox não consegue usar Native Messaging para esta extensão. O ShareGuard exige Firefox 128 ou mais recente. O Firefox ESR 115 não oferece o gancho de página que o ShareGuard usa.
+Esse texto aparece quando o Firefox não consegue usar Native Messaging para esta extensão. O ShareGuard exige Firefox 140 ou mais recente, a primeira versão que lê a declaração de coleta de dados exigida pela Mozilla. O Firefox ESR 115 e o ESR 128 não conseguem instalá-lo; o ESR 140 consegue.
 
 ## Falta um aplicativo
 

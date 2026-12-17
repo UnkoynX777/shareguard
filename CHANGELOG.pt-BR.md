@@ -8,6 +8,11 @@ A versão em inglês é canônica. Esta página acompanha as mesmas releases.
 
 ## [Unreleased]
 
+### Alterado
+
+- É preciso ter o Firefox 140 ou mais recente, a primeira versão que lê a declaração de coleta de dados que a Mozilla exige para assinar. A Mozilla não suporta mais o Firefox 128 a 139.
+- Ferramentas de desenvolvimento atualizadas: ESLint 10, web-ext 10, globals 17 e as definições de tipo do Chrome 0.3. O GitHub Actions usa checkout, setup-node e upload-artifact v7.
+
 ### Corrigido
 
 - O `SHA256SUMS.txt` de uma release usa quebras de linha do Unix, então `sha256sum -c SHA256SUMS.txt` funciona do jeito que é publicado.
